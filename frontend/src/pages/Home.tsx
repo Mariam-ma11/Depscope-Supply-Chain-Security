@@ -17,14 +17,26 @@ export function Home({ signedIn }: { signedIn: boolean }) {
   return (
     <>
       <Story signedIn={signedIn} />
-      <section className="part">
+      <section className="part wide">
         <div>
           <h2>{t('A report that everyone can read')}</h2>
-          <p>{t('The first page sums up the project for people who are not specialists: what could happen, and what to do today. The next pages show the developer the exact changes.')}</p>
+          <p>{t('Download the result of the scan as a PDF, in English or Arabic.')}</p>
         </div>
         <div className="papers">
-          <img src={lang === 'ar' ? stepsAr : stepsEn} alt="" loading="lazy" />
-          <img src={lang === 'ar' ? reportAr : reportEn} alt={t('The first page of a DEPSCOPE report')} loading="lazy" />
+          <figure>
+            <img src={lang === 'ar' ? reportAr : reportEn} width={1040} height={1471} alt={t('The first page of a DEPSCOPE report')} loading="lazy" />
+            <figcaption>
+              <b>{t('The first page is for everyone')}</b>
+              {t('What could happen, and what to do today.')}
+            </figcaption>
+          </figure>
+          <figure>
+            <img src={lang === 'ar' ? stepsAr : stepsEn} width={1040} height={1471} alt={t('A page of steps in a DEPSCOPE report')} loading="lazy" />
+            <figcaption>
+              <b>{t('The next pages are for the developer')}</b>
+              {t('Every step, with the exact change to make.')}
+            </figcaption>
+          </figure>
         </div>
       </section>
       <section className="part turned">
@@ -56,7 +68,7 @@ export function Home({ signedIn }: { signedIn: boolean }) {
             {t('Open DEPSCOPE')}
           </Link>
         )}
-        <footer>{t('DEPSCOPE, a student project at El Sewedy University of Technology')}</footer>
+        <footer>{t('DEPSCOPE, a student project at Elsewedy University of Technology')}</footer>
       </section>
     </>
   )

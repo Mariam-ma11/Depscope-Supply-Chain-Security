@@ -104,10 +104,12 @@ p.verdict { margin: 8px 0; }
 .part.turned > :first-child { order: 2; }
 .part h2, .end h2 { font-size: clamp(30px, 3.6vw, 52px); }
 .part p { color: #cfe0ff; font-size: 20px; margin: 20px 0 28px; max-width: 30em; }
-.papers { position: relative; width: min(520px, 100%); justify-self: center; padding: 0 0 34px; padding-inline-end: 84px; }
-.papers img { display: block; width: 100%; height: auto; border-radius: 12px; }
-.papers img:first-child { position: absolute; inset-block-end: 0; inset-inline-end: 0; width: calc(100% - 84px); }
-.papers img:last-child { position: relative; box-shadow: 0 0 0 1px #6f97ea99, 0 30px 80px #000b; }
+.part.wide { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+.part.wide p { margin-bottom: 0; }
+.papers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+.papers figure { margin: 0; }
+.papers img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px #6f97ea66; }
+.papers figcaption { color: #cfe0ff; font-size: 17px; padding-top: 16px; } .papers b { display: block; color: #fff; font-size: 19px; }
 .gate { margin: 0; background: var(--pan); border: 1px solid var(--line); border-radius: 18px; padding: 10px 28px; }
 .gate div { display: flex; gap: 16px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .gate p { margin: 0; font-size: 17px; } .gate :is(b, span) { display: block; } .gate b { color: #fff; }
@@ -301,6 +303,7 @@ td small { display: block; font-size: 15px; font-weight: 400; color: var(--soft)
   .part { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-block: 70px; } .part.turned > :first-child { order: 0; }
   .gl .slide, .gl .slide.first { align-content: end; grid-template-rows: auto; padding-bottom: 5vh; } .panel { gap: 14px; } .panel > p { font-size: 17.5px; }
   .gl .panel::after { content: ''; position: absolute; inset: -60px -60vw -10vh; z-index: -1; background: linear-gradient(#040d2e00, #040d2ee6 90px); }
+  .papers { gap: 20px; }
   .end .cubebox { height: 320px; }
   .hero-in { min-height: 0; padding-top: 0; gap: 22px; }
   .say, .busy .play { width: 100%; } .say { margin: 0; }
@@ -314,6 +317,7 @@ td small { display: block; font-size: 15px; font-weight: 400; color: var(--soft)
   .plist :is(.last, .found) { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) {
+  .papers { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .bar-top nav { width: 100%; padding-top: 6px; } .bar-top .btn.small { display: none; }
   .bar-top nav > button.lang { position: absolute; top: 12px; inset-inline-end: 16px; }
   .page { padding-top: 128px; } .hero { margin-top: -128px; }
