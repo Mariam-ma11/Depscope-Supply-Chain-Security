@@ -1,0 +1,8 @@
+.env
+node_modules/
+/depscope
+/depscope.exe
+backend/web/dist/*
+!backend/web/dist/.gitkeep
+*.log
+server.json

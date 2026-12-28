@@ -1,0 +1,5 @@
+# Test project. The value below is created by DEPSCOPE and has never worked anywhere.
+storage:
+  bucket: storefront-images
+  access_key_id: @@SEED_AWS_KEY@@
+  region: eu-central-1

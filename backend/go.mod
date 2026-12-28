@@ -1,9 +1,10 @@
-module scanova/backend
+module depscope
 
 go 1.23.0
 
 require (
 	github.com/gin-gonic/gin v1.10.1
+	github.com/go-pdf/fpdf v0.9.0
 	github.com/golang-migrate/migrate/v4 v4.18.3
 	gorm.io/driver/postgres v1.5.11
 	gorm.io/gorm v1.25.12

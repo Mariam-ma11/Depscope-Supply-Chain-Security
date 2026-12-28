@@ -1,0 +1,26 @@
+{
+  "name": "t",
+  "version": "1.0.0",
+  "dependencies": {
+    "lodash": "4.17.15",
+    "minimist": "1.2.5",
+    "axios": "0.21.0",
+    "node-fetch": "2.6.0",
+    "jsonwebtoken": "8.5.1",
+    "ws": "7.4.5",
+    "tar": "6.1.0",
+    "ejs": "3.1.6",
+    "handlebars": "4.5.2",
+    "serialize-javascript": "3.0.0",
+    "next": "14.1.0",
+    "vm2": "3.9.17",
+    "qs": "6.5.2",
+    "moment": "2.29.1",
+    "semver": "7.5.1",
+    "json5": "2.2.1",
+    "loader-utils": "2.0.2",
+    "ip": "2.0.0",
+    "express-fileupload": "1.1.7",
+    "socket.io-parser": "4.2.0"
+  }
+}

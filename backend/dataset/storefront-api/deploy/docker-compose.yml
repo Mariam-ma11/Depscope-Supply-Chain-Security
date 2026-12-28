@@ -1,0 +1,18 @@
+services:
+  web:
+    build: ../apps/web
+    ports: ["80:3000"]
+  api:
+    build: ../services/api
+    env_file: production.env
+  reports:
+    build: ../services/reports
+  search:
+    build: ../services/search
+  payments:
+    build: ../services/payments
+  orders-db:
+    image: mysql:5.7
+    volumes: ["orders:/var/lib/mysql"]
+volumes:
+  orders:

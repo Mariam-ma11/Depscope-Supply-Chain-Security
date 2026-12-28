@@ -1,0 +1,12 @@
+package main
+
+import "github.com/gin-gonic/gin"
+
+func main() {
+	r := gin.Default()
+	r.POST("/payments", charge)
+	r.GET("/health", func(c *gin.Context) { c.String(200, "ok") })
+	_ = r.Run(":8082")
+}
+
+func charge(c *gin.Context) { c.JSON(202, gin.H{"status": "accepted"}) }
