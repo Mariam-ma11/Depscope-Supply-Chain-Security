@@ -1,0 +1,4689 @@
+{
+ "version": 1,
+ "projects": [
+  {
+   "name": "storefront-api",
+   "description": "An online store that nobody updated since 2021, with problems planted on purpose",
+   "image_reference": "alpine:3.10.2",
+   "expected": [
+    {
+     "id": "P1",
+     "kind": "vulnerability",
+     "package": "org.apache.logging.log4j:log4j-core",
+     "version": "2.14.1",
+     "advisory": "CVE-2021-44228",
+     "file": "services/search/pom.xml",
+     "about": "Log4Shell, used in real attacks"
+    },
+    {
+     "id": "P2",
+     "kind": "vulnerability",
+     "package": "org.apache.logging.log4j:log4j-core",
+     "version": "2.14.1",
+     "advisory": "CVE-2021-45046",
+     "file": "services/search/pom.xml",
+     "about": "Second Log4j problem"
+    },
+    {
+     "id": "P3",
+     "kind": "vulnerability",
+     "package": "org.springframework:spring-beans",
+     "version": "5.3.3",
+     "advisory": "CVE-2022-22965",
+     "file": "services/search/pom.xml",
+     "about": "Spring4Shell, used in real attacks"
+    },
+    {
+     "id": "P4",
+     "kind": "vulnerability",
+     "package": "com.fasterxml.jackson.core:jackson-databind",
+     "version": "2.9.10",
+     "advisory": "CVE-2019-20330",
+     "file": "services/search/pom.xml",
+     "about": "jackson-databind 2.9.10"
+    },
+    {
+     "id": "P5",
+     "kind": "vulnerability",
+     "package": "org.apache.commons:commons-text",
+     "version": "1.9",
+     "advisory": "CVE-2022-42889",
+     "file": "services/search/pom.xml",
+     "about": "commons-text 1.9"
+    },
+    {
+     "id": "P6",
+     "kind": "vulnerability",
+     "package": "org.yaml:snakeyaml",
+     "version": "1.27",
+     "advisory": "CVE-2022-1471",
+     "file": "services/search/pom.xml",
+     "about": "snakeyaml 1.27"
+    },
+    {
+     "id": "P7",
+     "kind": "vulnerability",
+     "package": "commons-fileupload:commons-fileupload",
+     "version": "1.4",
+     "advisory": "CVE-2023-24998",
+     "file": "services/search/pom.xml",
+     "about": "commons-fileupload 1.4"
+    },
+    {
+     "id": "P8",
+     "kind": "vulnerability",
+     "package": "github.com/gin-gonic/gin",
+     "version": "1.6.3",
+     "advisory": "CVE-2023-26125",
+     "file": "services/payments/go.mod",
+     "about": "gin 1.6.3"
+    },
+    {
+     "id": "P9",
+     "kind": "vulnerability",
+     "package": "golang.org/x/crypto",
+     "version": "0.16.0",
+     "advisory": "CVE-2023-48795",
+     "file": "services/payments/go.mod",
+     "about": "crypto 0.16.0"
+    },
+    {
+     "id": "P10",
+     "kind": "vulnerability",
+     "package": "golang.org/x/net",
+     "version": "0.16.0",
+     "advisory": "CVE-2023-39325",
+     "file": "services/payments/go.mod",
+     "about": "net 0.16.0"
+    },
+    {
+     "id": "P11",
+     "kind": "vulnerability",
+     "package": "gopkg.in/yaml.v3",
+     "version": "3.0.0",
+     "advisory": "CVE-2022-28948",
+     "file": "services/payments/go.mod",
+     "about": "yaml.v3 3.0.0"
+    },
+    {
+     "id": "P12",
+     "kind": "vulnerability",
+     "package": "github.com/golang-jwt/jwt/v4",
+     "version": "4.5.0",
+     "advisory": "CVE-2024-51744",
+     "file": "services/payments/go.mod",
+     "about": "jwt 4.5.0"
+    },
+    {
+     "id": "P13",
+     "kind": "malicious",
+     "package": "flatmap-stream",
+     "about": "Published malicious package, brought in by event-stream"
+    },
+    {
+     "id": "P14",
+     "kind": "malicious",
+     "package": "event-stream",
+     "about": "The release that brought flatmap-stream in"
+    },
+    {
+     "id": "P15",
+     "kind": "lookalike",
+     "package": "reqeusts",
+     "about": "Imitates requests"
+    },
+    {
+     "id": "P16",
+     "kind": "lookalike",
+     "package": "expresss",
+     "about": "Imitates express"
+    },
+    {
+     "id": "P17",
+     "kind": "secret",
+     "file": "config/settings.yml",
+     "line": 4,
+     "about": "Cloud access key"
+    },
+    {
+     "id": "P18",
+     "kind": "secret",
+     "file": "deploy/production.env",
+     "line": 3,
+     "about": "GitHub token"
+    },
+    {
+     "id": "P19",
+     "kind": "secret",
+     "file": "deploy/production.env",
+     "line": 4,
+     "about": "Database password"
+    },
+    {
+     "id": "P20",
+     "kind": "secret",
+     "file": "deploy/production.env",
+     "line": 5,
+     "about": "Stripe key"
+    },
+    {
+     "id": "P21",
+     "kind": "secret",
+     "file": "deploy/production.env",
+     "line": 6,
+     "about": "Slack webhook address"
+    },
+    {
+     "id": "P22",
+     "kind": "secret",
+     "file": "services/reports/app.py",
+     "line": 5,
+     "about": "Password in the code"
+    },
+    {
+     "id": "P23",
+     "kind": "secret",
+     "file": "certs/service.key",
+     "line": 1,
+     "about": "Private key"
+    },
+    {
+     "id": "P24",
+     "kind": "container",
+     "package": "apk-tools",
+     "advisory": "CVE-2021-36159",
+     "about": "Critical problem in the base image"
+    },
+    {
+     "id": "P25",
+     "kind": "container",
+     "package": "libcrypto1.1",
+     "advisory": "CVE-2019-1551",
+     "about": "OpenSSL problem in the base image"
+    },
+    {
+     "id": "P26",
+     "kind": "vulnerability",
+     "package": "aiohttp",
+     "version": "3.7.3",
+     "advisory": "CVE-2021-21330",
+     "file": "services/reports/requirements.txt",
+     "about": "aiohttp 3.7.3"
+    },
+    {
+     "id": "P27",
+     "kind": "vulnerability",
+     "package": "celery",
+     "version": "5.0.5",
+     "advisory": "CVE-2021-23727",
+     "file": "services/reports/requirements.txt",
+     "about": "celery 5.0.5"
+    },
+    {
+     "id": "P28",
+     "kind": "vulnerability",
+     "package": "certifi",
+     "version": "2020.12.5",
+     "advisory": "CVE-2022-23491",
+     "file": "services/reports/requirements.txt",
+     "about": "certifi 2020.12.5"
+    },
+    {
+     "id": "P29",
+     "kind": "vulnerability",
+     "package": "cryptography",
+     "version": "3.3.1",
+     "advisory": "CVE-2020-36242",
+     "file": "services/reports/requirements.txt",
+     "about": "cryptography 3.3.1"
+    },
+    {
+     "id": "P30",
+     "kind": "vulnerability",
+     "package": "flask",
+     "version": "1.1.2",
+     "advisory": "CVE-2023-30861",
+     "file": "services/reports/requirements.txt",
+     "about": "flask 1.1.2"
+    },
+    {
+     "id": "P31",
+     "kind": "vulnerability",
+     "package": "gunicorn",
+     "version": "20.0.4",
+     "advisory": "CVE-2024-1135",
+     "file": "services/reports/requirements.txt",
+     "about": "gunicorn 20.0.4"
+    },
+    {
+     "id": "P32",
+     "kind": "vulnerability",
+     "package": "jinja2",
+     "version": "2.11.2",
+     "advisory": "CVE-2020-28493",
+     "file": "services/reports/requirements.txt",
+     "about": "jinja2 2.11.2"
+    },
+    {
+     "id": "P33",
+     "kind": "vulnerability",
+     "package": "lxml",
+     "version": "4.6.2",
+     "advisory": "CVE-2021-28957",
+     "file": "services/reports/requirements.txt",
+     "about": "lxml 4.6.2"
+    },
+    {
+     "id": "P34",
+     "kind": "vulnerability",
+     "package": "pillow",
+     "version": "8.1.0",
+     "advisory": "CVE-2021-25287",
+     "file": "services/reports/requirements.txt",
+     "about": "pillow 8.1.0"
+    },
+    {
+     "id": "P35",
+     "kind": "vulnerability",
+     "package": "pyjwt",
+     "version": "1.7.1",
+     "advisory": "CVE-2022-29217",
+     "file": "services/reports/requirements.txt",
+     "about": "pyjwt 1.7.1"
+    },
+    {
+     "id": "P36",
+     "kind": "vulnerability",
+     "package": "pyyaml",
+     "version": "5.3.1",
+     "advisory": "CVE-2020-14343",
+     "file": "services/reports/requirements.txt",
+     "about": "pyyaml 5.3.1"
+    },
+    {
+     "id": "P37",
+     "kind": "vulnerability",
+     "package": "requests",
+     "version": "2.25.1",
+     "advisory": "CVE-2023-32681",
+     "file": "services/reports/requirements.txt",
+     "about": "requests 2.25.1"
+    },
+    {
+     "id": "P38",
+     "kind": "vulnerability",
+     "package": "urllib3",
+     "version": "1.26.2",
+     "advisory": "CVE-2021-33503",
+     "file": "services/reports/requirements.txt",
+     "about": "urllib3 1.26.2"
+    },
+    {
+     "id": "P39",
+     "kind": "vulnerability",
+     "package": "werkzeug",
+     "version": "1.0.1",
+     "advisory": "CVE-2022-29361",
+     "file": "services/reports/requirements.txt",
+     "about": "werkzeug 1.0.1"
+    },
+    {
+     "id": "P40",
+     "kind": "vulnerability",
+     "package": "@babel/core",
+     "version": "7.12.10",
+     "advisory": "GHSA-4x5r-pxfx-6jf8",
+     "file": "services/api/package-lock.json",
+     "about": "@babel/core 7.12.10"
+    },
+    {
+     "id": "P41",
+     "kind": "vulnerability",
+     "package": "@babel/helpers",
+     "version": "7.12.5",
+     "advisory": "GHSA-968p-4wvh-cqc8",
+     "file": "services/api/package-lock.json",
+     "about": "@babel/helpers 7.12.5"
+    },
+    {
+     "id": "P42",
+     "kind": "vulnerability",
+     "package": "@babel/traverse",
+     "version": "7.12.12",
+     "advisory": "GHSA-67hx-6x53-jw92",
+     "file": "services/api/package-lock.json",
+     "about": "@babel/traverse 7.12.12"
+    },
+    {
+     "id": "P43",
+     "kind": "vulnerability",
+     "package": "ajv",
+     "version": "6.12.6",
+     "advisory": "GHSA-2g4f-4pwh-qvx6",
+     "about": "ajv 6.12.6"
+    },
+    {
+     "id": "P44",
+     "kind": "vulnerability",
+     "package": "ajv",
+     "version": "7.0.3",
+     "advisory": "GHSA-2g4f-4pwh-qvx6",
+     "file": "services/api/package-lock.json",
+     "about": "ajv 7.0.3"
+    },
+    {
+     "id": "P45",
+     "kind": "vulnerability",
+     "package": "ansi-regex",
+     "version": "4.1.0",
+     "advisory": "GHSA-93q8-gq69-wqmw",
+     "about": "ansi-regex 4.1.0"
+    },
+    {
+     "id": "P46",
+     "kind": "vulnerability",
+     "package": "ansi-regex",
+     "version": "5.0.0",
+     "advisory": "GHSA-93q8-gq69-wqmw",
+     "about": "ansi-regex 5.0.0"
+    },
+    {
+     "id": "P47",
+     "kind": "vulnerability",
+     "package": "async",
+     "version": "3.2.0",
+     "advisory": "GHSA-fwr7-v2mv-hh25",
+     "file": "services/api/package-lock.json",
+     "about": "async 3.2.0"
+    },
+    {
+     "id": "P48",
+     "kind": "vulnerability",
+     "package": "axios",
+     "version": "0.21.0",
+     "advisory": "GHSA-26pv-57r2-4g6r",
+     "file": "services/api/package-lock.json",
+     "about": "axios 0.21.0"
+    },
+    {
+     "id": "P49",
+     "kind": "vulnerability",
+     "package": "body-parser",
+     "version": "1.19.0",
+     "advisory": "GHSA-27r3-jxmh-p828",
+     "about": "body-parser 1.19.0"
+    },
+    {
+     "id": "P50",
+     "kind": "vulnerability",
+     "package": "brace-expansion",
+     "version": "1.1.11",
+     "advisory": "GHSA-3jxr-9vmj-r5cp",
+     "about": "brace-expansion 1.1.11"
+    },
+    {
+     "id": "P51",
+     "kind": "vulnerability",
+     "package": "braces",
+     "version": "2.3.2",
+     "advisory": "GHSA-grv7-fg5c-xmjg",
+     "about": "braces 2.3.2"
+    },
+    {
+     "id": "P52",
+     "kind": "vulnerability",
+     "package": "braces",
+     "version": "3.0.2",
+     "advisory": "GHSA-grv7-fg5c-xmjg",
+     "about": "braces 3.0.2"
+    },
+    {
+     "id": "P53",
+     "kind": "vulnerability",
+     "package": "color-string",
+     "version": "1.5.4",
+     "advisory": "GHSA-257v-vj4p-3w2h",
+     "about": "color-string 1.5.4"
+    },
+    {
+     "id": "P54",
+     "kind": "vulnerability",
+     "package": "cookie",
+     "version": "0.3.1",
+     "advisory": "GHSA-pxg6-pf52-xh8x",
+     "file": "services/api/package-lock.json",
+     "about": "cookie 0.3.1"
+    },
+    {
+     "id": "P55",
+     "kind": "vulnerability",
+     "package": "cookie",
+     "version": "0.4.0",
+     "advisory": "GHSA-pxg6-pf52-xh8x",
+     "about": "cookie 0.4.0"
+    },
+    {
+     "id": "P56",
+     "kind": "vulnerability",
+     "package": "cookiejar",
+     "version": "2.1.2",
+     "advisory": "GHSA-h452-7996-h45h",
+     "file": "services/api/package-lock.json",
+     "about": "cookiejar 2.1.2"
+    },
+    {
+     "id": "P57",
+     "kind": "vulnerability",
+     "package": "cross-spawn",
+     "version": "6.0.5",
+     "advisory": "GHSA-3xgq-45jj-v275",
+     "about": "cross-spawn 6.0.5"
+    },
+    {
+     "id": "P58",
+     "kind": "vulnerability",
+     "package": "cross-spawn",
+     "version": "7.0.3",
+     "advisory": "GHSA-3xgq-45jj-v275",
+     "file": "services/api/package-lock.json",
+     "about": "cross-spawn 7.0.3"
+    },
+    {
+     "id": "P59",
+     "kind": "vulnerability",
+     "package": "debug",
+     "version": "4.1.1",
+     "advisory": "GHSA-gxpj-cx7g-858c",
+     "file": "services/api/package-lock.json",
+     "about": "debug 4.1.1"
+    },
+    {
+     "id": "P60",
+     "kind": "vulnerability",
+     "package": "decode-uri-component",
+     "version": "0.2.0",
+     "advisory": "GHSA-qr28-fpjm-wq7f",
+     "about": "decode-uri-component 0.2.0"
+    },
+    {
+     "id": "P61",
+     "kind": "vulnerability",
+     "package": "dicer",
+     "version": "0.2.5",
+     "advisory": "GHSA-wm7h-9275-46v2",
+     "file": "services/api/package-lock.json",
+     "about": "dicer 0.2.5"
+    },
+    {
+     "id": "P62",
+     "kind": "vulnerability",
+     "package": "dicer",
+     "version": "0.3.0",
+     "advisory": "GHSA-wm7h-9275-46v2",
+     "file": "services/api/package-lock.json",
+     "about": "dicer 0.3.0"
+    },
+    {
+     "id": "P63",
+     "kind": "vulnerability",
+     "package": "dottie",
+     "version": "2.0.2",
+     "advisory": "GHSA-4gxf-g5gf-22h4",
+     "file": "services/api/package-lock.json",
+     "about": "dottie 2.0.2"
+    },
+    {
+     "id": "P64",
+     "kind": "vulnerability",
+     "package": "ejs",
+     "version": "3.1.5",
+     "advisory": "GHSA-ghr5-ch3p-vcr6",
+     "file": "services/api/package-lock.json",
+     "about": "ejs 3.1.5"
+    },
+    {
+     "id": "P65",
+     "kind": "vulnerability",
+     "package": "engine.io",
+     "version": "3.4.2",
+     "advisory": "GHSA-c8pq-854x-25q2",
+     "file": "services/api/package-lock.json",
+     "about": "engine.io 3.4.2"
+    },
+    {
+     "id": "P66",
+     "kind": "vulnerability",
+     "package": "express",
+     "version": "4.17.1",
+     "advisory": "GHSA-qw6h-vgh9-j6wx",
+     "about": "express 4.17.1"
+    },
+    {
+     "id": "P67",
+     "kind": "vulnerability",
+     "package": "express-fileupload",
+     "version": "1.1.9",
+     "advisory": "GHSA-w4m6-x6c2-j5c9",
+     "file": "services/api/package-lock.json",
+     "about": "express-fileupload 1.1.9"
+    },
+    {
+     "id": "P68",
+     "kind": "vulnerability",
+     "package": "flatted",
+     "version": "3.1.1",
+     "advisory": "GHSA-25h7-pfq9-p65f",
+     "file": "services/api/package-lock.json",
+     "about": "flatted 3.1.1"
+    },
+    {
+     "id": "P69",
+     "kind": "vulnerability",
+     "package": "follow-redirects",
+     "version": "1.13.2",
+     "advisory": "GHSA-74fj-2j2h-c42q",
+     "about": "follow-redirects 1.13.2"
+    },
+    {
+     "id": "P70",
+     "kind": "vulnerability",
+     "package": "form-data",
+     "version": "2.3.3",
+     "advisory": "GHSA-fjxv-7rqg-78g4",
+     "file": "services/api/package-lock.json",
+     "about": "form-data 2.3.3"
+    },
+    {
+     "id": "P71",
+     "kind": "vulnerability",
+     "package": "form-data",
+     "version": "3.0.0",
+     "advisory": "GHSA-fjxv-7rqg-78g4",
+     "file": "services/api/package-lock.json",
+     "about": "form-data 3.0.0"
+    },
+    {
+     "id": "P72",
+     "kind": "vulnerability",
+     "package": "glob-parent",
+     "version": "5.1.1",
+     "advisory": "GHSA-ww39-953v-wcq6",
+     "about": "glob-parent 5.1.1"
+    },
+    {
+     "id": "P73",
+     "kind": "vulnerability",
+     "package": "got",
+     "version": "9.6.0",
+     "advisory": "GHSA-pfrx-2q88-qq97",
+     "file": "services/api/package-lock.json",
+     "about": "got 9.6.0"
+    },
+    {
+     "id": "P74",
+     "kind": "vulnerability",
+     "package": "handlebars",
+     "version": "4.7.6",
+     "advisory": "GHSA-2qvq-rjwj-gvw9",
+     "file": "services/api/package-lock.json",
+     "about": "handlebars 4.7.6"
+    },
+    {
+     "id": "P75",
+     "kind": "vulnerability",
+     "package": "hosted-git-info",
+     "version": "2.8.8",
+     "advisory": "GHSA-43f8-2h32-f4cj",
+     "file": "services/api/package-lock.json",
+     "about": "hosted-git-info 2.8.8"
+    },
+    {
+     "id": "P76",
+     "kind": "vulnerability",
+     "package": "http-cache-semantics",
+     "version": "4.1.0",
+     "advisory": "GHSA-f27v-pv5m-c5g6",
+     "file": "services/api/package-lock.json",
+     "about": "http-cache-semantics 4.1.0"
+    },
+    {
+     "id": "P77",
+     "kind": "vulnerability",
+     "package": "js-yaml",
+     "version": "3.14.1",
+     "advisory": "GHSA-2883-xcg3-v3hh",
+     "file": "services/api/package-lock.json",
+     "about": "js-yaml 3.14.1"
+    },
+    {
+     "id": "P78",
+     "kind": "vulnerability",
+     "package": "json-schema",
+     "version": "0.2.3",
+     "advisory": "GHSA-896r-f27r-55mw",
+     "file": "services/api/package-lock.json",
+     "about": "json-schema 0.2.3"
+    },
+    {
+     "id": "P79",
+     "kind": "vulnerability",
+     "package": "json5",
+     "version": "2.1.3",
+     "advisory": "GHSA-9c47-m6qq-7p4h",
+     "about": "json5 2.1.3"
+    },
+    {
+     "id": "P80",
+     "kind": "vulnerability",
+     "package": "jsonwebtoken",
+     "version": "8.5.1",
+     "advisory": "GHSA-8cf7-32gw-wr33",
+     "file": "services/api/package-lock.json",
+     "about": "jsonwebtoken 8.5.1"
+    },
+    {
+     "id": "P81",
+     "kind": "vulnerability",
+     "package": "jws",
+     "version": "3.2.2",
+     "advisory": "GHSA-869p-cjfg-cm3x",
+     "file": "services/api/package-lock.json",
+     "about": "jws 3.2.2"
+    },
+    {
+     "id": "P82",
+     "kind": "vulnerability",
+     "package": "lodash",
+     "version": "4.17.15",
+     "advisory": "GHSA-29mw-wpgm-hmr9",
+     "file": "services/api/package-lock.json",
+     "about": "lodash 4.17.15"
+    },
+    {
+     "id": "P83",
+     "kind": "vulnerability",
+     "package": "lodash",
+     "version": "4.17.20",
+     "advisory": "GHSA-29mw-wpgm-hmr9",
+     "about": "lodash 4.17.20"
+    },
+    {
+     "id": "P84",
+     "kind": "vulnerability",
+     "package": "micromatch",
+     "version": "3.1.10",
+     "advisory": "GHSA-952p-6rrq-rcjv",
+     "about": "micromatch 3.1.10"
+    },
+    {
+     "id": "P85",
+     "kind": "vulnerability",
+     "package": "micromatch",
+     "version": "4.0.2",
+     "advisory": "GHSA-952p-6rrq-rcjv",
+     "file": "services/api/package-lock.json",
+     "about": "micromatch 4.0.2"
+    },
+    {
+     "id": "P86",
+     "kind": "vulnerability",
+     "package": "minimatch",
+     "version": "3.0.4",
+     "advisory": "GHSA-23c5-xmqv-rm74",
+     "about": "minimatch 3.0.4"
+    },
+    {
+     "id": "P87",
+     "kind": "vulnerability",
+     "package": "minimist",
+     "version": "1.2.5",
+     "advisory": "GHSA-xvch-5gv4-984h",
+     "about": "minimist 1.2.5"
+    },
+    {
+     "id": "P88",
+     "kind": "vulnerability",
+     "package": "moment",
+     "version": "2.29.1",
+     "advisory": "GHSA-8hfj-j24r-96c4",
+     "file": "services/api/package-lock.json",
+     "about": "moment 2.29.1"
+    },
+    {
+     "id": "P89",
+     "kind": "vulnerability",
+     "package": "moment-timezone",
+     "version": "0.5.32",
+     "advisory": "GHSA-56x4-j7p9-fcf9",
+     "file": "services/api/package-lock.json",
+     "about": "moment-timezone 0.5.32"
+    },
+    {
+     "id": "P90",
+     "kind": "vulnerability",
+     "package": "mongodb",
+     "version": "3.6.3",
+     "advisory": "GHSA-qmhq-mh7j-xr7c",
+     "file": "services/api/package-lock.json",
+     "about": "mongodb 3.6.3"
+    },
+    {
+     "id": "P91",
+     "kind": "vulnerability",
+     "package": "mongoose",
+     "version": "5.11.8",
+     "advisory": "GHSA-25v4-hrwm-qj9f",
+     "file": "services/api/package-lock.json",
+     "about": "mongoose 5.11.8"
+    },
+    {
+     "id": "P92",
+     "kind": "vulnerability",
+     "package": "morgan",
+     "version": "1.10.0",
+     "advisory": "GHSA-4vj7-5mj6-jm8m",
+     "file": "services/api/package-lock.json",
+     "about": "morgan 1.10.0"
+    },
+    {
+     "id": "P93",
+     "kind": "vulnerability",
+     "package": "mpath",
+     "version": "0.8.1",
+     "advisory": "GHSA-p92x-r36w-9395",
+     "file": "services/api/package-lock.json",
+     "about": "mpath 0.8.1"
+    },
+    {
+     "id": "P94",
+     "kind": "vulnerability",
+     "package": "multer",
+     "version": "1.4.2",
+     "advisory": "GHSA-44fp-w29j-9vj5",
+     "file": "services/api/package-lock.json",
+     "about": "multer 1.4.2"
+    },
+    {
+     "id": "P95",
+     "kind": "vulnerability",
+     "package": "mysql2",
+     "version": "2.2.5",
+     "advisory": "GHSA-3f6p-5ww8-9rcr",
+     "file": "services/api/package-lock.json",
+     "about": "mysql2 2.2.5"
+    },
+    {
+     "id": "P96",
+     "kind": "vulnerability",
+     "package": "node-fetch",
+     "version": "2.6.0",
+     "advisory": "GHSA-r683-j2x4-v87g",
+     "file": "services/api/package-lock.json",
+     "about": "node-fetch 2.6.0"
+    },
+    {
+     "id": "P97",
+     "kind": "vulnerability",
+     "package": "nodemailer",
+     "version": "6.4.16",
+     "advisory": "GHSA-268h-hp4c-crq3",
+     "file": "services/api/package-lock.json",
+     "about": "nodemailer 6.4.16"
+    },
+    {
+     "id": "P98",
+     "kind": "vulnerability",
+     "package": "normalize-url",
+     "version": "4.5.0",
+     "advisory": "GHSA-px4h-xg32-q955",
+     "file": "services/api/package-lock.json",
+     "about": "normalize-url 4.5.0"
+    },
+    {
+     "id": "P99",
+     "kind": "vulnerability",
+     "package": "on-headers",
+     "version": "1.0.2",
+     "advisory": "GHSA-76c9-3jph-rj3q",
+     "about": "on-headers 1.0.2"
+    },
+    {
+     "id": "P100",
+     "kind": "vulnerability",
+     "package": "parseuri",
+     "version": "0.0.5",
+     "advisory": "GHSA-6fx8-h7jm-663j",
+     "file": "services/api/package-lock.json",
+     "about": "parseuri 0.0.5"
+    },
+    {
+     "id": "P101",
+     "kind": "vulnerability",
+     "package": "parseuri",
+     "version": "0.0.6",
+     "advisory": "GHSA-6fx8-h7jm-663j",
+     "file": "services/api/package-lock.json",
+     "about": "parseuri 0.0.6"
+    },
+    {
+     "id": "P102",
+     "kind": "vulnerability",
+     "package": "passport",
+     "version": "0.4.1",
+     "advisory": "GHSA-v923-w3x8-wh69",
+     "file": "services/api/package-lock.json",
+     "about": "passport 0.4.1"
+    },
+    {
+     "id": "P103",
+     "kind": "vulnerability",
+     "package": "path-parse",
+     "version": "1.0.6",
+     "advisory": "GHSA-hj48-42vr-x3v9",
+     "about": "path-parse 1.0.6"
+    },
+    {
+     "id": "P104",
+     "kind": "vulnerability",
+     "package": "path-to-regexp",
+     "version": "0.1.7",
+     "advisory": "GHSA-37ch-88jc-xwx2",
+     "about": "path-to-regexp 0.1.7"
+    },
+    {
+     "id": "P105",
+     "kind": "vulnerability",
+     "package": "picomatch",
+     "version": "2.2.2",
+     "advisory": "GHSA-3v7f-55p6-f55p",
+     "about": "picomatch 2.2.2"
+    },
+    {
+     "id": "P106",
+     "kind": "vulnerability",
+     "package": "proxy-addr",
+     "version": "2.0.6",
+     "advisory": "GHSA-jqcg-44mw-7w3h",
+     "about": "proxy-addr 2.0.6"
+    },
+    {
+     "id": "P107",
+     "kind": "vulnerability",
+     "package": "qs",
+     "version": "6.5.2",
+     "advisory": "GHSA-4mjr-xmp4-gh2g",
+     "file": "services/api/package-lock.json",
+     "about": "qs 6.5.2"
+    },
+    {
+     "id": "P108",
+     "kind": "vulnerability",
+     "package": "qs",
+     "version": "6.7.0",
+     "advisory": "GHSA-4mjr-xmp4-gh2g",
+     "about": "qs 6.7.0"
+    },
+    {
+     "id": "P109",
+     "kind": "vulnerability",
+     "package": "qs",
+     "version": "6.9.6",
+     "advisory": "GHSA-4mjr-xmp4-gh2g",
+     "file": "services/api/package-lock.json",
+     "about": "qs 6.9.6"
+    },
+    {
+     "id": "P110",
+     "kind": "vulnerability",
+     "package": "request",
+     "version": "2.88.2",
+     "advisory": "GHSA-p8p7-x288-28g6",
+     "file": "services/api/package-lock.json",
+     "about": "request 2.88.2"
+    },
+    {
+     "id": "P111",
+     "kind": "vulnerability",
+     "package": "semver",
+     "version": "5.7.1",
+     "advisory": "GHSA-c2qf-rxjj-qqgw",
+     "about": "semver 5.7.1"
+    },
+    {
+     "id": "P112",
+     "kind": "vulnerability",
+     "package": "semver",
+     "version": "6.3.0",
+     "advisory": "GHSA-c2qf-rxjj-qqgw",
+     "about": "semver 6.3.0"
+    },
+    {
+     "id": "P113",
+     "kind": "vulnerability",
+     "package": "semver",
+     "version": "7.3.4",
+     "advisory": "GHSA-c2qf-rxjj-qqgw",
+     "about": "semver 7.3.4"
+    },
+    {
+     "id": "P114",
+     "kind": "vulnerability",
+     "package": "send",
+     "version": "0.17.1",
+     "advisory": "GHSA-m6fv-jmcg-4jfg",
+     "about": "send 0.17.1"
+    },
+    {
+     "id": "P115",
+     "kind": "vulnerability",
+     "package": "sequelize",
+     "version": "5.22.3",
+     "advisory": "GHSA-8c25-f3mj-v6h8",
+     "file": "services/api/package-lock.json",
+     "about": "sequelize 5.22.3"
+    },
+    {
+     "id": "P116",
+     "kind": "vulnerability",
+     "package": "serve-static",
+     "version": "1.14.1",
+     "advisory": "GHSA-cm22-4g7w-348p",
+     "about": "serve-static 1.14.1"
+    },
+    {
+     "id": "P117",
+     "kind": "vulnerability",
+     "package": "sharp",
+     "version": "0.27.0",
+     "advisory": "GHSA-54xq-cgqr-rpm3",
+     "file": "services/api/package-lock.json",
+     "about": "sharp 0.27.0"
+    },
+    {
+     "id": "P118",
+     "kind": "vulnerability",
+     "package": "simple-get",
+     "version": "3.1.0",
+     "advisory": "GHSA-wpg7-2c88-r8xv",
+     "about": "simple-get 3.1.0"
+    },
+    {
+     "id": "P119",
+     "kind": "vulnerability",
+     "package": "simple-get",
+     "version": "4.0.0",
+     "advisory": "GHSA-wpg7-2c88-r8xv",
+     "about": "simple-get 4.0.0"
+    },
+    {
+     "id": "P120",
+     "kind": "vulnerability",
+     "package": "socket.io",
+     "version": "2.3.0",
+     "advisory": "GHSA-25hc-qcg6-38wj",
+     "file": "services/api/package-lock.json",
+     "about": "socket.io 2.3.0"
+    },
+    {
+     "id": "P121",
+     "kind": "vulnerability",
+     "package": "socket.io-parser",
+     "version": "3.3.2",
+     "advisory": "GHSA-2m8v-j782-fhvr",
+     "file": "services/api/package-lock.json",
+     "about": "socket.io-parser 3.3.2"
+    },
+    {
+     "id": "P122",
+     "kind": "vulnerability",
+     "package": "socket.io-parser",
+     "version": "3.4.1",
+     "advisory": "GHSA-2m8v-j782-fhvr",
+     "file": "services/api/package-lock.json",
+     "about": "socket.io-parser 3.4.1"
+    },
+    {
+     "id": "P123",
+     "kind": "vulnerability",
+     "package": "tar",
+     "version": "4.4.13",
+     "advisory": "GHSA-23hp-3jrh-7fpw",
+     "file": "services/api/package-lock.json",
+     "about": "tar 4.4.13"
+    },
+    {
+     "id": "P124",
+     "kind": "vulnerability",
+     "package": "tar-fs",
+     "version": "2.1.1",
+     "advisory": "GHSA-8cj5-5rvv-wf4v",
+     "about": "tar-fs 2.1.1"
+    },
+    {
+     "id": "P125",
+     "kind": "vulnerability",
+     "package": "tmpl",
+     "version": "1.0.4",
+     "advisory": "GHSA-jgrx-mgxx-jf9v",
+     "file": "services/api/package-lock.json",
+     "about": "tmpl 1.0.4"
+    },
+    {
+     "id": "P126",
+     "kind": "vulnerability",
+     "package": "tough-cookie",
+     "version": "2.5.0",
+     "advisory": "GHSA-72xf-g2v4-qvf3",
+     "file": "services/api/package-lock.json",
+     "about": "tough-cookie 2.5.0"
+    },
+    {
+     "id": "P127",
+     "kind": "vulnerability",
+     "package": "tough-cookie",
+     "version": "3.0.1",
+     "advisory": "GHSA-72xf-g2v4-qvf3",
+     "file": "services/api/package-lock.json",
+     "about": "tough-cookie 3.0.1"
+    },
+    {
+     "id": "P128",
+     "kind": "vulnerability",
+     "package": "uuid",
+     "version": "3.4.0",
+     "advisory": "GHSA-w5hq-g745-h8pq",
+     "about": "uuid 3.4.0"
+    },
+    {
+     "id": "P129",
+     "kind": "vulnerability",
+     "package": "uuid",
+     "version": "8.3.2",
+     "advisory": "GHSA-w5hq-g745-h8pq",
+     "file": "services/api/package-lock.json",
+     "about": "uuid 8.3.2"
+    },
+    {
+     "id": "P130",
+     "kind": "vulnerability",
+     "package": "validator",
+     "version": "10.11.0",
+     "advisory": "GHSA-9965-vmph-33xx",
+     "file": "services/api/package-lock.json",
+     "about": "validator 10.11.0"
+    },
+    {
+     "id": "P131",
+     "kind": "vulnerability",
+     "package": "word-wrap",
+     "version": "1.2.3",
+     "advisory": "GHSA-j8xg-fqg3-53r7",
+     "file": "services/api/package-lock.json",
+     "about": "word-wrap 1.2.3"
+    },
+    {
+     "id": "P132",
+     "kind": "vulnerability",
+     "package": "ws",
+     "version": "6.1.4",
+     "advisory": "GHSA-37g9-w4hg-h9qr",
+     "file": "services/api/package-lock.json",
+     "about": "ws 6.1.4"
+    },
+    {
+     "id": "P133",
+     "kind": "vulnerability",
+     "package": "ws",
+     "version": "7.4.1",
+     "advisory": "GHSA-37g9-w4hg-h9qr",
+     "file": "services/api/package-lock.json",
+     "about": "ws 7.4.1"
+    },
+    {
+     "id": "P134",
+     "kind": "vulnerability",
+     "package": "xml2js",
+     "version": "0.4.23",
+     "advisory": "GHSA-776f-qx25-q3cc",
+     "file": "services/api/package-lock.json",
+     "about": "xml2js 0.4.23"
+    },
+    {
+     "id": "P135",
+     "kind": "vulnerability",
+     "package": "xmlhttprequest-ssl",
+     "version": "1.5.5",
+     "advisory": "GHSA-72mh-269x-7mh5",
+     "file": "services/api/package-lock.json",
+     "about": "xmlhttprequest-ssl 1.5.5"
+    },
+    {
+     "id": "P136",
+     "kind": "vulnerability",
+     "package": "@babel/runtime",
+     "version": "7.12.5",
+     "advisory": "GHSA-968p-4wvh-cqc8",
+     "file": "apps/web/package-lock.json",
+     "about": "@babel/runtime 7.12.5"
+    },
+    {
+     "id": "P137",
+     "kind": "vulnerability",
+     "package": "ansi-html",
+     "version": "0.0.7",
+     "advisory": "GHSA-whgm-jr23-g3j9",
+     "file": "apps/web/package-lock.json",
+     "about": "ansi-html 0.0.7"
+    },
+    {
+     "id": "P138",
+     "kind": "vulnerability",
+     "package": "async",
+     "version": "2.6.3",
+     "advisory": "GHSA-fwr7-v2mv-hh25",
+     "file": "apps/web/package-lock.json",
+     "about": "async 2.6.3"
+    },
+    {
+     "id": "P139",
+     "kind": "vulnerability",
+     "package": "axios",
+     "version": "0.21.1",
+     "advisory": "GHSA-26pv-57r2-4g6r",
+     "file": "apps/web/package-lock.json",
+     "about": "axios 0.21.1"
+    },
+    {
+     "id": "P140",
+     "kind": "vulnerability",
+     "package": "bn.js",
+     "version": "4.11.9",
+     "advisory": "GHSA-378v-28hj-76wf",
+     "file": "apps/web/package-lock.json",
+     "about": "bn.js 4.11.9"
+    },
+    {
+     "id": "P141",
+     "kind": "vulnerability",
+     "package": "bn.js",
+     "version": "5.1.3",
+     "advisory": "GHSA-378v-28hj-76wf",
+     "file": "apps/web/package-lock.json",
+     "about": "bn.js 5.1.3"
+    },
+    {
+     "id": "P142",
+     "kind": "vulnerability",
+     "package": "browserify-sign",
+     "version": "4.2.1",
+     "advisory": "GHSA-x9w5-v3q2-3rhw",
+     "file": "apps/web/package-lock.json",
+     "about": "browserify-sign 4.2.1"
+    },
+    {
+     "id": "P143",
+     "kind": "vulnerability",
+     "package": "browserslist",
+     "version": "4.14.6",
+     "advisory": "GHSA-73wf-gq98-2v4g",
+     "file": "apps/web/package-lock.json",
+     "about": "browserslist 4.14.6"
+    },
+    {
+     "id": "P144",
+     "kind": "vulnerability",
+     "package": "cipher-base",
+     "version": "1.0.4",
+     "advisory": "GHSA-cpq7-6gpm-g9rc",
+     "file": "apps/web/package-lock.json",
+     "about": "cipher-base 1.0.4"
+    },
+    {
+     "id": "P145",
+     "kind": "vulnerability",
+     "package": "compression",
+     "version": "1.7.4",
+     "advisory": "GHSA-vc2v-76pw-4v95",
+     "file": "apps/web/package-lock.json",
+     "about": "compression 1.7.4"
+    },
+    {
+     "id": "P146",
+     "kind": "vulnerability",
+     "package": "dns-packet",
+     "version": "1.3.1",
+     "advisory": "GHSA-3wcq-x3mq-6r9p",
+     "file": "apps/web/package-lock.json",
+     "about": "dns-packet 1.3.1"
+    },
+    {
+     "id": "P147",
+     "kind": "vulnerability",
+     "package": "dompurify",
+     "version": "2.2.6",
+     "advisory": "GHSA-39q2-94rc-95cp",
+     "file": "apps/web/package-lock.json",
+     "about": "dompurify 2.2.6"
+    },
+    {
+     "id": "P148",
+     "kind": "vulnerability",
+     "package": "domutils",
+     "version": "2.4.2",
+     "advisory": "GHSA-42h4-gpjh-8xhf",
+     "file": "apps/web/package-lock.json",
+     "about": "domutils 2.4.2"
+    },
+    {
+     "id": "P149",
+     "kind": "vulnerability",
+     "package": "elliptic",
+     "version": "6.5.3",
+     "advisory": "GHSA-434g-2637-qmqr",
+     "file": "apps/web/package-lock.json",
+     "about": "elliptic 6.5.3"
+    },
+    {
+     "id": "P150",
+     "kind": "vulnerability",
+     "package": "es5-ext",
+     "version": "0.10.53",
+     "advisory": "GHSA-4gmj-3p3h-gm8h",
+     "file": "apps/web/package-lock.json",
+     "about": "es5-ext 0.10.53"
+    },
+    {
+     "id": "P151",
+     "kind": "vulnerability",
+     "package": "eventsource",
+     "version": "1.0.7",
+     "advisory": "GHSA-6h5x-7c5m-7cr7",
+     "file": "apps/web/package-lock.json",
+     "about": "eventsource 1.0.7"
+    },
+    {
+     "id": "P152",
+     "kind": "vulnerability",
+     "package": "highlight.js",
+     "version": "10.4.0",
+     "advisory": "GHSA-7wwv-vh3v-89cq",
+     "file": "apps/web/package-lock.json",
+     "about": "highlight.js 10.4.0"
+    },
+    {
+     "id": "P153",
+     "kind": "vulnerability",
+     "package": "http-proxy-middleware",
+     "version": "0.19.1",
+     "advisory": "GHSA-64mm-vxmg-q3vj",
+     "file": "apps/web/package-lock.json",
+     "about": "http-proxy-middleware 0.19.1"
+    },
+    {
+     "id": "P154",
+     "kind": "vulnerability",
+     "package": "immer",
+     "version": "8.0.1",
+     "advisory": "GHSA-33f9-j839-rf8h",
+     "file": "apps/web/package-lock.json",
+     "about": "immer 8.0.1"
+    },
+    {
+     "id": "P155",
+     "kind": "vulnerability",
+     "package": "ip",
+     "version": "1.1.5",
+     "advisory": "GHSA-2p57-rm9w-gvfp",
+     "file": "apps/web/package-lock.json",
+     "about": "ip 1.1.5"
+    },
+    {
+     "id": "P156",
+     "kind": "vulnerability",
+     "package": "js-cookie",
+     "version": "2.2.1",
+     "advisory": "GHSA-qjx8-664m-686j",
+     "file": "apps/web/package-lock.json",
+     "about": "js-cookie 2.2.1"
+    },
+    {
+     "id": "P157",
+     "kind": "vulnerability",
+     "package": "json5",
+     "version": "1.0.1",
+     "advisory": "GHSA-9c47-m6qq-7p4h",
+     "file": "apps/web/package-lock.json",
+     "about": "json5 1.0.1"
+    },
+    {
+     "id": "P158",
+     "kind": "vulnerability",
+     "package": "loader-utils",
+     "version": "1.2.3",
+     "advisory": "GHSA-3rfm-jhwj-7488",
+     "file": "apps/web/package-lock.json",
+     "about": "loader-utils 1.2.3"
+    },
+    {
+     "id": "P159",
+     "kind": "vulnerability",
+     "package": "loader-utils",
+     "version": "1.4.0",
+     "advisory": "GHSA-3rfm-jhwj-7488",
+     "file": "apps/web/package-lock.json",
+     "about": "loader-utils 1.4.0"
+    },
+    {
+     "id": "P160",
+     "kind": "vulnerability",
+     "package": "loader-utils",
+     "version": "2.0.0",
+     "advisory": "GHSA-3rfm-jhwj-7488",
+     "file": "apps/web/package-lock.json",
+     "about": "loader-utils 2.0.0"
+    },
+    {
+     "id": "P161",
+     "kind": "vulnerability",
+     "package": "lodash-es",
+     "version": "4.17.20",
+     "advisory": "GHSA-29mw-wpgm-hmr9",
+     "file": "apps/web/package-lock.json",
+     "about": "lodash-es 4.17.20"
+    },
+    {
+     "id": "P162",
+     "kind": "vulnerability",
+     "package": "marked",
+     "version": "1.2.7",
+     "advisory": "GHSA-4r62-v4vq-hr96",
+     "file": "apps/web/package-lock.json",
+     "about": "marked 1.2.7"
+    },
+    {
+     "id": "P163",
+     "kind": "vulnerability",
+     "package": "nanoid",
+     "version": "3.1.20",
+     "advisory": "GHSA-28wg-ghj8-5hjv",
+     "file": "apps/web/package-lock.json",
+     "about": "nanoid 3.1.20"
+    },
+    {
+     "id": "P164",
+     "kind": "vulnerability",
+     "package": "next",
+     "version": "10.0.5",
+     "advisory": "GHSA-2464-fhr4-w9xw",
+     "file": "apps/web/package-lock.json",
+     "about": "next 10.0.5"
+    },
+    {
+     "id": "P165",
+     "kind": "vulnerability",
+     "package": "node-fetch",
+     "version": "2.6.1",
+     "advisory": "GHSA-r683-j2x4-v87g",
+     "file": "apps/web/package-lock.json",
+     "about": "node-fetch 2.6.1"
+    },
+    {
+     "id": "P166",
+     "kind": "vulnerability",
+     "package": "node-forge",
+     "version": "0.10.0",
+     "advisory": "GHSA-2328-f5f3-gj25",
+     "file": "apps/web/package-lock.json",
+     "about": "node-forge 0.10.0"
+    },
+    {
+     "id": "P167",
+     "kind": "vulnerability",
+     "package": "pbkdf2",
+     "version": "3.1.1",
+     "advisory": "GHSA-477h-4r7f-fvrx",
+     "file": "apps/web/package-lock.json",
+     "about": "pbkdf2 3.1.1"
+    },
+    {
+     "id": "P168",
+     "kind": "vulnerability",
+     "package": "postcss",
+     "version": "6.0.23",
+     "advisory": "GHSA-566m-qj78-rww5",
+     "file": "apps/web/package-lock.json",
+     "about": "postcss 6.0.23"
+    },
+    {
+     "id": "P169",
+     "kind": "vulnerability",
+     "package": "postcss",
+     "version": "7.0.21",
+     "advisory": "GHSA-566m-qj78-rww5",
+     "file": "apps/web/package-lock.json",
+     "about": "postcss 7.0.21"
+    },
+    {
+     "id": "P170",
+     "kind": "vulnerability",
+     "package": "postcss",
+     "version": "7.0.32",
+     "advisory": "GHSA-566m-qj78-rww5",
+     "file": "apps/web/package-lock.json",
+     "about": "postcss 7.0.32"
+    },
+    {
+     "id": "P171",
+     "kind": "vulnerability",
+     "package": "postcss",
+     "version": "7.0.35",
+     "advisory": "GHSA-566m-qj78-rww5",
+     "file": "apps/web/package-lock.json",
+     "about": "postcss 7.0.35"
+    },
+    {
+     "id": "P172",
+     "kind": "vulnerability",
+     "package": "postcss",
+     "version": "8.1.7",
+     "advisory": "GHSA-566m-qj78-rww5",
+     "file": "apps/web/package-lock.json",
+     "about": "postcss 8.1.7"
+    },
+    {
+     "id": "P173",
+     "kind": "vulnerability",
+     "package": "postcss",
+     "version": "8.2.4",
+     "advisory": "GHSA-566m-qj78-rww5",
+     "file": "apps/web/package-lock.json",
+     "about": "postcss 8.2.4"
+    },
+    {
+     "id": "P174",
+     "kind": "vulnerability",
+     "package": "postcss-selector-parser",
+     "version": "6.0.4",
+     "advisory": "GHSA-67xj-gfww-g738",
+     "file": "apps/web/package-lock.json",
+     "about": "postcss-selector-parser 6.0.4"
+    },
+    {
+     "id": "P175",
+     "kind": "vulnerability",
+     "package": "serialize-javascript",
+     "version": "4.0.0",
+     "advisory": "GHSA-5c6j-r48x-rmvq",
+     "file": "apps/web/package-lock.json",
+     "about": "serialize-javascript 4.0.0"
+    },
+    {
+     "id": "P176",
+     "kind": "vulnerability",
+     "package": "sha.js",
+     "version": "2.4.11",
+     "advisory": "GHSA-95m3-7q98-8xr5",
+     "file": "apps/web/package-lock.json",
+     "about": "sha.js 2.4.11"
+    },
+    {
+     "id": "P177",
+     "kind": "vulnerability",
+     "package": "sharp",
+     "version": "0.26.3",
+     "advisory": "GHSA-54xq-cgqr-rpm3",
+     "file": "apps/web/package-lock.json",
+     "about": "sharp 0.26.3"
+    },
+    {
+     "id": "P178",
+     "kind": "vulnerability",
+     "package": "shell-quote",
+     "version": "1.7.2",
+     "advisory": "GHSA-395f-4hp3-45gv",
+     "file": "apps/web/package-lock.json",
+     "about": "shell-quote 1.7.2"
+    },
+    {
+     "id": "P179",
+     "kind": "vulnerability",
+     "package": "ssri",
+     "version": "6.0.1",
+     "advisory": "GHSA-vx3p-948g-6vhq",
+     "file": "apps/web/package-lock.json",
+     "about": "ssri 6.0.1"
+    },
+    {
+     "id": "P180",
+     "kind": "vulnerability",
+     "package": "swiper",
+     "version": "6.4.5",
+     "advisory": "GHSA-p3hc-fv2j-rp68",
+     "file": "apps/web/package-lock.json",
+     "about": "swiper 6.4.5"
+    },
+    {
+     "id": "P181",
+     "kind": "vulnerability",
+     "package": "terser",
+     "version": "4.8.0",
+     "advisory": "GHSA-4wf5-vphf-c2xc",
+     "file": "apps/web/package-lock.json",
+     "about": "terser 4.8.0"
+    },
+    {
+     "id": "P182",
+     "kind": "vulnerability",
+     "package": "terser",
+     "version": "5.5.1",
+     "advisory": "GHSA-4wf5-vphf-c2xc",
+     "file": "apps/web/package-lock.json",
+     "about": "terser 5.5.1"
+    },
+    {
+     "id": "P183",
+     "kind": "vulnerability",
+     "package": "url-parse",
+     "version": "1.4.7",
+     "advisory": "GHSA-8v38-pw62-9cw2",
+     "file": "apps/web/package-lock.json",
+     "about": "url-parse 1.4.7"
+    },
+    {
+     "id": "P184",
+     "kind": "vulnerability",
+     "package": "webpack-dev-middleware",
+     "version": "3.7.3",
+     "advisory": "GHSA-g84c-rxfj-3j2c",
+     "file": "apps/web/package-lock.json",
+     "about": "webpack-dev-middleware 3.7.3"
+    },
+    {
+     "id": "P185",
+     "kind": "vulnerability",
+     "package": "webpack-dev-server",
+     "version": "3.11.1",
+     "advisory": "GHSA-4v9v-hfq4-rm2v",
+     "file": "apps/web/package-lock.json",
+     "about": "webpack-dev-server 3.11.1"
+    },
+    {
+     "id": "P186",
+     "kind": "vulnerability",
+     "package": "websocket-driver",
+     "version": "0.7.4",
+     "advisory": "GHSA-7487-9gcw-9w8w",
+     "file": "apps/web/package-lock.json",
+     "about": "websocket-driver 0.7.4"
+    },
+    {
+     "id": "P187",
+     "kind": "vulnerability",
+     "package": "ws",
+     "version": "6.2.1",
+     "advisory": "GHSA-37g9-w4hg-h9qr",
+     "file": "apps/web/package-lock.json",
+     "about": "ws 6.2.1"
+    }
+   ]
+  },
+  {
+   "name": "real-projects",
+   "description": "The dependency files of four real open-source projects, checked against npm and PyPI",
+   "image_reference": "",
+   "expected": [
+    {
+     "id": "R1",
+     "kind": "vulnerability",
+     "package": "adm-zip",
+     "version": "0.4.4",
+     "advisory": "GHSA-3v6h-hqm4-2rg6",
+     "file": "nodegoat/package-lock.json",
+     "about": "adm-zip 0.4.4"
+    },
+    {
+     "id": "R2",
+     "kind": "vulnerability",
+     "package": "ajv",
+     "version": "6.10.0",
+     "advisory": "GHSA-2g4f-4pwh-qvx6",
+     "file": "nodegoat/package-lock.json",
+     "about": "ajv 6.10.0"
+    },
+    {
+     "id": "R3",
+     "kind": "vulnerability",
+     "package": "ansi-regex",
+     "version": "3.0.0",
+     "advisory": "GHSA-93q8-gq69-wqmw",
+     "file": "nodegoat/package-lock.json",
+     "about": "ansi-regex 3.0.0"
+    },
+    {
+     "id": "R4",
+     "kind": "vulnerability",
+     "package": "async",
+     "version": "2.6.1",
+     "advisory": "GHSA-fwr7-v2mv-hh25",
+     "file": "nodegoat/package-lock.json",
+     "about": "async 2.6.1"
+    },
+    {
+     "id": "R5",
+     "kind": "vulnerability",
+     "package": "babel-traverse",
+     "version": "6.11.4",
+     "advisory": "GHSA-67hx-6x53-jw92",
+     "file": "nodegoat/package-lock.json",
+     "about": "babel-traverse 6.11.4"
+    },
+    {
+     "id": "R6",
+     "kind": "vulnerability",
+     "package": "bl",
+     "version": "1.0.3",
+     "advisory": "GHSA-pp7h-53gx-mx7r",
+     "file": "nodegoat/package-lock.json",
+     "about": "bl 1.0.3"
+    },
+    {
+     "id": "R7",
+     "kind": "vulnerability",
+     "package": "bl",
+     "version": "1.1.2",
+     "advisory": "GHSA-pp7h-53gx-mx7r",
+     "file": "nodegoat/package-lock.json",
+     "about": "bl 1.1.2"
+    },
+    {
+     "id": "R8",
+     "kind": "vulnerability",
+     "package": "body-parser",
+     "version": "1.18.3",
+     "advisory": "GHSA-27r3-jxmh-p828",
+     "file": "nodegoat/package-lock.json",
+     "about": "body-parser 1.18.3"
+    },
+    {
+     "id": "R9",
+     "kind": "vulnerability",
+     "package": "brace-expansion",
+     "version": "1.1.11",
+     "advisory": "GHSA-3jxr-9vmj-r5cp",
+     "file": "nodegoat/package-lock.json",
+     "about": "brace-expansion 1.1.11"
+    },
+    {
+     "id": "R10",
+     "kind": "vulnerability",
+     "package": "brace-expansion",
+     "version": "1.1.6",
+     "advisory": "GHSA-3jxr-9vmj-r5cp",
+     "file": "nodegoat/package-lock.json",
+     "about": "brace-expansion 1.1.6"
+    },
+    {
+     "id": "R11",
+     "kind": "vulnerability",
+     "package": "braces",
+     "version": "1.8.5",
+     "advisory": "GHSA-grv7-fg5c-xmjg",
+     "file": "nodegoat/package-lock.json",
+     "about": "braces 1.8.5"
+    },
+    {
+     "id": "R12",
+     "kind": "vulnerability",
+     "package": "braces",
+     "version": "2.3.2",
+     "advisory": "GHSA-grv7-fg5c-xmjg",
+     "file": "nodegoat/package-lock.json",
+     "about": "braces 2.3.2"
+    },
+    {
+     "id": "R13",
+     "kind": "vulnerability",
+     "package": "bson",
+     "version": "1.0.9",
+     "advisory": "GHSA-4jwp-vfvf-657p",
+     "file": "nodegoat/package-lock.json",
+     "about": "bson 1.0.9"
+    },
+    {
+     "id": "R14",
+     "kind": "vulnerability",
+     "package": "chownr",
+     "version": "1.0.1",
+     "advisory": "GHSA-c6rq-rjc2-86v2",
+     "file": "nodegoat/package-lock.json",
+     "about": "chownr 1.0.1"
+    },
+    {
+     "id": "R15",
+     "kind": "vulnerability",
+     "package": "cookie",
+     "version": "0.3.1",
+     "advisory": "GHSA-pxg6-pf52-xh8x",
+     "file": "nodegoat/package-lock.json",
+     "about": "cookie 0.3.1"
+    },
+    {
+     "id": "R16",
+     "kind": "vulnerability",
+     "package": "cross-spawn",
+     "version": "4.0.0",
+     "advisory": "GHSA-3xgq-45jj-v275",
+     "file": "nodegoat/package-lock.json",
+     "about": "cross-spawn 4.0.0"
+    },
+    {
+     "id": "R17",
+     "kind": "vulnerability",
+     "package": "cross-spawn",
+     "version": "4.0.2",
+     "advisory": "GHSA-3xgq-45jj-v275",
+     "file": "nodegoat/package-lock.json",
+     "about": "cross-spawn 4.0.2"
+    },
+    {
+     "id": "R18",
+     "kind": "vulnerability",
+     "package": "cross-spawn",
+     "version": "5.1.0",
+     "advisory": "GHSA-3xgq-45jj-v275",
+     "file": "nodegoat/package-lock.json",
+     "about": "cross-spawn 5.1.0"
+    },
+    {
+     "id": "R19",
+     "kind": "vulnerability",
+     "package": "cross-spawn",
+     "version": "6.0.5",
+     "advisory": "GHSA-3xgq-45jj-v275",
+     "file": "nodegoat/package-lock.json",
+     "about": "cross-spawn 6.0.5"
+    },
+    {
+     "id": "R20",
+     "kind": "vulnerability",
+     "package": "cross-spawn",
+     "version": "7.0.3",
+     "advisory": "GHSA-3xgq-45jj-v275",
+     "file": "nodegoat/package-lock.json",
+     "about": "cross-spawn 7.0.3"
+    },
+    {
+     "id": "R21",
+     "kind": "vulnerability",
+     "package": "debug",
+     "version": "2.2.0",
+     "advisory": "GHSA-9vvw-cc9w-f27h",
+     "file": "nodegoat/package-lock.json",
+     "about": "debug 2.2.0"
+    },
+    {
+     "id": "R22",
+     "kind": "vulnerability",
+     "package": "debug",
+     "version": "3.2.6",
+     "advisory": "GHSA-gxpj-cx7g-858c",
+     "file": "nodegoat/package-lock.json",
+     "about": "debug 3.2.6"
+    },
+    {
+     "id": "R23",
+     "kind": "vulnerability",
+     "package": "debug",
+     "version": "4.1.1",
+     "advisory": "GHSA-gxpj-cx7g-858c",
+     "file": "nodegoat/package-lock.json",
+     "about": "debug 4.1.1"
+    },
+    {
+     "id": "R24",
+     "kind": "vulnerability",
+     "package": "decode-uri-component",
+     "version": "0.2.0",
+     "advisory": "GHSA-qr28-fpjm-wq7f",
+     "file": "nodegoat/package-lock.json",
+     "about": "decode-uri-component 0.2.0"
+    },
+    {
+     "id": "R25",
+     "kind": "vulnerability",
+     "package": "diff",
+     "version": "1.4.0",
+     "advisory": "GHSA-73rr-hh4g-fpgx",
+     "file": "nodegoat/package-lock.json",
+     "about": "diff 1.4.0"
+    },
+    {
+     "id": "R26",
+     "kind": "vulnerability",
+     "package": "domutils",
+     "version": "1.5.1",
+     "advisory": "GHSA-42h4-gpjh-8xhf",
+     "file": "nodegoat/package-lock.json",
+     "about": "domutils 1.5.1"
+    },
+    {
+     "id": "R27",
+     "kind": "vulnerability",
+     "package": "dot-prop",
+     "version": "4.2.0",
+     "advisory": "GHSA-ff7x-qrg7-qggm",
+     "file": "nodegoat/package-lock.json",
+     "about": "dot-prop 4.2.0"
+    },
+    {
+     "id": "R28",
+     "kind": "vulnerability",
+     "package": "es5-ext",
+     "version": "0.10.12",
+     "advisory": "GHSA-4gmj-3p3h-gm8h",
+     "file": "nodegoat/package-lock.json",
+     "about": "es5-ext 0.10.12"
+    },
+    {
+     "id": "R29",
+     "kind": "vulnerability",
+     "package": "express",
+     "version": "4.16.4",
+     "advisory": "GHSA-qw6h-vgh9-j6wx",
+     "file": "nodegoat/package-lock.json",
+     "about": "express 4.16.4"
+    },
+    {
+     "id": "R30",
+     "kind": "vulnerability",
+     "package": "extend",
+     "version": "3.0.0",
+     "advisory": "GHSA-qrmc-fj45-qfc2",
+     "file": "nodegoat/package-lock.json",
+     "about": "extend 3.0.0"
+    },
+    {
+     "id": "R31",
+     "kind": "vulnerability",
+     "package": "extract-zip",
+     "version": "1.6.7",
+     "advisory": "GHSA-7pqw-9j4j-h8q3",
+     "file": "nodegoat/package-lock.json",
+     "about": "extract-zip 1.6.7"
+    },
+    {
+     "id": "R32",
+     "kind": "vulnerability",
+     "package": "form-data",
+     "version": "0.1.4",
+     "advisory": "GHSA-fjxv-7rqg-78g4",
+     "file": "nodegoat/package-lock.json",
+     "about": "form-data 0.1.4"
+    },
+    {
+     "id": "R33",
+     "kind": "vulnerability",
+     "package": "form-data",
+     "version": "1.0.1",
+     "advisory": "GHSA-fjxv-7rqg-78g4",
+     "file": "nodegoat/package-lock.json",
+     "about": "form-data 1.0.1"
+    },
+    {
+     "id": "R34",
+     "kind": "vulnerability",
+     "package": "form-data",
+     "version": "2.0.0",
+     "advisory": "GHSA-fjxv-7rqg-78g4",
+     "file": "nodegoat/package-lock.json",
+     "about": "form-data 2.0.0"
+    },
+    {
+     "id": "R35",
+     "kind": "vulnerability",
+     "package": "form-data",
+     "version": "2.1.4",
+     "advisory": "GHSA-fjxv-7rqg-78g4",
+     "file": "nodegoat/package-lock.json",
+     "about": "form-data 2.1.4"
+    },
+    {
+     "id": "R36",
+     "kind": "vulnerability",
+     "package": "form-data",
+     "version": "2.3.3",
+     "advisory": "GHSA-fjxv-7rqg-78g4",
+     "file": "nodegoat/package-lock.json",
+     "about": "form-data 2.3.3"
+    },
+    {
+     "id": "R37",
+     "kind": "vulnerability",
+     "package": "fsevents",
+     "version": "1.2.9",
+     "advisory": "GHSA-8r6j-v8pm-fqw3",
+     "file": "nodegoat/package-lock.json",
+     "about": "fsevents 1.2.9"
+    },
+    {
+     "id": "R38",
+     "kind": "vulnerability",
+     "package": "fstream",
+     "version": "1.0.10",
+     "advisory": "GHSA-xf7w-r453-m56c",
+     "file": "nodegoat/package-lock.json",
+     "about": "fstream 1.0.10"
+    },
+    {
+     "id": "R39",
+     "kind": "vulnerability",
+     "package": "getobject",
+     "version": "0.1.0",
+     "advisory": "GHSA-957j-59c2-j692",
+     "file": "nodegoat/package-lock.json",
+     "about": "getobject 0.1.0"
+    },
+    {
+     "id": "R40",
+     "kind": "vulnerability",
+     "package": "got",
+     "version": "6.7.1",
+     "advisory": "GHSA-pfrx-2q88-qq97",
+     "file": "nodegoat/package-lock.json",
+     "about": "got 6.7.1"
+    },
+    {
+     "id": "R41",
+     "kind": "vulnerability",
+     "package": "growl",
+     "version": "1.9.2",
+     "advisory": "GHSA-qh2h-chj9-jffq",
+     "file": "nodegoat/package-lock.json",
+     "about": "growl 1.9.2"
+    },
+    {
+     "id": "R42",
+     "kind": "vulnerability",
+     "package": "grunt",
+     "version": "1.0.3",
+     "advisory": "GHSA-j383-35pm-c5h4",
+     "file": "nodegoat/package-lock.json",
+     "about": "grunt 1.0.3"
+    },
+    {
+     "id": "R43",
+     "kind": "vulnerability",
+     "package": "handlebars",
+     "version": "4.0.5",
+     "advisory": "GHSA-2cf5-4w76-r9qv",
+     "file": "nodegoat/package-lock.json",
+     "about": "handlebars 4.0.5"
+    },
+    {
+     "id": "R44",
+     "kind": "vulnerability",
+     "package": "hawk",
+     "version": "1.0.0",
+     "advisory": "GHSA-44pw-h2cw-w3vq",
+     "file": "nodegoat/package-lock.json",
+     "about": "hawk 1.0.0"
+    },
+    {
+     "id": "R45",
+     "kind": "vulnerability",
+     "package": "hawk",
+     "version": "3.1.3",
+     "advisory": "GHSA-44pw-h2cw-w3vq",
+     "file": "nodegoat/package-lock.json",
+     "about": "hawk 3.1.3"
+    },
+    {
+     "id": "R46",
+     "kind": "vulnerability",
+     "package": "helmet-csp",
+     "version": "1.2.2",
+     "advisory": "GHSA-c3m8-x3cg-qm2c",
+     "file": "nodegoat/package-lock.json",
+     "about": "helmet-csp 1.2.2"
+    },
+    {
+     "id": "R47",
+     "kind": "vulnerability",
+     "package": "hoek",
+     "version": "0.9.1",
+     "advisory": "GHSA-c429-5p7v-vgjp",
+     "file": "nodegoat/package-lock.json",
+     "about": "hoek 0.9.1"
+    },
+    {
+     "id": "R48",
+     "kind": "vulnerability",
+     "package": "hoek",
+     "version": "2.16.3",
+     "advisory": "GHSA-c429-5p7v-vgjp",
+     "file": "nodegoat/package-lock.json",
+     "about": "hoek 2.16.3"
+    },
+    {
+     "id": "R49",
+     "kind": "vulnerability",
+     "package": "hosted-git-info",
+     "version": "2.1.5",
+     "advisory": "GHSA-43f8-2h32-f4cj",
+     "file": "nodegoat/package-lock.json",
+     "about": "hosted-git-info 2.1.5"
+    },
+    {
+     "id": "R50",
+     "kind": "vulnerability",
+     "package": "hosted-git-info",
+     "version": "2.7.1",
+     "advisory": "GHSA-43f8-2h32-f4cj",
+     "file": "nodegoat/package-lock.json",
+     "about": "hosted-git-info 2.7.1"
+    },
+    {
+     "id": "R51",
+     "kind": "vulnerability",
+     "package": "i",
+     "version": "0.3.6",
+     "advisory": "GHSA-x55w-vjjp-222r",
+     "file": "nodegoat/package-lock.json",
+     "about": "i 0.3.6"
+    },
+    {
+     "id": "R52",
+     "kind": "vulnerability",
+     "package": "ini",
+     "version": "1.3.4",
+     "advisory": "GHSA-qqgx-2p2h-9c37",
+     "file": "nodegoat/package-lock.json",
+     "about": "ini 1.3.4"
+    },
+    {
+     "id": "R53",
+     "kind": "vulnerability",
+     "package": "ini",
+     "version": "1.3.5",
+     "advisory": "GHSA-qqgx-2p2h-9c37",
+     "file": "nodegoat/package-lock.json",
+     "about": "ini 1.3.5"
+    },
+    {
+     "id": "R54",
+     "kind": "vulnerability",
+     "package": "is-my-json-valid",
+     "version": "2.15.0",
+     "advisory": "GHSA-4hpf-3wq7-5rpr",
+     "file": "nodegoat/package-lock.json",
+     "about": "is-my-json-valid 2.15.0"
+    },
+    {
+     "id": "R55",
+     "kind": "vulnerability",
+     "package": "js-yaml",
+     "version": "3.5.5",
+     "advisory": "GHSA-2883-xcg3-v3hh",
+     "file": "nodegoat/package-lock.json",
+     "about": "js-yaml 3.5.5"
+    },
+    {
+     "id": "R56",
+     "kind": "vulnerability",
+     "package": "js-yaml",
+     "version": "3.6.1",
+     "advisory": "GHSA-2883-xcg3-v3hh",
+     "file": "nodegoat/package-lock.json",
+     "about": "js-yaml 3.6.1"
+    },
+    {
+     "id": "R57",
+     "kind": "vulnerability",
+     "package": "json-schema",
+     "version": "0.2.3",
+     "advisory": "GHSA-896r-f27r-55mw",
+     "file": "nodegoat/package-lock.json",
+     "about": "json-schema 0.2.3"
+    },
+    {
+     "id": "R58",
+     "kind": "vulnerability",
+     "package": "jsonpointer",
+     "version": "4.0.0",
+     "advisory": "GHSA-282f-qqgm-c34q",
+     "file": "nodegoat/package-lock.json",
+     "about": "jsonpointer 4.0.0"
+    },
+    {
+     "id": "R59",
+     "kind": "vulnerability",
+     "package": "jsonpointer",
+     "version": "4.0.1",
+     "advisory": "GHSA-282f-qqgm-c34q",
+     "file": "nodegoat/package-lock.json",
+     "about": "jsonpointer 4.0.1"
+    },
+    {
+     "id": "R60",
+     "kind": "vulnerability",
+     "package": "kind-of",
+     "version": "6.0.2",
+     "advisory": "GHSA-6c8f-qphg-qjgp",
+     "file": "nodegoat/package-lock.json",
+     "about": "kind-of 6.0.2"
+    },
+    {
+     "id": "R61",
+     "kind": "vulnerability",
+     "package": "lodash",
+     "version": "2.4.2",
+     "advisory": "GHSA-35jh-r3h4-6jhm",
+     "file": "nodegoat/package-lock.json",
+     "about": "lodash 2.4.2"
+    },
+    {
+     "id": "R62",
+     "kind": "vulnerability",
+     "package": "lodash",
+     "version": "4.13.1",
+     "advisory": "GHSA-29mw-wpgm-hmr9",
+     "file": "nodegoat/package-lock.json",
+     "about": "lodash 4.13.1"
+    },
+    {
+     "id": "R63",
+     "kind": "vulnerability",
+     "package": "lodash",
+     "version": "4.17.11",
+     "advisory": "GHSA-29mw-wpgm-hmr9",
+     "file": "nodegoat/package-lock.json",
+     "about": "lodash 4.17.11"
+    },
+    {
+     "id": "R64",
+     "kind": "vulnerability",
+     "package": "lodash",
+     "version": "4.17.20",
+     "advisory": "GHSA-29mw-wpgm-hmr9",
+     "file": "nodegoat/package-lock.json",
+     "about": "lodash 4.17.20"
+    },
+    {
+     "id": "R65",
+     "kind": "vulnerability",
+     "package": "lodash",
+     "version": "4.17.21",
+     "advisory": "GHSA-r5fr-rjxr-66jc",
+     "file": "nodegoat/package-lock.json",
+     "about": "lodash 4.17.21"
+    },
+    {
+     "id": "R66",
+     "kind": "vulnerability",
+     "package": "marked",
+     "version": "0.3.5",
+     "advisory": "GHSA-5v2h-r2cx-5xgj",
+     "file": "nodegoat/package-lock.json",
+     "about": "marked 0.3.5"
+    },
+    {
+     "id": "R67",
+     "kind": "vulnerability",
+     "package": "micromatch",
+     "version": "2.3.11",
+     "advisory": "GHSA-952p-6rrq-rcjv",
+     "file": "nodegoat/package-lock.json",
+     "about": "micromatch 2.3.11"
+    },
+    {
+     "id": "R68",
+     "kind": "vulnerability",
+     "package": "micromatch",
+     "version": "3.1.10",
+     "advisory": "GHSA-952p-6rrq-rcjv",
+     "file": "nodegoat/package-lock.json",
+     "about": "micromatch 3.1.10"
+    },
+    {
+     "id": "R69",
+     "kind": "vulnerability",
+     "package": "mime",
+     "version": "1.2.11",
+     "advisory": "GHSA-wrvr-8mpx-r7pp",
+     "file": "nodegoat/package-lock.json",
+     "about": "mime 1.2.11"
+    },
+    {
+     "id": "R70",
+     "kind": "vulnerability",
+     "package": "minimatch",
+     "version": "0.3.0",
+     "advisory": "GHSA-23c5-xmqv-rm74",
+     "file": "nodegoat/package-lock.json",
+     "about": "minimatch 0.3.0"
+    },
+    {
+     "id": "R71",
+     "kind": "vulnerability",
+     "package": "minimatch",
+     "version": "3.0.2",
+     "advisory": "GHSA-23c5-xmqv-rm74",
+     "file": "nodegoat/package-lock.json",
+     "about": "minimatch 3.0.2"
+    },
+    {
+     "id": "R72",
+     "kind": "vulnerability",
+     "package": "minimatch",
+     "version": "3.0.3",
+     "advisory": "GHSA-23c5-xmqv-rm74",
+     "file": "nodegoat/package-lock.json",
+     "about": "minimatch 3.0.3"
+    },
+    {
+     "id": "R73",
+     "kind": "vulnerability",
+     "package": "minimatch",
+     "version": "3.0.4",
+     "advisory": "GHSA-23c5-xmqv-rm74",
+     "file": "nodegoat/package-lock.json",
+     "about": "minimatch 3.0.4"
+    },
+    {
+     "id": "R74",
+     "kind": "vulnerability",
+     "package": "minimist",
+     "version": "0.0.10",
+     "advisory": "GHSA-vh95-rmgr-6w4m",
+     "file": "nodegoat/package-lock.json",
+     "about": "minimist 0.0.10"
+    },
+    {
+     "id": "R75",
+     "kind": "vulnerability",
+     "package": "minimist",
+     "version": "0.0.8",
+     "advisory": "GHSA-vh95-rmgr-6w4m",
+     "file": "nodegoat/package-lock.json",
+     "about": "minimist 0.0.8"
+    },
+    {
+     "id": "R76",
+     "kind": "vulnerability",
+     "package": "minimist",
+     "version": "1.2.0",
+     "advisory": "GHSA-vh95-rmgr-6w4m",
+     "file": "nodegoat/package-lock.json",
+     "about": "minimist 1.2.0"
+    },
+    {
+     "id": "R77",
+     "kind": "vulnerability",
+     "package": "minimist",
+     "version": "1.2.5",
+     "advisory": "GHSA-xvch-5gv4-984h",
+     "file": "nodegoat/package-lock.json",
+     "about": "minimist 1.2.5"
+    },
+    {
+     "id": "R78",
+     "kind": "vulnerability",
+     "package": "mixin-deep",
+     "version": "1.3.1",
+     "advisory": "GHSA-fhjf-83wg-r2j9",
+     "file": "nodegoat/package-lock.json",
+     "about": "mixin-deep 1.3.1"
+    },
+    {
+     "id": "R79",
+     "kind": "vulnerability",
+     "package": "moment",
+     "version": "2.24.0",
+     "advisory": "GHSA-8hfj-j24r-96c4",
+     "file": "nodegoat/package-lock.json",
+     "about": "moment 2.24.0"
+    },
+    {
+     "id": "R80",
+     "kind": "vulnerability",
+     "package": "mongodb",
+     "version": "2.2.36",
+     "advisory": "GHSA-mh5c-679w-hh4r",
+     "file": "nodegoat/package-lock.json",
+     "about": "mongodb 2.2.36"
+    },
+    {
+     "id": "R81",
+     "kind": "vulnerability",
+     "package": "ms",
+     "version": "0.7.1",
+     "advisory": "GHSA-w9mr-4mfr-499f",
+     "file": "nodegoat/package-lock.json",
+     "about": "ms 0.7.1"
+    },
+    {
+     "id": "R82",
+     "kind": "vulnerability",
+     "package": "nconf",
+     "version": "0.10.0",
+     "advisory": "GHSA-6xwr-q98w-rvg7",
+     "file": "nodegoat/package-lock.json",
+     "about": "nconf 0.10.0"
+    },
+    {
+     "id": "R83",
+     "kind": "vulnerability",
+     "package": "nconf",
+     "version": "0.6.9",
+     "advisory": "GHSA-6xwr-q98w-rvg7",
+     "file": "nodegoat/package-lock.json",
+     "about": "nconf 0.6.9"
+    },
+    {
+     "id": "R84",
+     "kind": "vulnerability",
+     "package": "npm",
+     "version": "3.10.10",
+     "advisory": "GHSA-4328-8hgf-7wjr",
+     "file": "nodegoat/package-lock.json",
+     "about": "npm 3.10.10"
+    },
+    {
+     "id": "R85",
+     "kind": "vulnerability",
+     "package": "npm-user-validate",
+     "version": "0.1.5",
+     "advisory": "GHSA-pw54-mh39-w3hc",
+     "file": "nodegoat/package-lock.json",
+     "about": "npm-user-validate 0.1.5"
+    },
+    {
+     "id": "R86",
+     "kind": "vulnerability",
+     "package": "on-headers",
+     "version": "1.0.1",
+     "advisory": "GHSA-76c9-3jph-rj3q",
+     "file": "nodegoat/package-lock.json",
+     "about": "on-headers 1.0.1"
+    },
+    {
+     "id": "R87",
+     "kind": "vulnerability",
+     "package": "path-parse",
+     "version": "1.0.5",
+     "advisory": "GHSA-hj48-42vr-x3v9",
+     "file": "nodegoat/package-lock.json",
+     "about": "path-parse 1.0.5"
+    },
+    {
+     "id": "R88",
+     "kind": "vulnerability",
+     "package": "path-to-regexp",
+     "version": "0.1.7",
+     "advisory": "GHSA-37ch-88jc-xwx2",
+     "file": "nodegoat/package-lock.json",
+     "about": "path-to-regexp 0.1.7"
+    },
+    {
+     "id": "R89",
+     "kind": "vulnerability",
+     "package": "promzard",
+     "version": "0.3.0",
+     "advisory": "GHSA-fc4x-77cm-c82f",
+     "file": "nodegoat/package-lock.json",
+     "about": "promzard 0.3.0"
+    },
+    {
+     "id": "R90",
+     "kind": "vulnerability",
+     "package": "proxy-addr",
+     "version": "2.0.4",
+     "advisory": "GHSA-jqcg-44mw-7w3h",
+     "file": "nodegoat/package-lock.json",
+     "about": "proxy-addr 2.0.4"
+    },
+    {
+     "id": "R91",
+     "kind": "vulnerability",
+     "package": "qs",
+     "version": "0.6.6",
+     "advisory": "GHSA-6rw7-vpxm-498p",
+     "file": "nodegoat/package-lock.json",
+     "about": "qs 0.6.6"
+    },
+    {
+     "id": "R92",
+     "kind": "vulnerability",
+     "package": "qs",
+     "version": "5.2.1",
+     "advisory": "GHSA-4mjr-xmp4-gh2g",
+     "file": "nodegoat/package-lock.json",
+     "about": "qs 5.2.1"
+    },
+    {
+     "id": "R93",
+     "kind": "vulnerability",
+     "package": "qs",
+     "version": "6.2.1",
+     "advisory": "GHSA-4mjr-xmp4-gh2g",
+     "file": "nodegoat/package-lock.json",
+     "about": "qs 6.2.1"
+    },
+    {
+     "id": "R94",
+     "kind": "vulnerability",
+     "package": "qs",
+     "version": "6.3.2",
+     "advisory": "GHSA-4mjr-xmp4-gh2g",
+     "file": "nodegoat/package-lock.json",
+     "about": "qs 6.3.2"
+    },
+    {
+     "id": "R95",
+     "kind": "vulnerability",
+     "package": "qs",
+     "version": "6.5.2",
+     "advisory": "GHSA-4mjr-xmp4-gh2g",
+     "file": "nodegoat/package-lock.json",
+     "about": "qs 6.5.2"
+    },
+    {
+     "id": "R96",
+     "kind": "vulnerability",
+     "package": "randomatic",
+     "version": "1.1.5",
+     "advisory": "GHSA-6g33-f262-xjp4",
+     "file": "nodegoat/package-lock.json",
+     "about": "randomatic 1.1.5"
+    },
+    {
+     "id": "R97",
+     "kind": "vulnerability",
+     "package": "request",
+     "version": "2.36.0",
+     "advisory": "GHSA-7xfp-9c55-5vqj",
+     "file": "nodegoat/package-lock.json",
+     "about": "request 2.36.0"
+    },
+    {
+     "id": "R98",
+     "kind": "vulnerability",
+     "package": "request",
+     "version": "2.67.0",
+     "advisory": "GHSA-7xfp-9c55-5vqj",
+     "file": "nodegoat/package-lock.json",
+     "about": "request 2.67.0"
+    },
+    {
+     "id": "R99",
+     "kind": "vulnerability",
+     "package": "request",
+     "version": "2.75.0",
+     "advisory": "GHSA-p8p7-x288-28g6",
+     "file": "nodegoat/package-lock.json",
+     "about": "request 2.75.0"
+    },
+    {
+     "id": "R100",
+     "kind": "vulnerability",
+     "package": "request",
+     "version": "2.79.0",
+     "advisory": "GHSA-p8p7-x288-28g6",
+     "file": "nodegoat/package-lock.json",
+     "about": "request 2.79.0"
+    },
+    {
+     "id": "R101",
+     "kind": "vulnerability",
+     "package": "request",
+     "version": "2.88.0",
+     "advisory": "GHSA-p8p7-x288-28g6",
+     "file": "nodegoat/package-lock.json",
+     "about": "request 2.88.0"
+    },
+    {
+     "id": "R102",
+     "kind": "vulnerability",
+     "package": "semver",
+     "version": "5.3.0",
+     "advisory": "GHSA-c2qf-rxjj-qqgw",
+     "file": "nodegoat/package-lock.json",
+     "about": "semver 5.3.0"
+    },
+    {
+     "id": "R103",
+     "kind": "vulnerability",
+     "package": "semver",
+     "version": "5.6.0",
+     "advisory": "GHSA-c2qf-rxjj-qqgw",
+     "file": "nodegoat/package-lock.json",
+     "about": "semver 5.6.0"
+    },
+    {
+     "id": "R104",
+     "kind": "vulnerability",
+     "package": "semver",
+     "version": "5.7.0",
+     "advisory": "GHSA-c2qf-rxjj-qqgw",
+     "file": "nodegoat/package-lock.json",
+     "about": "semver 5.7.0"
+    },
+    {
+     "id": "R105",
+     "kind": "vulnerability",
+     "package": "send",
+     "version": "0.16.2",
+     "advisory": "GHSA-m6fv-jmcg-4jfg",
+     "file": "nodegoat/package-lock.json",
+     "about": "send 0.16.2"
+    },
+    {
+     "id": "R106",
+     "kind": "vulnerability",
+     "package": "serve-static",
+     "version": "1.13.2",
+     "advisory": "GHSA-cm22-4g7w-348p",
+     "file": "nodegoat/package-lock.json",
+     "about": "serve-static 1.13.2"
+    },
+    {
+     "id": "R107",
+     "kind": "vulnerability",
+     "package": "set-value",
+     "version": "0.4.3",
+     "advisory": "GHSA-4g88-fppr-53pp",
+     "file": "nodegoat/package-lock.json",
+     "about": "set-value 0.4.3"
+    },
+    {
+     "id": "R108",
+     "kind": "vulnerability",
+     "package": "set-value",
+     "version": "2.0.0",
+     "advisory": "GHSA-4g88-fppr-53pp",
+     "file": "nodegoat/package-lock.json",
+     "about": "set-value 2.0.0"
+    },
+    {
+     "id": "R109",
+     "kind": "vulnerability",
+     "package": "shelljs",
+     "version": "0.3.0",
+     "advisory": "GHSA-4rq4-32rv-6wp6",
+     "file": "nodegoat/package-lock.json",
+     "about": "shelljs 0.3.0"
+    },
+    {
+     "id": "R110",
+     "kind": "vulnerability",
+     "package": "sshpk",
+     "version": "1.10.1",
+     "advisory": "GHSA-2m39-62fm-q8r3",
+     "file": "nodegoat/package-lock.json",
+     "about": "sshpk 1.10.1"
+    },
+    {
+     "id": "R111",
+     "kind": "vulnerability",
+     "package": "stringstream",
+     "version": "0.0.5",
+     "advisory": "GHSA-mf6x-7mm4-x2g7",
+     "file": "nodegoat/package-lock.json",
+     "about": "stringstream 0.0.5"
+    },
+    {
+     "id": "R112",
+     "kind": "vulnerability",
+     "package": "swig",
+     "version": "1.4.2",
+     "advisory": "GHSA-2rq5-699j-x7p6",
+     "file": "nodegoat/package-lock.json",
+     "about": "swig 1.4.2"
+    },
+    {
+     "id": "R113",
+     "kind": "vulnerability",
+     "package": "tar",
+     "version": "2.2.1",
+     "advisory": "GHSA-23hp-3jrh-7fpw",
+     "file": "nodegoat/package-lock.json",
+     "about": "tar 2.2.1"
+    },
+    {
+     "id": "R114",
+     "kind": "vulnerability",
+     "package": "tar",
+     "version": "4.4.8",
+     "advisory": "GHSA-23hp-3jrh-7fpw",
+     "file": "nodegoat/package-lock.json",
+     "about": "tar 4.4.8"
+    },
+    {
+     "id": "R115",
+     "kind": "vulnerability",
+     "package": "tmp",
+     "version": "0.0.24",
+     "advisory": "GHSA-52f5-9888-hmc6",
+     "file": "nodegoat/package-lock.json",
+     "about": "tmp 0.0.24"
+    },
+    {
+     "id": "R116",
+     "kind": "vulnerability",
+     "package": "tmp",
+     "version": "0.1.0",
+     "advisory": "GHSA-52f5-9888-hmc6",
+     "file": "nodegoat/package-lock.json",
+     "about": "tmp 0.1.0"
+    },
+    {
+     "id": "R117",
+     "kind": "vulnerability",
+     "package": "tough-cookie",
+     "version": "2.2.2",
+     "advisory": "GHSA-72xf-g2v4-qvf3",
+     "file": "nodegoat/package-lock.json",
+     "about": "tough-cookie 2.2.2"
+    },
+    {
+     "id": "R118",
+     "kind": "vulnerability",
+     "package": "tough-cookie",
+     "version": "2.3.1",
+     "advisory": "GHSA-72xf-g2v4-qvf3",
+     "file": "nodegoat/package-lock.json",
+     "about": "tough-cookie 2.3.1"
+    },
+    {
+     "id": "R119",
+     "kind": "vulnerability",
+     "package": "tough-cookie",
+     "version": "2.3.4",
+     "advisory": "GHSA-72xf-g2v4-qvf3",
+     "file": "nodegoat/package-lock.json",
+     "about": "tough-cookie 2.3.4"
+    },
+    {
+     "id": "R120",
+     "kind": "vulnerability",
+     "package": "tough-cookie",
+     "version": "2.4.3",
+     "advisory": "GHSA-72xf-g2v4-qvf3",
+     "file": "nodegoat/package-lock.json",
+     "about": "tough-cookie 2.4.3"
+    },
+    {
+     "id": "R121",
+     "kind": "vulnerability",
+     "package": "trim-newlines",
+     "version": "1.0.0",
+     "advisory": "GHSA-7p7h-4mm5-852v",
+     "file": "nodegoat/package-lock.json",
+     "about": "trim-newlines 1.0.0"
+    },
+    {
+     "id": "R122",
+     "kind": "vulnerability",
+     "package": "tunnel-agent",
+     "version": "0.4.3",
+     "advisory": "GHSA-xc7v-wxcw-j472",
+     "file": "nodegoat/package-lock.json",
+     "about": "tunnel-agent 0.4.3"
+    },
+    {
+     "id": "R123",
+     "kind": "vulnerability",
+     "package": "uglify-js",
+     "version": "2.4.24",
+     "advisory": "GHSA-c9f4-xj24-8jqx",
+     "file": "nodegoat/package-lock.json",
+     "about": "uglify-js 2.4.24"
+    },
+    {
+     "id": "R124",
+     "kind": "vulnerability",
+     "package": "undefsafe",
+     "version": "2.0.2",
+     "advisory": "GHSA-332q-7ff2-57h2",
+     "file": "nodegoat/package-lock.json",
+     "about": "undefsafe 2.0.2"
+    },
+    {
+     "id": "R125",
+     "kind": "vulnerability",
+     "package": "underscore",
+     "version": "1.8.3",
+     "advisory": "GHSA-cf4h-3jhx-xvhq",
+     "file": "nodegoat/package-lock.json",
+     "about": "underscore 1.8.3"
+    },
+    {
+     "id": "R126",
+     "kind": "vulnerability",
+     "package": "underscore",
+     "version": "1.9.1",
+     "advisory": "GHSA-cf4h-3jhx-xvhq",
+     "file": "nodegoat/package-lock.json",
+     "about": "underscore 1.9.1"
+    },
+    {
+     "id": "R127",
+     "kind": "vulnerability",
+     "package": "uuid",
+     "version": "3.3.2",
+     "advisory": "GHSA-w5hq-g745-h8pq",
+     "file": "nodegoat/package-lock.json",
+     "about": "uuid 3.3.2"
+    },
+    {
+     "id": "R128",
+     "kind": "vulnerability",
+     "package": "websocket-driver",
+     "version": "0.7.0",
+     "advisory": "GHSA-7487-9gcw-9w8w",
+     "file": "nodegoat/package-lock.json",
+     "about": "websocket-driver 0.7.0"
+    },
+    {
+     "id": "R129",
+     "kind": "vulnerability",
+     "package": "websocket-extensions",
+     "version": "0.1.3",
+     "advisory": "GHSA-g78m-2chm-r7qv",
+     "file": "nodegoat/package-lock.json",
+     "about": "websocket-extensions 0.1.3"
+    },
+    {
+     "id": "R130",
+     "kind": "vulnerability",
+     "package": "ws",
+     "version": "1.1.5",
+     "advisory": "GHSA-37g9-w4hg-h9qr",
+     "file": "nodegoat/package-lock.json",
+     "about": "ws 1.1.5"
+    },
+    {
+     "id": "R131",
+     "kind": "vulnerability",
+     "package": "xml2js",
+     "version": "0.4.4",
+     "advisory": "GHSA-776f-qx25-q3cc",
+     "file": "nodegoat/package-lock.json",
+     "about": "xml2js 0.4.4"
+    },
+    {
+     "id": "R132",
+     "kind": "vulnerability",
+     "package": "y18n",
+     "version": "3.2.1",
+     "advisory": "GHSA-c4w7-xm78-47vh",
+     "file": "nodegoat/package-lock.json",
+     "about": "y18n 3.2.1"
+    },
+    {
+     "id": "R133",
+     "kind": "vulnerability",
+     "package": "yargs-parser",
+     "version": "2.4.1",
+     "advisory": "GHSA-p9pc-299p-vxgp",
+     "file": "nodegoat/package-lock.json",
+     "about": "yargs-parser 2.4.1"
+    },
+    {
+     "id": "R134",
+     "kind": "vulnerability",
+     "package": "axios",
+     "version": "0.34.0",
+     "advisory": "GHSA-26pv-57r2-4g6r",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "axios 0.34.0"
+    },
+    {
+     "id": "R135",
+     "kind": "vulnerability",
+     "package": "css-what",
+     "version": "6.2.2",
+     "advisory": "GHSA-2xp8-p559-r942",
+     "about": "css-what 6.2.2"
+    },
+    {
+     "id": "R136",
+     "kind": "vulnerability",
+     "package": "decode-uri-component",
+     "version": "0.2.2",
+     "advisory": "GHSA-qr28-fpjm-wq7f",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "decode-uri-component 0.2.2"
+    },
+    {
+     "id": "R137",
+     "kind": "vulnerability",
+     "package": "dompurify",
+     "version": "3.4.18",
+     "advisory": "GHSA-hrxw-jjj6-2g2j",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "dompurify 3.4.18"
+    },
+    {
+     "id": "R138",
+     "kind": "vulnerability",
+     "package": "domutils",
+     "version": "3.2.2",
+     "advisory": "GHSA-42h4-gpjh-8xhf",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "domutils 3.2.2"
+    },
+    {
+     "id": "R139",
+     "kind": "vulnerability",
+     "package": "fast-xml-parser",
+     "version": "5.8.0",
+     "advisory": "GHSA-474x-hrwr-fgx4",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "fast-xml-parser 5.8.0"
+    },
+    {
+     "id": "R140",
+     "kind": "vulnerability",
+     "package": "glob",
+     "version": "13.0.7",
+     "advisory": "GHSA-qxr8-q827-836c",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "glob 13.0.7"
+    },
+    {
+     "id": "R141",
+     "kind": "vulnerability",
+     "package": "jsonata",
+     "version": "2.2.0",
+     "advisory": "GHSA-2943-5xfg-gq5f",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "jsonata 2.2.0"
+    },
+    {
+     "id": "R142",
+     "kind": "vulnerability",
+     "package": "minimatch",
+     "version": "10.2.6",
+     "advisory": "GHSA-c859-jr93-m5j4",
+     "about": "minimatch 10.2.6"
+    },
+    {
+     "id": "R143",
+     "kind": "vulnerability",
+     "package": "mongodb",
+     "version": "4.17.2",
+     "advisory": "GHSA-qmhq-mh7j-xr7c",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "mongodb 4.17.2"
+    },
+    {
+     "id": "R144",
+     "kind": "vulnerability",
+     "package": "mysql2",
+     "version": "3.24.6",
+     "advisory": "GHSA-f763-mv98-7rv9",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "mysql2 3.24.6"
+    },
+    {
+     "id": "R145",
+     "kind": "vulnerability",
+     "package": "parse5",
+     "version": "7.3.0",
+     "advisory": "GHSA-wp8c-jm64-5g84",
+     "about": "parse5 7.3.0"
+    },
+    {
+     "id": "R146",
+     "kind": "vulnerability",
+     "package": "semver",
+     "version": "7.5.4",
+     "advisory": "GHSA-rfgr-cjwv-66j6",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "semver 7.5.4"
+    },
+    {
+     "id": "R147",
+     "kind": "vulnerability",
+     "package": "tar",
+     "version": "7.5.24",
+     "advisory": "GHSA-25mm-r35j-6hgm",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "tar 7.5.24"
+    },
+    {
+     "id": "R148",
+     "kind": "vulnerability",
+     "package": "tedious",
+     "version": "19.2.2",
+     "advisory": "GHSA-2mw9-3rwf-qwcg",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "tedious 19.2.2"
+    },
+    {
+     "id": "R149",
+     "kind": "vulnerability",
+     "package": "terser",
+     "version": "5.15.1",
+     "advisory": "GHSA-6jpm-p5cq-9q44",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "terser 5.15.1"
+    },
+    {
+     "id": "R150",
+     "kind": "vulnerability",
+     "package": "ws",
+     "version": "8.21.3",
+     "advisory": "GHSA-37g9-w4hg-h9qr",
+     "file": "uptime-kuma/package-lock.json",
+     "about": "ws 8.21.3"
+    },
+    {
+     "id": "R151",
+     "kind": "vulnerability",
+     "package": "@babel/core",
+     "version": "7.29.0",
+     "advisory": "GHSA-4x5r-pxfx-6jf8",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "@babel/core 7.29.0"
+    },
+    {
+     "id": "R152",
+     "kind": "vulnerability",
+     "package": "axios",
+     "version": "1.20.0",
+     "advisory": "GHSA-26pv-57r2-4g6r",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "axios 1.20.0"
+    },
+    {
+     "id": "R153",
+     "kind": "vulnerability",
+     "package": "body-parser",
+     "version": "2.3.0",
+     "advisory": "GHSA-27r3-jxmh-p828",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "body-parser 2.3.0"
+    },
+    {
+     "id": "R154",
+     "kind": "vulnerability",
+     "package": "bootstrap",
+     "version": "3.4.1",
+     "advisory": "GHSA-q58r-hwc8-rm9j",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "bootstrap 3.4.1"
+    },
+    {
+     "id": "R155",
+     "kind": "vulnerability",
+     "package": "brace-expansion",
+     "version": "1.1.12",
+     "advisory": "GHSA-3jxr-9vmj-r5cp",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "brace-expansion 1.1.12"
+    },
+    {
+     "id": "R156",
+     "kind": "vulnerability",
+     "package": "browserslist",
+     "version": "3.2.8",
+     "advisory": "GHSA-73wf-gq98-2v4g",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "browserslist 3.2.8"
+    },
+    {
+     "id": "R157",
+     "kind": "vulnerability",
+     "package": "cross-spawn",
+     "version": "6.0.6",
+     "advisory": "GHSA-ghv9-86vm-4v8m",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "cross-spawn 6.0.6"
+    },
+    {
+     "id": "R158",
+     "kind": "vulnerability",
+     "package": "cross-spawn",
+     "version": "7.0.6",
+     "advisory": "GHSA-ghv9-86vm-4v8m",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "cross-spawn 7.0.6"
+    },
+    {
+     "id": "R159",
+     "kind": "vulnerability",
+     "package": "decode-uri-component",
+     "version": "0.5.0",
+     "advisory": "GHSA-qr28-fpjm-wq7f",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "decode-uri-component 0.5.0"
+    },
+    {
+     "id": "R160",
+     "kind": "vulnerability",
+     "package": "dompurify",
+     "version": "3.4.17",
+     "advisory": "GHSA-hrxw-jjj6-2g2j",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "dompurify 3.4.17"
+    },
+    {
+     "id": "R161",
+     "kind": "vulnerability",
+     "package": "domutils",
+     "version": "2.8.0",
+     "advisory": "GHSA-42h4-gpjh-8xhf",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "domutils 2.8.0"
+    },
+    {
+     "id": "R162",
+     "kind": "vulnerability",
+     "package": "fast-uri",
+     "version": "3.1.8",
+     "advisory": "GHSA-333x-w4r6-6crp",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "fast-uri 3.1.8"
+    },
+    {
+     "id": "R163",
+     "kind": "vulnerability",
+     "package": "follow-redirects",
+     "version": "1.16.0",
+     "advisory": "GHSA-8r9p-f939-6h3c",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "follow-redirects 1.16.0"
+    },
+    {
+     "id": "R164",
+     "kind": "vulnerability",
+     "package": "glob",
+     "version": "10.5.0",
+     "advisory": "GHSA-3g3m-2fjr-6pw4",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "glob 10.5.0"
+    },
+    {
+     "id": "R165",
+     "kind": "vulnerability",
+     "package": "glob",
+     "version": "13.0.6",
+     "advisory": "GHSA-3g3m-2fjr-6pw4",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "glob 13.0.6"
+    },
+    {
+     "id": "R166",
+     "kind": "vulnerability",
+     "package": "glob",
+     "version": "9.3.5",
+     "advisory": "GHSA-3g3m-2fjr-6pw4",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "glob 9.3.5"
+    },
+    {
+     "id": "R167",
+     "kind": "vulnerability",
+     "package": "http-proxy-middleware",
+     "version": "4.2.0",
+     "advisory": "GHSA-hvp5-3mrg-q5hg",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "http-proxy-middleware 4.2.0"
+    },
+    {
+     "id": "R168",
+     "kind": "vulnerability",
+     "package": "js-yaml",
+     "version": "3.14.2",
+     "advisory": "GHSA-2883-xcg3-v3hh",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "js-yaml 3.14.2"
+    },
+    {
+     "id": "R169",
+     "kind": "vulnerability",
+     "package": "js-yaml",
+     "version": "4.1.1",
+     "advisory": "GHSA-2883-xcg3-v3hh",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "js-yaml 4.1.1"
+    },
+    {
+     "id": "R170",
+     "kind": "vulnerability",
+     "package": "launch-editor",
+     "version": "2.14.1",
+     "advisory": "GHSA-587h-7wmj-h5pm",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "launch-editor 2.14.1"
+    },
+    {
+     "id": "R171",
+     "kind": "vulnerability",
+     "package": "maplibre-gl",
+     "version": "4.7.1",
+     "advisory": "GHSA-jrc7-96c5-q579",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "maplibre-gl 4.7.1"
+    },
+    {
+     "id": "R172",
+     "kind": "vulnerability",
+     "package": "minimatch",
+     "version": "8.0.7",
+     "advisory": "GHSA-c859-jr93-m5j4",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "minimatch 8.0.7"
+    },
+    {
+     "id": "R173",
+     "kind": "vulnerability",
+     "package": "minimatch",
+     "version": "9.0.9",
+     "advisory": "GHSA-c859-jr93-m5j4",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "minimatch 9.0.9"
+    },
+    {
+     "id": "R174",
+     "kind": "vulnerability",
+     "package": "moment",
+     "version": "2.30.1",
+     "advisory": "GHSA-4p3w-j4w9-5jqw",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "moment 2.30.1"
+    },
+    {
+     "id": "R175",
+     "kind": "vulnerability",
+     "package": "picomatch",
+     "version": "2.3.1",
+     "advisory": "GHSA-3v7f-55p6-f55p",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "picomatch 2.3.1"
+    },
+    {
+     "id": "R176",
+     "kind": "vulnerability",
+     "package": "postcss",
+     "version": "6.0.23",
+     "advisory": "GHSA-566m-qj78-rww5",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "postcss 6.0.23"
+    },
+    {
+     "id": "R177",
+     "kind": "vulnerability",
+     "package": "postcss-selector-parser",
+     "version": "7.1.1",
+     "advisory": "GHSA-67xj-gfww-g738",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "postcss-selector-parser 7.1.1"
+    },
+    {
+     "id": "R178",
+     "kind": "vulnerability",
+     "package": "probe-image-size",
+     "version": "7.4.0",
+     "advisory": "GHSA-5v8x-rm7w-m4c7",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "probe-image-size 7.4.0"
+    },
+    {
+     "id": "R179",
+     "kind": "vulnerability",
+     "package": "protocol-buffers-schema",
+     "version": "3.6.0",
+     "advisory": "GHSA-j452-xhg8-qg39",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "protocol-buffers-schema 3.6.0"
+    },
+    {
+     "id": "R180",
+     "kind": "vulnerability",
+     "package": "qs",
+     "version": "6.15.0",
+     "advisory": "GHSA-4mjr-xmp4-gh2g",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "qs 6.15.0"
+    },
+    {
+     "id": "R181",
+     "kind": "vulnerability",
+     "package": "qs",
+     "version": "6.16.0",
+     "advisory": "GHSA-6pq8-jhm2-2vcw",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "qs 6.16.0"
+    },
+    {
+     "id": "R182",
+     "kind": "vulnerability",
+     "package": "semver",
+     "version": "5.7.2",
+     "advisory": "GHSA-rfgr-cjwv-66j6",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "semver 5.7.2"
+    },
+    {
+     "id": "R183",
+     "kind": "vulnerability",
+     "package": "semver",
+     "version": "6.3.1",
+     "advisory": "GHSA-rfgr-cjwv-66j6",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "semver 6.3.1"
+    },
+    {
+     "id": "R184",
+     "kind": "vulnerability",
+     "package": "semver",
+     "version": "7.7.4",
+     "advisory": "GHSA-rfgr-cjwv-66j6",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "semver 7.7.4"
+    },
+    {
+     "id": "R185",
+     "kind": "vulnerability",
+     "package": "semver",
+     "version": "7.8.5",
+     "advisory": "GHSA-rfgr-cjwv-66j6",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "semver 7.8.5"
+    },
+    {
+     "id": "R186",
+     "kind": "vulnerability",
+     "package": "serialize-javascript",
+     "version": "7.1.2",
+     "advisory": "GHSA-m5mm-p8h7-m29v",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "serialize-javascript 7.1.2"
+    },
+    {
+     "id": "R187",
+     "kind": "vulnerability",
+     "package": "shell-quote",
+     "version": "1.10.0",
+     "advisory": "GHSA-pqg4-j6r4-53mv",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "shell-quote 1.10.0"
+    },
+    {
+     "id": "R188",
+     "kind": "vulnerability",
+     "package": "shell-quote",
+     "version": "1.8.3",
+     "advisory": "GHSA-395f-4hp3-45gv",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "shell-quote 1.8.3"
+    },
+    {
+     "id": "R189",
+     "kind": "vulnerability",
+     "package": "source-map-js",
+     "version": "1.2.1",
+     "advisory": "GHSA-68fv-2mgg-jv7q",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "source-map-js 1.2.1"
+    },
+    {
+     "id": "R190",
+     "kind": "vulnerability",
+     "package": "terser",
+     "version": "5.51.2",
+     "advisory": "GHSA-6jpm-p5cq-9q44",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "terser 5.51.2"
+    },
+    {
+     "id": "R191",
+     "kind": "vulnerability",
+     "package": "uuid",
+     "version": "8.3.2",
+     "advisory": "GHSA-w5hq-g745-h8pq",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "uuid 8.3.2"
+    },
+    {
+     "id": "R192",
+     "kind": "vulnerability",
+     "package": "ws",
+     "version": "8.22.0",
+     "advisory": "GHSA-37g9-w4hg-h9qr",
+     "file": "redash/pnpm-lock.yaml",
+     "about": "ws 8.22.0"
+    },
+    {
+     "id": "R193",
+     "kind": "vulnerability",
+     "package": "anyio",
+     "version": "4.5.2",
+     "advisory": "CVE-2026-63374",
+     "file": "redash/uv.lock",
+     "about": "anyio 4.5.2"
+    },
+    {
+     "id": "R194",
+     "kind": "vulnerability",
+     "package": "authlib",
+     "version": "1.8.0",
+     "advisory": "CVE-2026-96760",
+     "file": "redash/uv.lock",
+     "about": "authlib 1.8.0"
+    },
+    {
+     "id": "R195",
+     "kind": "vulnerability",
+     "package": "certifi",
+     "version": "2026.7.22",
+     "advisory": "GHSA-6q48-6c7w-9gw2",
+     "file": "redash/uv.lock",
+     "about": "certifi 2026.7.22"
+    },
+    {
+     "id": "R196",
+     "kind": "vulnerability",
+     "package": "dnspython",
+     "version": "2.8.0",
+     "advisory": "CVE-2026-114605",
+     "file": "redash/uv.lock",
+     "about": "dnspython 2.8.0"
+    },
+    {
+     "id": "R197",
+     "kind": "vulnerability",
+     "package": "filelock",
+     "version": "3.32.7",
+     "advisory": "CVE-2026-112940",
+     "file": "redash/uv.lock",
+     "about": "filelock 3.32.7"
+    },
+    {
+     "id": "R198",
+     "kind": "vulnerability",
+     "package": "fsspec",
+     "version": "2025.3.0",
+     "advisory": "CVE-2026-104851",
+     "file": "redash/uv.lock",
+     "about": "fsspec 2025.3.0"
+    },
+    {
+     "id": "R199",
+     "kind": "vulnerability",
+     "package": "idna",
+     "version": "3.10",
+     "advisory": "CVE-2026-45409",
+     "file": "redash/uv.lock",
+     "about": "idna 3.10"
+    },
+    {
+     "id": "R200",
+     "kind": "vulnerability",
+     "package": "joserfc",
+     "version": "1.7.2",
+     "advisory": "CVE-2026-119283",
+     "file": "redash/uv.lock",
+     "about": "joserfc 1.7.2"
+    },
+    {
+     "id": "R201",
+     "kind": "vulnerability",
+     "package": "mako",
+     "version": "1.3.9",
+     "advisory": "CVE-2026-44307",
+     "file": "redash/uv.lock",
+     "about": "mako 1.3.9"
+    },
+    {
+     "id": "R202",
+     "kind": "vulnerability",
+     "package": "msgpack",
+     "version": "1.2.2",
+     "advisory": "CVE-2026-114613",
+     "file": "redash/uv.lock",
+     "about": "msgpack 1.2.2"
+    },
+    {
+     "id": "R203",
+     "kind": "vulnerability",
+     "package": "oauthlib",
+     "version": "3.2.2",
+     "advisory": "CVE-2026-49265",
+     "file": "redash/uv.lock",
+     "about": "oauthlib 3.2.2"
+    },
+    {
+     "id": "R204",
+     "kind": "vulnerability",
+     "package": "orjson",
+     "version": "3.12.0",
+     "advisory": "CVE-2026-111186",
+     "file": "redash/uv.lock",
+     "about": "orjson 3.12.0"
+    },
+    {
+     "id": "R205",
+     "kind": "vulnerability",
+     "package": "paramiko",
+     "version": "3.5.1",
+     "advisory": "CVE-2026-44405",
+     "file": "redash/uv.lock",
+     "about": "paramiko 3.5.1"
+    },
+    {
+     "id": "R206",
+     "kind": "vulnerability",
+     "package": "pyasn1",
+     "version": "0.6.1",
+     "advisory": "CVE-2026-23490",
+     "file": "redash/uv.lock",
+     "about": "pyasn1 0.6.1"
+    },
+    {
+     "id": "R207",
+     "kind": "vulnerability",
+     "package": "pygments",
+     "version": "2.19.1",
+     "advisory": "CVE-2026-4539",
+     "file": "redash/uv.lock",
+     "about": "pygments 2.19.1"
+    },
+    {
+     "id": "R208",
+     "kind": "vulnerability",
+     "package": "pymongo",
+     "version": "4.18.2",
+     "advisory": "CVE-2026-106435",
+     "file": "redash/uv.lock",
+     "about": "pymongo 4.18.2"
+    },
+    {
+     "id": "R209",
+     "kind": "vulnerability",
+     "package": "pynacl",
+     "version": "1.5.0",
+     "advisory": "CVE-2025-69277",
+     "file": "redash/uv.lock",
+     "about": "pynacl 1.5.0"
+    },
+    {
+     "id": "R210",
+     "kind": "vulnerability",
+     "package": "semver",
+     "version": "3.1.0",
+     "advisory": "CVE-2026-140095",
+     "file": "redash/uv.lock",
+     "about": "semver 3.1.0"
+    },
+    {
+     "id": "R211",
+     "kind": "vulnerability",
+     "package": "setuptools",
+     "version": "75.3.2",
+     "advisory": "CVE-2025-47273",
+     "file": "redash/uv.lock",
+     "about": "setuptools 75.3.2"
+    },
+    {
+     "id": "R212",
+     "kind": "vulnerability",
+     "package": "snowflake-connector-python",
+     "version": "4.7.5",
+     "advisory": "CVE-2026-123859",
+     "file": "redash/uv.lock",
+     "about": "snowflake-connector-python 4.7.5"
+    },
+    {
+     "id": "R213",
+     "kind": "vulnerability",
+     "package": "sqlparse",
+     "version": "0.6.0",
+     "advisory": "CVE-2026-112307",
+     "file": "redash/uv.lock",
+     "about": "sqlparse 0.6.0"
+    },
+    {
+     "id": "R214",
+     "kind": "vulnerability",
+     "package": "werkzeug",
+     "version": "3.1.8",
+     "advisory": "CVE-2026-102598",
+     "file": "redash/uv.lock",
+     "about": "werkzeug 3.1.8"
+    },
+    {
+     "id": "R215",
+     "kind": "vulnerability",
+     "package": "zeep",
+     "version": "4.3.3",
+     "advisory": "CVE-2026-150361",
+     "file": "redash/uv.lock",
+     "about": "zeep 4.3.3"
+    },
+    {
+     "id": "R216",
+     "kind": "vulnerability",
+     "package": "aiosmtpd",
+     "version": "1.4.4.post2",
+     "advisory": "CVE-2024-27305",
+     "file": "microblog/requirements.txt",
+     "about": "aiosmtpd 1.4.4.post2"
+    },
+    {
+     "id": "R217",
+     "kind": "vulnerability",
+     "package": "certifi",
+     "version": "2023.11.17",
+     "advisory": "CVE-2024-39689",
+     "file": "microblog/requirements.txt",
+     "about": "certifi 2023.11.17"
+    },
+    {
+     "id": "R218",
+     "kind": "vulnerability",
+     "package": "dnspython",
+     "version": "2.4.2",
+     "advisory": "CVE-2023-29483",
+     "file": "microblog/requirements.txt",
+     "about": "dnspython 2.4.2"
+    },
+    {
+     "id": "R219",
+     "kind": "vulnerability",
+     "package": "flask",
+     "version": "3.0.0",
+     "advisory": "CVE-2026-27205",
+     "file": "microblog/requirements.txt",
+     "about": "flask 3.0.0"
+    },
+    {
+     "id": "R220",
+     "kind": "vulnerability",
+     "package": "flask-httpauth",
+     "version": "4.8.0",
+     "advisory": "CVE-2026-34531",
+     "file": "microblog/requirements.txt",
+     "about": "flask-httpauth 4.8.0"
+    },
+    {
+     "id": "R221",
+     "kind": "vulnerability",
+     "package": "gunicorn",
+     "version": "21.2.0",
+     "advisory": "CVE-2024-1135",
+     "file": "microblog/requirements.txt",
+     "about": "gunicorn 21.2.0"
+    },
+    {
+     "id": "R222",
+     "kind": "vulnerability",
+     "package": "httpie",
+     "version": "3.2.2",
+     "advisory": "CVE-2023-48052",
+     "file": "microblog/requirements.txt",
+     "about": "httpie 3.2.2"
+    },
+    {
+     "id": "R223",
+     "kind": "vulnerability",
+     "package": "idna",
+     "version": "3.4",
+     "advisory": "CVE-2024-3651",
+     "file": "microblog/requirements.txt",
+     "about": "idna 3.4"
+    },
+    {
+     "id": "R224",
+     "kind": "vulnerability",
+     "package": "jinja2",
+     "version": "3.1.2",
+     "advisory": "CVE-2024-22195",
+     "file": "microblog/requirements.txt",
+     "about": "jinja2 3.1.2"
+    },
+    {
+     "id": "R225",
+     "kind": "vulnerability",
+     "package": "mako",
+     "version": "1.3.0",
+     "advisory": "CVE-2026-44307",
+     "file": "microblog/requirements.txt",
+     "about": "mako 1.3.0"
+    },
+    {
+     "id": "R226",
+     "kind": "vulnerability",
+     "package": "pygments",
+     "version": "2.17.1",
+     "advisory": "CVE-2026-4539",
+     "file": "microblog/requirements.txt",
+     "about": "pygments 2.17.1"
+    },
+    {
+     "id": "R227",
+     "kind": "vulnerability",
+     "package": "pyjwt",
+     "version": "2.8.0",
+     "advisory": "CVE-2026-32597",
+     "file": "microblog/requirements.txt",
+     "about": "pyjwt 2.8.0"
+    },
+    {
+     "id": "R228",
+     "kind": "vulnerability",
+     "package": "python-dotenv",
+     "version": "1.0.0",
+     "advisory": "CVE-2026-28684",
+     "file": "microblog/requirements.txt",
+     "about": "python-dotenv 1.0.0"
+    },
+    {
+     "id": "R229",
+     "kind": "vulnerability",
+     "package": "requests",
+     "version": "2.31.0",
+     "advisory": "CVE-2024-35195",
+     "file": "microblog/requirements.txt",
+     "about": "requests 2.31.0"
+    },
+    {
+     "id": "R230",
+     "kind": "vulnerability",
+     "package": "setuptools",
+     "version": "68.2.2",
+     "advisory": "CVE-2025-47273",
+     "file": "microblog/requirements.txt",
+     "about": "setuptools 68.2.2"
+    },
+    {
+     "id": "R231",
+     "kind": "vulnerability",
+     "package": "urllib3",
+     "version": "2.1.0",
+     "advisory": "CVE-2024-37891",
+     "file": "microblog/requirements.txt",
+     "about": "urllib3 2.1.0"
+    },
+    {
+     "id": "R232",
+     "kind": "vulnerability",
+     "package": "werkzeug",
+     "version": "3.0.1",
+     "advisory": "CVE-2024-34069",
+     "file": "microblog/requirements.txt",
+     "about": "werkzeug 3.0.1"
+    }
+   ]
+  },
+  {
+   "name": "notes-service",
+   "description": "Clean project: any secret or suspicious package is a false alarm",
+   "image_reference": "",
+   "expected": []
+  },
+  {
+   "name": "known-versions",
+   "description": "Old versions with well-known problems, and the same packages after the fix",
+   "image_reference": "",
+   "expected": [
+    {
+     "id": "K1",
+     "kind": "vulnerability",
+     "package": "lodash",
+     "advisory": "CVE-2020-8203",
+     "file": "old/web/package-lock.json",
+     "about": "lodash 4.17.15"
+    },
+    {
+     "id": "F1",
+     "kind": "vulnerability",
+     "package": "lodash",
+     "advisory": "CVE-2020-8203",
+     "file": "fixed/web/package-lock.json",
+     "about": "lodash 4.17.21",
+     "absent": true
+    },
+    {
+     "id": "K2",
+     "kind": "vulnerability",
+     "package": "minimist",
+     "advisory": "CVE-2021-44906",
+     "file": "old/web/package-lock.json",
+     "about": "minimist 1.2.5"
+    },
+    {
+     "id": "F2",
+     "kind": "vulnerability",
+     "package": "minimist",
+     "advisory": "CVE-2021-44906",
+     "file": "fixed/web/package-lock.json",
+     "about": "minimist 1.2.8",
+     "absent": true
+    },
+    {
+     "id": "K3",
+     "kind": "vulnerability",
+     "package": "axios",
+     "advisory": "CVE-2020-28168",
+     "file": "old/web/package-lock.json",
+     "about": "axios 0.21.0"
+    },
+    {
+     "id": "F3",
+     "kind": "vulnerability",
+     "package": "axios",
+     "advisory": "CVE-2020-28168",
+     "file": "fixed/web/package-lock.json",
+     "about": "axios 0.21.4",
+     "absent": true
+    },
+    {
+     "id": "K4",
+     "kind": "vulnerability",
+     "package": "node-fetch",
+     "advisory": "CVE-2022-0235",
+     "file": "old/web/package-lock.json",
+     "about": "node-fetch 2.6.0"
+    },
+    {
+     "id": "F4",
+     "kind": "vulnerability",
+     "package": "node-fetch",
+     "advisory": "CVE-2022-0235",
+     "file": "fixed/web/package-lock.json",
+     "about": "node-fetch 2.7.0",
+     "absent": true
+    },
+    {
+     "id": "K5",
+     "kind": "vulnerability",
+     "package": "jsonwebtoken",
+     "advisory": "CVE-2022-23540",
+     "file": "old/web/package-lock.json",
+     "about": "jsonwebtoken 8.5.1"
+    },
+    {
+     "id": "F5",
+     "kind": "vulnerability",
+     "package": "jsonwebtoken",
+     "advisory": "CVE-2022-23540",
+     "file": "fixed/web/package-lock.json",
+     "about": "jsonwebtoken 9.0.2",
+     "absent": true
+    },
+    {
+     "id": "K6",
+     "kind": "vulnerability",
+     "package": "ws",
+     "advisory": "CVE-2021-32640",
+     "file": "old/web/package-lock.json",
+     "about": "ws 7.4.5"
+    },
+    {
+     "id": "F6",
+     "kind": "vulnerability",
+     "package": "ws",
+     "advisory": "CVE-2021-32640",
+     "file": "fixed/web/package-lock.json",
+     "about": "ws 7.5.10",
+     "absent": true
+    },
+    {
+     "id": "K7",
+     "kind": "vulnerability",
+     "package": "tar",
+     "advisory": "CVE-2021-32803",
+     "file": "old/web/package-lock.json",
+     "about": "tar 6.1.0"
+    },
+    {
+     "id": "F7",
+     "kind": "vulnerability",
+     "package": "tar",
+     "advisory": "CVE-2021-32803",
+     "file": "fixed/web/package-lock.json",
+     "about": "tar 6.2.1",
+     "absent": true
+    },
+    {
+     "id": "K8",
+     "kind": "vulnerability",
+     "package": "ejs",
+     "advisory": "CVE-2022-29078",
+     "file": "old/web/package-lock.json",
+     "about": "ejs 3.1.6"
+    },
+    {
+     "id": "F8",
+     "kind": "vulnerability",
+     "package": "ejs",
+     "advisory": "CVE-2022-29078",
+     "file": "fixed/web/package-lock.json",
+     "about": "ejs 3.1.10",
+     "absent": true
+    },
+    {
+     "id": "K9",
+     "kind": "vulnerability",
+     "package": "handlebars",
+     "advisory": "CVE-2019-20920",
+     "file": "old/web/package-lock.json",
+     "about": "handlebars 4.5.2"
+    },
+    {
+     "id": "F9",
+     "kind": "vulnerability",
+     "package": "handlebars",
+     "advisory": "CVE-2019-20920",
+     "file": "fixed/web/package-lock.json",
+     "about": "handlebars 4.7.8",
+     "absent": true
+    },
+    {
+     "id": "K10",
+     "kind": "vulnerability",
+     "package": "serialize-javascript",
+     "advisory": "CVE-2020-7660",
+     "file": "old/web/package-lock.json",
+     "about": "serialize-javascript 3.0.0"
+    },
+    {
+     "id": "F10",
+     "kind": "vulnerability",
+     "package": "serialize-javascript",
+     "advisory": "CVE-2020-7660",
+     "file": "fixed/web/package-lock.json",
+     "about": "serialize-javascript 6.0.2",
+     "absent": true
+    },
+    {
+     "id": "K11",
+     "kind": "vulnerability",
+     "package": "next",
+     "advisory": "CVE-2024-34351",
+     "file": "old/web/package-lock.json",
+     "about": "next 14.1.0"
+    },
+    {
+     "id": "F11",
+     "kind": "vulnerability",
+     "package": "next",
+     "advisory": "CVE-2024-34351",
+     "file": "fixed/web/package-lock.json",
+     "about": "next 14.2.35",
+     "absent": true
+    },
+    {
+     "id": "K12",
+     "kind": "vulnerability",
+     "package": "vm2",
+     "advisory": "CVE-2023-32314",
+     "file": "old/web/package-lock.json",
+     "about": "vm2 3.9.17"
+    },
+    {
+     "id": "F12",
+     "kind": "vulnerability",
+     "package": "vm2",
+     "advisory": "CVE-2023-32314",
+     "file": "fixed/web/package-lock.json",
+     "about": "vm2 3.9.19",
+     "absent": true
+    },
+    {
+     "id": "K13",
+     "kind": "vulnerability",
+     "package": "qs",
+     "advisory": "CVE-2022-24999",
+     "file": "old/web/package-lock.json",
+     "about": "qs 6.5.2"
+    },
+    {
+     "id": "F13",
+     "kind": "vulnerability",
+     "package": "qs",
+     "advisory": "CVE-2022-24999",
+     "file": "fixed/web/package-lock.json",
+     "about": "qs 6.13.0",
+     "absent": true
+    },
+    {
+     "id": "K14",
+     "kind": "vulnerability",
+     "package": "moment",
+     "advisory": "CVE-2022-24785",
+     "file": "old/web/package-lock.json",
+     "about": "moment 2.29.1"
+    },
+    {
+     "id": "F14",
+     "kind": "vulnerability",
+     "package": "moment",
+     "advisory": "CVE-2022-24785",
+     "file": "fixed/web/package-lock.json",
+     "about": "moment 2.30.1",
+     "absent": true
+    },
+    {
+     "id": "K15",
+     "kind": "vulnerability",
+     "package": "semver",
+     "advisory": "CVE-2022-25883",
+     "file": "old/web/package-lock.json",
+     "about": "semver 7.5.1"
+    },
+    {
+     "id": "F15",
+     "kind": "vulnerability",
+     "package": "semver",
+     "advisory": "CVE-2022-25883",
+     "file": "fixed/web/package-lock.json",
+     "about": "semver 7.6.3",
+     "absent": true
+    },
+    {
+     "id": "K16",
+     "kind": "vulnerability",
+     "package": "json5",
+     "advisory": "CVE-2022-46175",
+     "file": "old/web/package-lock.json",
+     "about": "json5 2.2.1"
+    },
+    {
+     "id": "F16",
+     "kind": "vulnerability",
+     "package": "json5",
+     "advisory": "CVE-2022-46175",
+     "file": "fixed/web/package-lock.json",
+     "about": "json5 2.2.3",
+     "absent": true
+    },
+    {
+     "id": "K17",
+     "kind": "vulnerability",
+     "package": "loader-utils",
+     "advisory": "CVE-2022-37601",
+     "file": "old/web/package-lock.json",
+     "about": "loader-utils 2.0.2"
+    },
+    {
+     "id": "F17",
+     "kind": "vulnerability",
+     "package": "loader-utils",
+     "advisory": "CVE-2022-37601",
+     "file": "fixed/web/package-lock.json",
+     "about": "loader-utils 2.0.4",
+     "absent": true
+    },
+    {
+     "id": "K18",
+     "kind": "vulnerability",
+     "package": "ip",
+     "advisory": "CVE-2023-42282",
+     "file": "old/web/package-lock.json",
+     "about": "ip 2.0.0"
+    },
+    {
+     "id": "F18",
+     "kind": "vulnerability",
+     "package": "ip",
+     "advisory": "CVE-2023-42282",
+     "file": "fixed/web/package-lock.json",
+     "about": "ip 2.0.1",
+     "absent": true
+    },
+    {
+     "id": "K19",
+     "kind": "vulnerability",
+     "package": "express-fileupload",
+     "advisory": "CVE-2020-7699",
+     "file": "old/web/package-lock.json",
+     "about": "express-fileupload 1.1.7"
+    },
+    {
+     "id": "F19",
+     "kind": "vulnerability",
+     "package": "express-fileupload",
+     "advisory": "CVE-2020-7699",
+     "file": "fixed/web/package-lock.json",
+     "about": "express-fileupload 1.5.1",
+     "absent": true
+    },
+    {
+     "id": "K20",
+     "kind": "vulnerability",
+     "package": "socket.io-parser",
+     "advisory": "CVE-2022-2421",
+     "file": "old/web/package-lock.json",
+     "about": "socket.io-parser 4.2.0"
+    },
+    {
+     "id": "F20",
+     "kind": "vulnerability",
+     "package": "socket.io-parser",
+     "advisory": "CVE-2022-2421",
+     "file": "fixed/web/package-lock.json",
+     "about": "socket.io-parser 4.2.4",
+     "absent": true
+    },
+    {
+     "id": "K21",
+     "kind": "vulnerability",
+     "package": "django",
+     "advisory": "CVE-2021-35042",
+     "file": "old/python/requirements.txt",
+     "about": "django 3.2.0"
+    },
+    {
+     "id": "F21",
+     "kind": "vulnerability",
+     "package": "django",
+     "advisory": "CVE-2021-35042",
+     "file": "fixed/python/requirements.txt",
+     "about": "django 4.2.16",
+     "absent": true
+    },
+    {
+     "id": "K22",
+     "kind": "vulnerability",
+     "package": "flask",
+     "advisory": "CVE-2023-30861",
+     "file": "old/python/requirements.txt",
+     "about": "flask 2.2.2"
+    },
+    {
+     "id": "F22",
+     "kind": "vulnerability",
+     "package": "flask",
+     "advisory": "CVE-2023-30861",
+     "file": "fixed/python/requirements.txt",
+     "about": "flask 3.0.3",
+     "absent": true
+    },
+    {
+     "id": "K23",
+     "kind": "vulnerability",
+     "package": "jinja2",
+     "advisory": "CVE-2020-28493",
+     "file": "old/python/requirements.txt",
+     "about": "jinja2 2.11.2"
+    },
+    {
+     "id": "F23",
+     "kind": "vulnerability",
+     "package": "jinja2",
+     "advisory": "CVE-2020-28493",
+     "file": "fixed/python/requirements.txt",
+     "about": "jinja2 3.1.6",
+     "absent": true
+    },
+    {
+     "id": "K24",
+     "kind": "vulnerability",
+     "package": "requests",
+     "advisory": "CVE-2023-32681",
+     "file": "old/python/requirements.txt",
+     "about": "requests 2.30.0"
+    },
+    {
+     "id": "F24",
+     "kind": "vulnerability",
+     "package": "requests",
+     "advisory": "CVE-2023-32681",
+     "file": "fixed/python/requirements.txt",
+     "about": "requests 2.32.4",
+     "absent": true
+    },
+    {
+     "id": "K25",
+     "kind": "vulnerability",
+     "package": "pillow",
+     "advisory": "CVE-2023-50447",
+     "file": "old/python/requirements.txt",
+     "about": "pillow 10.0.0"
+    },
+    {
+     "id": "F25",
+     "kind": "vulnerability",
+     "package": "pillow",
+     "advisory": "CVE-2023-50447",
+     "file": "fixed/python/requirements.txt",
+     "about": "pillow 11.3.0",
+     "absent": true
+    },
+    {
+     "id": "K26",
+     "kind": "vulnerability",
+     "package": "urllib3",
+     "advisory": "CVE-2023-43804",
+     "file": "old/python/requirements.txt",
+     "about": "urllib3 1.26.16"
+    },
+    {
+     "id": "F26",
+     "kind": "vulnerability",
+     "package": "urllib3",
+     "advisory": "CVE-2023-43804",
+     "file": "fixed/python/requirements.txt",
+     "about": "urllib3 2.5.0",
+     "absent": true
+    },
+    {
+     "id": "K27",
+     "kind": "vulnerability",
+     "package": "pyyaml",
+     "advisory": "CVE-2020-14343",
+     "file": "old/python/requirements.txt",
+     "about": "pyyaml 5.3.1"
+    },
+    {
+     "id": "F27",
+     "kind": "vulnerability",
+     "package": "pyyaml",
+     "advisory": "CVE-2020-14343",
+     "file": "fixed/python/requirements.txt",
+     "about": "pyyaml 6.0.2",
+     "absent": true
+    },
+    {
+     "id": "K28",
+     "kind": "vulnerability",
+     "package": "cryptography",
+     "advisory": "CVE-2023-49083",
+     "file": "old/python/requirements.txt",
+     "about": "cryptography 41.0.5"
+    },
+    {
+     "id": "F28",
+     "kind": "vulnerability",
+     "package": "cryptography",
+     "advisory": "CVE-2023-49083",
+     "file": "fixed/python/requirements.txt",
+     "about": "cryptography 44.0.1",
+     "absent": true
+    },
+    {
+     "id": "K29",
+     "kind": "vulnerability",
+     "package": "werkzeug",
+     "advisory": "CVE-2023-25577",
+     "file": "old/python/requirements.txt",
+     "about": "werkzeug 2.2.2"
+    },
+    {
+     "id": "F29",
+     "kind": "vulnerability",
+     "package": "werkzeug",
+     "advisory": "CVE-2023-25577",
+     "file": "fixed/python/requirements.txt",
+     "about": "werkzeug 3.1.3",
+     "absent": true
+    },
+    {
+     "id": "K30",
+     "kind": "vulnerability",
+     "package": "gunicorn",
+     "advisory": "CVE-2024-1135",
+     "file": "old/python/requirements.txt",
+     "about": "gunicorn 21.2.0"
+    },
+    {
+     "id": "F30",
+     "kind": "vulnerability",
+     "package": "gunicorn",
+     "advisory": "CVE-2024-1135",
+     "file": "fixed/python/requirements.txt",
+     "about": "gunicorn 23.0.0",
+     "absent": true
+    },
+    {
+     "id": "K31",
+     "kind": "vulnerability",
+     "package": "setuptools",
+     "advisory": "CVE-2022-40897",
+     "file": "old/python/requirements.txt",
+     "about": "setuptools 65.5.0"
+    },
+    {
+     "id": "F31",
+     "kind": "vulnerability",
+     "package": "setuptools",
+     "advisory": "CVE-2022-40897",
+     "file": "fixed/python/requirements.txt",
+     "about": "setuptools 78.1.1",
+     "absent": true
+    },
+    {
+     "id": "K32",
+     "kind": "vulnerability",
+     "package": "paramiko",
+     "advisory": "CVE-2022-24302",
+     "file": "old/python/requirements.txt",
+     "about": "paramiko 2.10.0"
+    },
+    {
+     "id": "F32",
+     "kind": "vulnerability",
+     "package": "paramiko",
+     "advisory": "CVE-2022-24302",
+     "file": "fixed/python/requirements.txt",
+     "about": "paramiko 3.5.0",
+     "absent": true
+    },
+    {
+     "id": "K33",
+     "kind": "vulnerability",
+     "package": "aiohttp",
+     "advisory": "CVE-2024-23334",
+     "file": "old/python/requirements.txt",
+     "about": "aiohttp 3.9.1"
+    },
+    {
+     "id": "F33",
+     "kind": "vulnerability",
+     "package": "aiohttp",
+     "advisory": "CVE-2024-23334",
+     "file": "fixed/python/requirements.txt",
+     "about": "aiohttp 3.12.14",
+     "absent": true
+    },
+    {
+     "id": "K34",
+     "kind": "vulnerability",
+     "package": "certifi",
+     "advisory": "CVE-2023-37920",
+     "file": "old/python/requirements.txt",
+     "about": "certifi 2022.12.6"
+    },
+    {
+     "id": "F34",
+     "kind": "vulnerability",
+     "package": "certifi",
+     "advisory": "CVE-2023-37920",
+     "file": "fixed/python/requirements.txt",
+     "about": "certifi 2024.8.30",
+     "absent": true
+    },
+    {
+     "id": "K35",
+     "kind": "vulnerability",
+     "package": "org.apache.logging.log4j:log4j-core",
+     "advisory": "CVE-2021-44228",
+     "file": "old/java/pom.xml",
+     "about": "log4j-core 2.14.1"
+    },
+    {
+     "id": "F35",
+     "kind": "vulnerability",
+     "package": "org.apache.logging.log4j:log4j-core",
+     "advisory": "CVE-2021-44228",
+     "file": "fixed/java/pom.xml",
+     "about": "log4j-core 2.24.3",
+     "absent": true
+    },
+    {
+     "id": "K36",
+     "kind": "vulnerability",
+     "package": "org.springframework:spring-beans",
+     "advisory": "CVE-2022-22965",
+     "file": "old/java/pom.xml",
+     "about": "spring-beans 5.3.17"
+    },
+    {
+     "id": "F36",
+     "kind": "vulnerability",
+     "package": "org.springframework:spring-beans",
+     "advisory": "CVE-2022-22965",
+     "file": "fixed/java/pom.xml",
+     "about": "spring-beans 6.1.14",
+     "absent": true
+    },
+    {
+     "id": "K37",
+     "kind": "vulnerability",
+     "package": "org.apache.commons:commons-text",
+     "advisory": "CVE-2022-42889",
+     "file": "old/java/pom.xml",
+     "about": "commons-text 1.9"
+    },
+    {
+     "id": "F37",
+     "kind": "vulnerability",
+     "package": "org.apache.commons:commons-text",
+     "advisory": "CVE-2022-42889",
+     "file": "fixed/java/pom.xml",
+     "about": "commons-text 1.12.0",
+     "absent": true
+    },
+    {
+     "id": "K38",
+     "kind": "vulnerability",
+     "package": "com.fasterxml.jackson.core:jackson-databind",
+     "advisory": "CVE-2019-20330",
+     "file": "old/java/pom.xml",
+     "about": "jackson-databind 2.9.10"
+    },
+    {
+     "id": "F38",
+     "kind": "vulnerability",
+     "package": "com.fasterxml.jackson.core:jackson-databind",
+     "advisory": "CVE-2019-20330",
+     "file": "fixed/java/pom.xml",
+     "about": "jackson-databind 2.17.2",
+     "absent": true
+    },
+    {
+     "id": "K39",
+     "kind": "vulnerability",
+     "package": "org.yaml:snakeyaml",
+     "advisory": "CVE-2022-1471",
+     "file": "old/java/pom.xml",
+     "about": "snakeyaml 1.33"
+    },
+    {
+     "id": "F39",
+     "kind": "vulnerability",
+     "package": "org.yaml:snakeyaml",
+     "advisory": "CVE-2022-1471",
+     "file": "fixed/java/pom.xml",
+     "about": "snakeyaml 2.2",
+     "absent": true
+    },
+    {
+     "id": "K40",
+     "kind": "vulnerability",
+     "package": "org.apache.struts:struts2-core",
+     "advisory": "CVE-2023-50164",
+     "file": "old/java/pom.xml",
+     "about": "struts2-core 2.5.30"
+    },
+    {
+     "id": "F40",
+     "kind": "vulnerability",
+     "package": "org.apache.struts:struts2-core",
+     "advisory": "CVE-2023-50164",
+     "file": "fixed/java/pom.xml",
+     "about": "struts2-core 6.7.0",
+     "absent": true
+    },
+    {
+     "id": "K41",
+     "kind": "vulnerability",
+     "package": "commons-collections:commons-collections",
+     "advisory": "CVE-2015-7501",
+     "file": "old/java/pom.xml",
+     "about": "commons-collections 3.2.1"
+    },
+    {
+     "id": "F41",
+     "kind": "vulnerability",
+     "package": "commons-collections:commons-collections",
+     "advisory": "CVE-2015-7501",
+     "file": "fixed/java/pom.xml",
+     "about": "commons-collections 3.2.2",
+     "absent": true
+    },
+    {
+     "id": "K42",
+     "kind": "vulnerability",
+     "package": "com.alibaba:fastjson",
+     "advisory": "CVE-2022-25845",
+     "file": "old/java/pom.xml",
+     "about": "fastjson 1.2.80"
+    },
+    {
+     "id": "F42",
+     "kind": "vulnerability",
+     "package": "com.alibaba:fastjson",
+     "advisory": "CVE-2022-25845",
+     "file": "fixed/java/pom.xml",
+     "about": "fastjson 1.2.83",
+     "absent": true
+    },
+    {
+     "id": "K43",
+     "kind": "vulnerability",
+     "package": "com.h2database:h2",
+     "advisory": "CVE-2021-42392",
+     "file": "old/java/pom.xml",
+     "about": "h2 1.4.200"
+    },
+    {
+     "id": "F43",
+     "kind": "vulnerability",
+     "package": "com.h2database:h2",
+     "advisory": "CVE-2021-42392",
+     "file": "fixed/java/pom.xml",
+     "about": "h2 2.3.232",
+     "absent": true
+    },
+    {
+     "id": "K44",
+     "kind": "vulnerability",
+     "package": "commons-fileupload:commons-fileupload",
+     "advisory": "CVE-2023-24998",
+     "file": "old/java/pom.xml",
+     "about": "commons-fileupload 1.4"
+    },
+    {
+     "id": "F44",
+     "kind": "vulnerability",
+     "package": "commons-fileupload:commons-fileupload",
+     "advisory": "CVE-2023-24998",
+     "file": "fixed/java/pom.xml",
+     "about": "commons-fileupload 1.6.0",
+     "absent": true
+    },
+    {
+     "id": "K45",
+     "kind": "vulnerability",
+     "package": "golang.org/x/crypto",
+     "advisory": "CVE-2023-48795",
+     "file": "old/go/go.mod",
+     "about": "golang.org/x/crypto 0.16.0"
+    },
+    {
+     "id": "F45",
+     "kind": "vulnerability",
+     "package": "golang.org/x/crypto",
+     "advisory": "CVE-2023-48795",
+     "file": "fixed/go/go.mod",
+     "about": "golang.org/x/crypto 0.45.0",
+     "absent": true
+    },
+    {
+     "id": "K46",
+     "kind": "vulnerability",
+     "package": "golang.org/x/net",
+     "advisory": "CVE-2023-39325",
+     "file": "old/go/go.mod",
+     "about": "golang.org/x/net 0.16.0"
+    },
+    {
+     "id": "F46",
+     "kind": "vulnerability",
+     "package": "golang.org/x/net",
+     "advisory": "CVE-2023-39325",
+     "file": "fixed/go/go.mod",
+     "about": "golang.org/x/net 0.47.0",
+     "absent": true
+    },
+    {
+     "id": "K47",
+     "kind": "vulnerability",
+     "package": "github.com/gin-gonic/gin",
+     "advisory": "CVE-2023-26125",
+     "file": "old/go/go.mod",
+     "about": "github.com/gin-gonic/gin 1.8.1"
+    },
+    {
+     "id": "F47",
+     "kind": "vulnerability",
+     "package": "github.com/gin-gonic/gin",
+     "advisory": "CVE-2023-26125",
+     "file": "fixed/go/go.mod",
+     "about": "github.com/gin-gonic/gin 1.10.1",
+     "absent": true
+    },
+    {
+     "id": "K48",
+     "kind": "vulnerability",
+     "package": "golang.org/x/text",
+     "advisory": "CVE-2022-32149",
+     "file": "old/go/go.mod",
+     "about": "golang.org/x/text 0.3.7"
+    },
+    {
+     "id": "F48",
+     "kind": "vulnerability",
+     "package": "golang.org/x/text",
+     "advisory": "CVE-2022-32149",
+     "file": "fixed/go/go.mod",
+     "about": "golang.org/x/text 0.23.0",
+     "absent": true
+    },
+    {
+     "id": "K49",
+     "kind": "vulnerability",
+     "package": "gopkg.in/yaml.v3",
+     "advisory": "CVE-2022-28948",
+     "file": "old/go/go.mod",
+     "about": "gopkg.in/yaml.v3 3.0.0"
+    },
+    {
+     "id": "F49",
+     "kind": "vulnerability",
+     "package": "gopkg.in/yaml.v3",
+     "advisory": "CVE-2022-28948",
+     "file": "fixed/go/go.mod",
+     "about": "gopkg.in/yaml.v3 3.0.1",
+     "absent": true
+    },
+    {
+     "id": "K50",
+     "kind": "vulnerability",
+     "package": "github.com/golang-jwt/jwt/v4",
+     "advisory": "CVE-2024-51744",
+     "file": "old/go/go.mod",
+     "about": "github.com/golang-jwt/jwt/v4 4.5.0"
+    },
+    {
+     "id": "F50",
+     "kind": "vulnerability",
+     "package": "github.com/golang-jwt/jwt/v4",
+     "advisory": "CVE-2024-51744",
+     "file": "fixed/go/go.mod",
+     "about": "github.com/golang-jwt/jwt/v4 4.5.2",
+     "absent": true
+    },
+    {
+     "id": "H1",
+     "kind": "malicious",
+     "package": "chalk",
+     "about": "chalk 5.6.1",
+     "file": "old/harmful/package-lock.json"
+    },
+    {
+     "id": "HF1",
+     "kind": "malicious",
+     "package": "chalk",
+     "file": "fixed/harmful/package-lock.json",
+     "about": "chalk 5.6.2",
+     "absent": true
+    },
+    {
+     "id": "H2",
+     "kind": "malicious",
+     "package": "debug",
+     "about": "debug 4.4.2",
+     "file": "old/harmful/package-lock.json"
+    },
+    {
+     "id": "HF2",
+     "kind": "malicious",
+     "package": "debug",
+     "file": "fixed/harmful/package-lock.json",
+     "about": "debug 4.4.3",
+     "absent": true
+    },
+    {
+     "id": "H3",
+     "kind": "malicious",
+     "package": "ua-parser-js",
+     "about": "ua-parser-js 0.7.29",
+     "file": "old/harmful/package-lock.json"
+    },
+    {
+     "id": "HF3",
+     "kind": "malicious",
+     "package": "ua-parser-js",
+     "file": "fixed/harmful/package-lock.json",
+     "about": "ua-parser-js 0.7.41",
+     "absent": true
+    },
+    {
+     "id": "H4",
+     "kind": "malicious",
+     "package": "coa",
+     "about": "coa 2.0.3",
+     "file": "old/harmful/package-lock.json"
+    },
+    {
+     "id": "HF4",
+     "kind": "malicious",
+     "package": "coa",
+     "file": "fixed/harmful/package-lock.json",
+     "about": "coa 2.0.2",
+     "absent": true
+    },
+    {
+     "id": "H5",
+     "kind": "malicious",
+     "package": "rc",
+     "about": "rc 1.2.9",
+     "file": "old/harmful/package-lock.json"
+    },
+    {
+     "id": "HF5",
+     "kind": "malicious",
+     "package": "rc",
+     "file": "fixed/harmful/package-lock.json",
+     "about": "rc 1.2.8",
+     "absent": true
+    },
+    {
+     "id": "H6",
+     "kind": "malicious",
+     "package": "node-ipc",
+     "about": "node-ipc 10.1.1",
+     "file": "old/harmful/package-lock.json"
+    },
+    {
+     "id": "HF6",
+     "kind": "malicious",
+     "package": "node-ipc",
+     "file": "fixed/harmful/package-lock.json",
+     "about": "node-ipc 9.2.1",
+     "absent": true
+    },
+    {
+     "id": "H7",
+     "kind": "malicious",
+     "package": "lodahs",
+     "about": "lodahs 0.0.1",
+     "file": "old/harmful/package-lock.json"
+    },
+    {
+     "id": "H8",
+     "kind": "lookalike",
+     "package": "crossenv",
+     "about": "crossenv 6.1.1"
+    }
+   ]
+  }
+ ]
+}

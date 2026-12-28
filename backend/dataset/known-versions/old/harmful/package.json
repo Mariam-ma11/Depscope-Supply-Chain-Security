@@ -1,0 +1,14 @@
+{
+  "name": "t",
+  "version": "1.0.0",
+  "dependencies": {
+    "chalk": "5.6.1",
+    "debug": "4.4.2",
+    "ua-parser-js": "0.7.29",
+    "coa": "2.0.3",
+    "rc": "1.2.9",
+    "node-ipc": "10.1.1",
+    "lodahs": "0.0.1",
+    "crossenv": "6.1.1"
+  }
+}
