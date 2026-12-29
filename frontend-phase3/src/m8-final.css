@@ -10,3 +10,7 @@
 .m8-session{display:flex;gap:8px;flex-wrap:wrap}
 .m8-report-buttons{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:600px){.m8-source,.m8-dl,.m8-delta{grid-template-columns:1fr}.m8-report-buttons button{width:100%}.m8-session button{min-height:42px} }
+/* Long SHA/PURL values from all existing scanner panels must not widen mobile pages. */
+.panel{overflow-wrap:anywhere}
+.panel .task>*{min-width:0;overflow-wrap:anywhere}
+.panel code{overflow-wrap:anywhere;word-break:break-word}
