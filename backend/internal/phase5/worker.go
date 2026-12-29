@@ -24,6 +24,7 @@ type Worker struct{
  Artifacts string
  Acquire func(context.Context,sourceprep.Request)(*sourceprep.Workspace,error)
  History func(context.Context,sourceprep.Request,int)([]string,bool,error)
+ ImageScan func(context.Context,Job,string,*scannercontract.Result)
  Logger *slog.Logger
  // Health checks the exclusive worker connection, so a lost lock stops claims.
  Health func(context.Context)error
@@ -67,6 +68,7 @@ func(w *Worker)execute(parent context.Context,j Job){
   if e=w.Store.BeginTask(ctx,j,kind);e!=nil{return}
   result,e:=w.Scanner.ScanContract(ctx,src,scannercontract.ScannerType(kind),j.ScanID,w.Artifacts)
   if e==nil&&kind=="secret"&&result.SecretAnalysis!=nil&&w.History!=nil{w.scanHistory(ctx,req,src.Summary.Commit,j.ScanID,&result)}
+  if e==nil&&kind=="container"&&result.ContainerAnalysis!=nil&&w.ImageScan!=nil{w.ImageScan(ctx,j,src.Summary.Commit,&result)}
   if ctx.Err()!=nil{if kind=="sbom"{_ = os.Remove(filepath.Join(w.Artifacts,j.ScanID,"bom.cdx.json"))};return}
   var r *scannercontract.Result;taskCode:="SCANNER_FAILED"
   if e==nil{r=&result;taskCode="";if result.Status==scannercontract.Partial{taskCode="COVERAGE_INCOMPLETE"}}

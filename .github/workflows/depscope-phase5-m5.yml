@@ -1,0 +1,146 @@
+name: Phase 5 M5 approved image security and exports
+on:
+  push:
+    branches: ['feat/phase5-m5-complete','old-version']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: scanova
+          POSTGRES_PASSWORD: ci_phase5_disposable_only
+          POSTGRES_DB: scanova
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U scanova -d scanova"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgres://scanova:ci_phase5_disposable_only@127.0.0.1:5432/scanova?sslmode=disable
+      APP_ENV: test
+      HTTP_PORT: '8090'
+      DEPSCOPE_PHASE5_ENABLED: 'true'
+      DEPSCOPE_DEDICATED_WORKER: 'yes'
+      ALLOWED_ORIGINS: http://127.0.0.1:5178
+      DEPSCOPE_RATE_LIMIT_PER_MINUTE: '500'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.13'
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend-phase3/package-lock.json
+      - name: Migrations, original API regression, queue and auth PostgreSQL tests
+        working-directory: backend
+        run: |
+          go run ./cmd/migrate up
+          DEPSCOPE_PHASE5_TEST_DB="$DATABASE_URL" go test -race -count=1 -v ./internal/phase5
+          # Established tests load their own local auth configuration.
+          env -u DEPSCOPE_PHASE5_ENABLED -u DATABASE_URL -u APP_ENV -u ALLOWED_ORIGINS -u HTTP_PORT -u DEPSCOPE_RATE_LIMIT_PER_MINUTE go test -race -count=1 ./internal/sourceprep ./internal/sandbox ./internal/router ./internal/handlers ./internal/config ./internal/m1risk ./internal/orchestrator ./internal/scanners ./internal/vulnerabilityprocessing ./internal/m3graph ./internal/m3sbomcheck ./internal/m4secret ./internal/m5container ./pkg/scannercontract
+          go vet ./internal/phase5 ./internal/sandbox ./cmd/phase5worker ./cmd/phase5invite
+          go build -o "$RUNNER_TEMP/phase5-api" ./cmd/api
+          go build -o "$RUNNER_TEMP/phase5-worker" ./cmd/phase5worker
+          go build -o "$RUNNER_TEMP/phase5-invite" ./cmd/phase5invite
+      - name: Install and verify official scanner binaries; prepare offline advisory snapshots
+        run: |
+          set -eu
+          bin="$(mktemp -d)"
+          python3 release/install-phase4-scanners.py "$bin"
+          context="$(mktemp -d)"
+          cp "$bin/"{syft,gitleaks,osv-scanner,trivy} "$context/"
+          mkdir -p "$context/runtime/etc" "$context/rules" "$context/osv-db/osv-scalibr"
+          printf 'depscope:x:65532:65532:Scanner:/tmp:/nonexistent\n' > "$context/runtime/etc/passwd"
+          printf 'depscope:x:65532:\n' > "$context/runtime/etc/group"
+          for scanner in syft gitleaks osv-scanner trivy; do
+            ldd "$bin/$scanner" > "$context/$scanner.ldd" 2>&1 || true
+            if grep -q 'not found' "$context/$scanner.ldd"; then exit 1; fi
+            awk '$1 ~ /^\// {print $1} $2=="=>" && $3 ~ /^\// {print $3}' "$context/$scanner.ldd" | while read -r lib; do cp -L --parents "$lib" "$context/runtime/"; done
+          done
+          printf '[extend]\nuseDefault = true\n' > "$context/rules/gitleaks.toml"
+          printf '# trusted empty override\n' > "$context/rules/osv.toml"
+          printf '{}\n' > "$context/rules/trivy.yaml"
+          touch "$context/rules/ignore"
+          for ecosystem in npm Go PyPI Maven NuGet RubyGems crates.io Packagist; do
+            mkdir -p "$context/osv-db/osv-scalibr/$ecosystem"
+            curl --fail --silent --show-error --location --retry 2 --max-time 240 --max-filesize 500000000 "https://osv-vulnerabilities.storage.googleapis.com/$ecosystem/all.zip" -o "$context/osv-db/osv-scalibr/$ecosystem/all.zip"
+            sha256sum "$context/osv-db/osv-scalibr/$ecosystem/all.zip" | cut -d' ' -f1
+          done
+          find "$context/rules" "$context/osv-db" -type d -exec chmod 0755 {} +
+          find "$context/rules" "$context/osv-db" -type f -exec chmod 0444 {} +
+          mkdir -p "$context/trivy-db"
+          "$bin/trivy" image --cache-dir "$context/trivy-db" --download-db-only --db-repository public.ecr.aws/aquasecurity/trivy-db:2 --db-repository ghcr.io/aquasecurity/trivy-db:2
+          find "$context/trivy-db" -type d -exec chmod 0755 {} +
+          find "$context/trivy-db" -type f -exec chmod 0444 {} +
+          docker pull alpine:3.17.1
+          archive="$RUNNER_TEMP/m5-approved-image.tar"
+          docker save alpine:3.17.1 -o "$archive"
+          chmod 0600 "$archive"
+          echo "DEPSCOPE_PHASE5_IMAGE_ARCHIVE=$archive" >> "$GITHUB_ENV"
+          echo "DEPSCOPE_PHASE5_IMAGE_SHA256=$(sha256sum "$archive" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          docker build -q -f release/phase5-m5-scanners.Dockerfile -t depscope-p5-all:ci "$context"
+          echo "DEPSCOPE_PHASE5_ALL_IMAGE=$(docker image inspect --format '{{.Id}}' depscope-p5-all:ci)" >> "$GITHUB_ENV"
+      - name: Actual all four isolated scanner tests
+        working-directory: backend
+        run: go test -race -count=1 -v ./internal/sandbox -run '^TestDockerPhase5(FourScanners|M2Ecosystems|M3Graph|M4History|M5Image)$'
+      - name: Real public advisory online lookup
+        working-directory: backend
+        run: DEPSCOPE_M2_LIVE_ONLINE=yes go test -count=1 -v ./internal/vulnerabilityprocessing -run TestLivePublicAdvisoryRefresh
+      - name: Build the existing dashboard and install browser
+        working-directory: frontend-phase3
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+          npx --no-install playwright install --with-deps chromium
+      - name: Real repository worker, authenticated HTTP and existing dashboard
+        env:
+          DEPSCOPE_SOURCE_GITHUB_TOKEN: ${{ github.token }}
+          DEPSCOPE_SOURCE_TOKEN_REPOSITORY: https://github.com/${{ github.repository }}
+          P5_TEST_REPO: https://github.com/${{ github.repository }}
+          P5_TEST_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -eu
+          export DEPSCOPE_ISOLATED_IMAGE="$DEPSCOPE_PHASE5_ALL_IMAGE"
+          export DEPSCOPE_PHASE5_WORK_ROOT="$(mktemp -d)"
+          export DEPSCOPE_PHASE5_ARTIFACT_DIR="$(mktemp -d)"
+          export P5_TEST_TOKEN="$("$RUNNER_TEMP/phase5-invite" --email phase5-live@example.invalid 2>"$RUNNER_TEMP/m5-owner.txt")"
+          export DEPSCOPE_PHASE5_IMAGE_OWNER="$(awk '/^User:/{print $2}' "$RUNNER_TEMP/m5-owner.txt")"
+          export DEPSCOPE_PHASE5_IMAGE_REPOSITORY="$P5_TEST_REPO"
+          export DEPSCOPE_PHASE5_IMAGE_COMMIT="$GITHUB_SHA"
+          export P5_OTHER_TOKEN="$("$RUNNER_TEMP/phase5-invite" --email phase5-other@example.invalid 2>/dev/null)"
+          echo "::add-mask::$P5_TEST_TOKEN"
+          echo "::add-mask::$P5_OTHER_TOKEN"
+          env -u DEPSCOPE_SOURCE_GITHUB_TOKEN -u DEPSCOPE_SOURCE_TOKEN_REPOSITORY "$RUNNER_TEMP/phase5-api" > "$RUNNER_TEMP/p5-api.log" 2>&1 & api=$!
+          "$RUNNER_TEMP/phase5-worker" > "$RUNNER_TEMP/p5-worker.log" 2>&1 & worker=$!
+          (cd frontend-phase3 && npm run preview > "$RUNNER_TEMP/p5-web.log" 2>&1) & web=$!
+          trap 'kill "$api" "$worker" "$web" 2>/dev/null || true; wait "$worker" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8090/ready >/dev/null && curl -fsS http://127.0.0.1:5178/ >/dev/null; then break; fi; sleep 1; done
+          python3 backend/scripts/phase5_m5_live.py
+          (cd frontend-phase3 && node tests/phase5-m5-browser.mjs && npx --no-install playwright test tests/m8-p4.spec.mjs tests/m2-p4-t04.spec.mjs --timeout=30000)
+      - name: Validate actual browser exports against official JSON schemas
+        run: |
+          set -eu
+          python3 -m venv "$RUNNER_TEMP/sbom-schema-env"
+          "$RUNNER_TEMP/sbom-schema-env/bin/pip" install --quiet jsonschema==4.23.0
+          mkdir -p "$RUNNER_TEMP/sbom-schemas"
+          for schema in bom-1.6.schema.json spdx.schema.json jsf-0.82.schema.json; do
+            curl --fail --silent --show-error --location --retry 2 --max-time 60 "https://raw.githubusercontent.com/CycloneDX/specification/52dc6af1178c975df9b4e880ed34fee682daa7de/schema/$schema" -o "$RUNNER_TEMP/sbom-schemas/$schema"
+          done
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 https://raw.githubusercontent.com/spdx/spdx-spec/aadf3b0b8dbbabdb4d880b0fc714255fea436ff7/schemas/spdx-schema.json -o "$RUNNER_TEMP/sbom-schemas/spdx-2.3.json"
+          "$RUNNER_TEMP/sbom-schema-env/bin/python" backend/scripts/phase5_m3_schema.py
+      - name: Remove sandbox remnants on disposable CI daemon
+        if: always()
+        run: docker ps -aq --filter label=com.depscope.sandbox=m1-phase5 | xargs -r docker rm -f -v

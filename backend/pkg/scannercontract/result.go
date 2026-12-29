@@ -46,11 +46,13 @@ type Result struct {
 	SBOM            *SBOMArtifact `json:"sbom,omitempty"`
 	Errors          []ScanError   `json:"errors"`
 	// M2.4: structured, public advisory/manifest metadata only; no secrets.
+	ContainerAnalysis *ContainerReport `json:"container_analysis,omitempty"`
 	SecretAnalysis *SecretReport `json:"secret_analysis,omitempty"`
 	DependencyAnalysis json.RawMessage `json:"dependency_analysis,omitempty"`
 }
 
 func (r Result) Validate() error {
+	if err := validateM5(r); err != nil { return err }
 	if err := validateM4(r); err != nil { return err }
 	if r.ContractVersion != ContractVersion {
 		return errors.New("unsupported contract version")

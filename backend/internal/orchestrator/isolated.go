@@ -18,6 +18,7 @@ func PersistIsolated(tx *gorm.DB,task models.ScanTask,r scannercontract.Result,a
  if mode!="isolated"{return errors.New("isolated scan required")}
  if e:=(&PostgresStore{artifactsDir:artifacts}).saveResult(tx,task,r);e!=nil{return e}
  if r.SecretAnalysis!=nil{b,e:=json.Marshal(r.SecretAnalysis);if e!=nil||len(b)>4<<20{return errors.New("secret report limit")};if e=tx.Exec("INSERT INTO secret_analysis_reports (scan_id,payload) VALUES (?,CAST(? AS JSONB)) ON CONFLICT (scan_id) DO NOTHING",task.ScanID,string(b)).Error;e!=nil{return e}}
+ if r.ContainerAnalysis!=nil{b,e:=json.Marshal(r.ContainerAnalysis);if e!=nil||len(b)>4<<20{return errors.New("container report limit")};if e=tx.Exec("INSERT INTO container_analysis_reports (scan_id,payload) VALUES (?,CAST(? AS JSONB)) ON CONFLICT (scan_id) DO NOTHING",task.ScanID,string(b)).Error;e!=nil{return e}}
  return persistIsolatedGraph(tx,task,r,artifacts)
 }
 func FinalizeIsolatedRisk(tx *gorm.DB,id string)error{return m1risk.Upsert(tx,id)}

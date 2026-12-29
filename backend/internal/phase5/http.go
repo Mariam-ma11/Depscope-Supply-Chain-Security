@@ -21,7 +21,8 @@ func(s *Store)CheckSchema(ctx context.Context)error{
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_jobs WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_credentials WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM sbom_graph_reports WHERE false").Scan(&n).Error;e!=nil{return e}
- return s.DB.WithContext(ctx).Raw("SELECT count(*) FROM secret_analysis_reports WHERE false").Scan(&n).Error
+ if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM secret_analysis_reports WHERE false").Scan(&n).Error;e!=nil{return e}
+ return s.DB.WithContext(ctx).Raw("SELECT count(*) FROM container_analysis_reports WHERE false").Scan(&n).Error
 }
 func respond(c *gin.Context,e error){
  switch{
@@ -75,6 +76,7 @@ func Register(v1 *gin.RouterGroup,s *Store,repo store.Repository,rate int){
  p.GET("/scans/:scan_id/unified-risk",bind((*handlers.Handler).UnifiedRisk))
  p.GET("/scans/:scan_id/dependency-analysis",bind((*handlers.Handler).GetDependencyAnalysis))
  p.GET("/scans/:scan_id/sbom",bind((*handlers.Handler).ListSBOM))
+ p.GET("/scans/:scan_id/container-analysis",func(c *gin.Context){s.containerAnalysis(c)})
  p.GET("/scans/:scan_id/secret-analysis",func(c *gin.Context){s.secretAnalysis(c)})
  p.GET("/scans/:scan_id/sbom-graph",func(c *gin.Context){s.graph(c)})
  p.GET("/scans/:scan_id/risk-summary",bind((*handlers.Handler).GetRisk))

@@ -23,6 +23,7 @@ import (
  "scanova/backend/internal/vulnerabilityprocessing"
  "scanova/backend/pkg/scannercontract"
  "scanova/backend/internal/m4secret"
+ "scanova/backend/internal/m5container"
 )
 
 const maxOutput = 16 << 20
@@ -100,14 +101,17 @@ func(r *Runner) Scan(ctx context.Context,w *sourceprep.Workspace,kind string)(Re
  return result,nil
 }
 func(r *Runner)run(parent context.Context,w *sourceprep.Workspace,entry string,args []string)(raw []byte,err error){
+ src,e:=w.OwnedRoot();if e!=nil{return nil,e}
+ return r.runPrepared(parent,entry,args,func(ctx context.Context,dst string)error{return snapshotCopy(ctx,src,dst)})
+}
+func(r *Runner)runPrepared(parent context.Context,entry string,args []string,prepare func(context.Context,string)error)(raw []byte,err error){
  select{case slots<-struct{}{}:defer func(){<-slots}();case <-parent.Done():return nil,errors.New("scan cancelled")}
  ctx,cancel:=context.WithTimeout(parent,r.config.Timeout);defer cancel()
- src,e:=w.OwnedRoot();if e!=nil{return nil,e}
  dir,e:=os.MkdirTemp("","depscope-sandbox-");if e!=nil{return nil,errors.New("snapshot unavailable")}
  defer func(){if os.RemoveAll(dir)!=nil{raw=nil;err=errors.New("snapshot cleanup failed")}}()
  dirCanonical,e:=filepath.EvalSymlinks(dir);if e!=nil||strings.ContainsAny(dirCanonical,",\r\n"){return nil,errors.New("unsupported snapshot path")}
  snapshot:=filepath.Join(dirCanonical,"input")
- if e=snapshotCopy(ctx,src,snapshot);e!=nil{return nil,e}
+ if e=prepare(ctx,snapshot);e!=nil{return nil,e}
  // Gitleaks automatically loads /source/.gitleaksignore even with an
  // explicit trusted ignore file. Preserve its bytes under an inert name.
  if entry=="/usr/local/bin/gitleaks"{
@@ -170,6 +174,7 @@ func(r *Runner)ScanContract(ctx context.Context,w *sourceprep.Workspace,kind sca
  entry,args,e:=scannerPlan(string(kind));if e!=nil{return scannercontract.Result{},e}
  raw,e:=r.run(ctx,w,entry,args);if e!=nil{return scannercontract.Result{},e}
  src,e:=w.OwnedRoot();if e!=nil{return scannercontract.Result{},e}
+ if kind==scannercontract.Container{return m5container.Source(scanID,raw)}
  if kind==scannercontract.Secret{return m4secret.Normalize(scanID,w.Summary.Commit,raw)}
  if kind==scannercontract.Dependency{return scanners.NormalizeIsolatedDependency(ctx,scanID,src,raw,r.config.AdvisoryProvider)}
  return scanners.NormalizeIsolated(kind,scanID,src,artifacts,raw)
