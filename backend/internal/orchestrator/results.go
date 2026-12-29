@@ -114,6 +114,9 @@ func (p *PostgresStore) saveResult(tx *gorm.DB, task models.ScanTask, r scannerc
 		if err := json.Unmarshal(r.DependencyAnalysis, &report); err != nil || report.SchemaVersion != vulnerabilityprocessing.SchemaVersion || len(report.Findings) != len(r.Findings) {
 			return fmt.Errorf("invalid dependency report schema/count")
 		}
+		if err := validateDependencyCorrespondence(report, r.Findings); err != nil {
+			return err
+		}
 		// The report and normalized findings are committed/rolled back together.
 		if err := tx.Exec(`INSERT INTO dependency_analysis_reports (scan_id,schema_version,payload)
         VALUES (?,?,CAST(? AS JSONB)) ON CONFLICT (scan_id) DO NOTHING`,
@@ -162,4 +165,31 @@ func asPtr(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+// Validate the complete M2.3-to-normalized mapping, not just its length.
+// IDs are unique; matching by ID makes row order irrelevant.
+func validateDependencyCorrespondence(report vulnerabilityprocessing.Report, rows []scannercontract.Finding) error {
+	if len(report.Findings) != len(rows) {
+		return fmt.Errorf("dependency report/findings count mismatch")
+	}
+	byID := make(map[string]scannercontract.Finding, len(rows))
+	for _, row := range rows {
+		if _, exists := byID[row.ID]; row.ID == "" || exists {
+			return fmt.Errorf("duplicate or missing normalized dependency identity")
+		}
+		byID[row.ID] = row
+	}
+	for _, finding := range report.Findings {
+		row, exists := byID[finding.ID]
+		if !exists || row.PackageName != finding.PackageName ||
+			row.InstalledVersion != finding.InstalledVersion ||
+			row.VulnerabilityID != finding.PrimaryAdvisoryID ||
+			row.FixedVersion != finding.FixedVersion || row.Severity != finding.Severity ||
+			row.Category != "dependency" {
+			return fmt.Errorf("dependency report/findings field mismatch")
+		}
+		delete(byID, finding.ID)
+	}
+	return nil
 }

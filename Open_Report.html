@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>DEPSCOPE | Offline report viewer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;font:15px system-ui,sans-serif;color:#152c42}
+header{background:#102438;color:#fff;border-top:5px solid #27b9a1}main,header>div{max-width:1050px;margin:auto;padding:30px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}h1{font-size:34px;margin:22px 0 5px;letter-spacing:-1px}p{line-height:1.6}header p{color:#c5d6e2;margin:0 0 14px}
+b.brand{letter-spacing:3px;color:#76eed4}small{font-weight:650;font-size:11px;letter-spacing:1.2px;text-transform:uppercase}
+button,select,input{font:inherit;padding:11px 14px;border:1px solid #d1dde5;border-radius:7px;background:white;color:#173650}button{cursor:pointer;font-weight:600}button:hover{filter:brightness(.94)}button:disabled{opacity:.55;cursor:default}
+#pdf{background:#037466;color:white;border-color:#037466}#notice{background:#fff0df;color:#81360c;padding:15px;border-radius:8px;margin-top:0;overflow-wrap:anywhere}
+#info{font:13px ui-monospace,monospace;overflow-wrap:anywhere;color:#51657a}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+article,section{background:white;border:1px solid #dbe4ec;border-radius:12px;padding:20px}article strong{display:block;font-size:28px;margin-top:8px}
+article small,footer{color:#50647b}h2{font-size:19px;margin:0}section{margin:18px 0}
+table{width:100%;border-collapse:collapse;margin-top:15px}td,th{text-align:left;padding:13px 8px;border-top:1px solid #e4e9ee;font-size:14px;overflow-wrap:anywhere}th{font-size:12px;color:#51657a}td:first-child{font-weight:700;font-size:12px}td[data-level=CRITICAL],td[data-level=HIGH]{color:#ac2932}
+td:nth-child(3){width:38%}footer{font-size:13px;margin:18px 0}.tools{display:flex;flex-wrap:wrap;gap:8px}#body{overflow-x:auto}#tasks span{font-size:13px;background:#eef5f5;padding:8px 12px;border-radius:6px}
+@media(max-width:680px){.metrics{grid-template-columns:repeat(2,1fr)}main,header>div{padding:16px}table{min-width:580px}section{padding:12px}article{padding:14px}article strong{font-size:22px}h1{font-size:28px}input{width:100%}}
+</style></head><body>
+<header><div><div class="row"><b class="brand">DEPSCOPE</b><small>Offline report viewer</small></div>
+<h1>Supply chain review</h1><p>Inspect a saved DEPSCOPE summary locally. No files leave this browser.</p>
+<div class="tools"><button id="load">Open JSON report</button><input type="file" id="file" hidden accept=".json,application/json"><button id="sample">Load demo</button></div>
+</div></header>
+<main><p role="status" id="notice"></p><div class="row"><span id="info"></span><button id="pdf">Download PDF report</button></div>
+<div class="metrics" id="metrics"></div><section><h2>Scanner coverage</h2><p class="tools" id="tasks"></p></section>
+<section><div class="row"><h2>Security findings</h2><div class="tools"><input type="search" placeholder="Filter by name or package" id="q" aria-label="Search findings"><select id="filter" aria-label="Severity"><option value="">All severities</option></select><select id="scanner" aria-label="Scanner"><option value="">All scanners</option></select></div></div>
+<div id="body"><table><thead><tr><th>Severity</th><th>Scanner</th><th>Finding</th><th>Resource</th><th>Action / fix</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="row"><p id="count"></p><div class="tools"><button id="prev">Previous</button><button id="next">Next</button></div></div></section>
+<footer>PDF includes the highest 60 findings. The table shows all matching results. Imported files are unverified snapshots. This viewer does not run scans.</footer>
+</main><script type="module">
+const DEMO_PROJECT='2fbb9555-769d-4ebf-991f-896e3d9b81c9';
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const terminal = s => ['completed','partial','failed','cancelled','canceled'].includes(s);
+function list(v,key){if(!Array.isArray(v?.[key]))throw new Error(`Invalid ${key} response`);return v[key];}
+function safeFinding(f){const kind=String(f.scanner_type??'unknown');const secret=/secret|gitleaks|credential/i.test([kind,f.category,f.finding_type].join(' '));return {id:String(f.id??''),scan_id:String(f.scan_id??''),scanner_type:secret?'secret':kind,severity:/^(critical|high|medium|low|info|unknown)$/i.test(f.severity)?String(f.severity):'unknown',title:secret?'Redacted secret finding':String(f.title??f.finding_type??'Finding'),finding_type:secret?'secret':String(f.finding_type??''),resource:secret?'Hidden':String(f.package_name??f.component_name??f.affected_resource??f.resource??''),version:secret?'':String(f.package_version??f.installed_version??f.affected_version??f.version??''),cve:secret?'':String(f.cve_id??f.vulnerability_id??f.cve??''),fix:secret?'Rotate affected credential; review securely in source.':String(f.fixed_version??f.remediation??f.fix??'')};}
+function safeComponent(c){return {id:String(c.id??''),name:String(c.name??''),version:String(c.version??''),purl:String(c.purl??''),ecosystem:String(c.ecosystem??c.type??'')};}
+function safeReview(r){const score=r.score??null;if(score!==null&&(!Number.isInteger(score)||score<0||score>100))throw Error('Invalid package review score');return {id:String(r.assessment_id??r.id??''),scan_id:r.scan_id,rank:r.rank??r.priority_rank,name:String(r.package_name??r.name??''),version:String(r.package_version??r.version??''),ecosystem:String(r.ecosystem??''),score,band:String(r.risk_band??r.band??''),priority:String(r.review_priority??r.priority??''),evidence:String(r.evidence_status??r.evidence??''),provisional:r.provisional===true};}
+function pageCheck(data,id,key,offset,total,seen){if(data.scan_id!==id||!Number.isSafeInteger(data.total)||data.total<0||data.total>200000||(total!==null&&total!==data.total))throw new Error('Scan or pagination changed; refresh results');const rows=list(data,key);for(const r of rows){const k=key==='risks'?r.assessment_id:r.id;if(r.scan_id!==id||typeof k!=='string'||!k||seen.has(k))throw new Error('Cross-scan or duplicate row rejected');seen.add(k);}if(offset+rows.length>data.total||(!rows.length&&offset<data.total))throw new Error('Incomplete result page');return rows;}
+function exportSummary(scan,tasks,findings,components,reviews,risk){if (!terminal(scan.status) || !UUID.test(scan.id)) throw Error('Completed scan required');
+for (const row of [...tasks,...findings,...components,...reviews]) {
+  if (row.scan_id !== undefined && row.scan_id !== scan.id) throw Error('Cross-scan data rejected');
+}
+if (risk && risk.scan_id !== scan.id) throw Error('Cross-scan risk rejected');
+return {scan:{id:scan.id,project_id:scan.project_id,status:scan.status,execution_mode:scan.execution_mode,completed_at:scan.completed_at},tasks:tasks.map(t=>({scanner_type:t.scanner_type,status:t.status})),findings:findings.map(f=>safeFinding(f)),components:components.map(c=>({name:c.name,version:c.version,purl:c.purl,ecosystem:c.ecosystem})),package_reviews:reviews.map(safeReview).map(r=>({name:r.name,version:r.version,ecosystem:r.ecosystem,score:r.score,band:r.band,priority:r.priority,evidence:r.evidence,provisional:r.provisional,rank:r.rank})),risk:{scanner_score:risk?.scanner_risk?.score??null,scanner_level:risk?.scanner_risk?.level??null,metadata_coverage:risk?.metadata_coverage??null,eligible_packages:risk?.eligible_packages??null,unassessed:risk?.package_review?.unassessed??null},notice:'Local authenticated snapshot. Missing evidence is not safety. No raw secret values or tokens.'};}
+
+// Shared filter contract: works on safe display fields only. Never search hidden
+// scanner evidence, and never modify the original report snapshot.
+function filterFindings(rows, {severity='all',scanner='all',query=''}={}) {
+  const level=String(severity).toLowerCase(), kind=String(scanner).toLowerCase();
+  const q=String(query).trim().toLowerCase();
+  return rows.map(safeFinding).filter(f=>{
+    return (level==='all'||level===''||f.severity.toLowerCase()===level)
+      && (kind==='all'||kind===''||f.scanner_type.toLowerCase()===kind)
+      && [f.severity,f.scanner_type,f.title,f.resource,f.version,f.cve,f.fix].some(v=>v.toLowerCase().includes(q));
+  });
+}
+
+
+
+// PDF 1.4 with built-in fonts. Keep every byte ASCII so offsets are byte offsets.
+// Only selected display fields are emitted. Full Unicode is retained in JSON.
+const ink='0.07 0.14 0.23', teal='0.00 0.42 0.40', muted='0.28 0.36 0.46';
+const paper='1 1 1', pale='0.94 0.96 0.97', red='0.72 0.16 0.21';
+const levels=['CRITICAL','HIGH','MEDIUM','LOW','INFO','UNKNOWN'];
+const kinds=['dependency','sbom','secret','container'];
+const clean=(v,max)=> {
+  const s=String(v??'Unknown').replace(/[^ -~]/g,'?');
+  return (s.length>max?s.slice(0,max-3)+'...':s).replace(/[()\\]/g,'\\$&');
+};
+function assemble(streams) {
+  const objects=['<< /Type /Catalog /Pages 2 0 R >>',
+    `<< /Type /Pages /Count ${streams.length} /Kids [${streams.map((_,i)=>`${5+2*i} 0 R`).join(' ')}] >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'];
+  for(const stream of streams) {
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${objects.length+2} 0 R >>`,
+      `<< /Length ${stream.length} >>\nstream\n${stream}endstream`);
+  }
+  let pdf='%PDF-1.4\n';
+  const offsets=[];
+  for(const obj of objects){
+    offsets.push(pdf.length);
+    pdf+=`${offsets.length} 0 obj\n${obj}\nendobj\n`;
+  }
+  const pos=pdf.length;
+  pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`;
+  for(const n of offsets) pdf+=String(n).padStart(10,'0')+' 00000 n \n';
+  return pdf+`trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF\n`;
+}
+
+function securityPDF(snapshot) {
+  const {scan,tasks,findings,components,package_reviews:reviews,risk}=snapshot;
+  if(!UUID.test(scan?.id)||!terminal(scan.status)||![tasks,findings,components,reviews].every(Array.isArray))
+    throw Error('Invalid report snapshot');
+  const byType=new Map();
+  for(const t of tasks){
+    if((t.scan_id!==undefined&&t.scan_id!==scan.id)||!kinds.includes(t.scanner_type)||byType.has(t.scanner_type))
+      throw Error('Invalid task scope');
+    byType.set(t.scanner_type,t.status);
+  }
+  const buckets=levels.map(()=>[]), counts=levels.map(()=>0);
+  for(const row of findings){
+    if(row.scan_id!==scan.id)throw Error('Invalid finding scope');
+    const f=safeFinding(row);
+    const i=levels.indexOf(f.severity.toUpperCase());
+    counts[i]++;
+    if(buckets[i].length<60)buckets[i].push(f);
+  }
+  const top=buckets.flat().slice(0,60);
+  const completed=kinds.filter(k=>byType.get(k)==='completed').length;
+  const mode=scan.execution_mode==='real'?'REAL':scan.execution_mode==='mock'?'MOCK':'UNVERIFIED';
+  const full=mode==='REAL'&&completed===4&&scan.status==='completed';
+  const pages=1+Math.ceil(top.length/10);
+  let content='';
+  const streams=[];
+  const rect=(x,y,w,h,color)=>{content+=`${color} rg ${x} ${842-y-h} ${w} ${h} re f\n`};
+  const label=(x,y,v,n=10,color=ink,bold=false,max=85)=>{
+    content+=`BT /${bold?'F2':'F1'} ${n} Tf ${color} rg ${x} ${842-y} Td (${clean(v,max)}) Tj ET\n`;
+  };
+  function begin(title) {
+    content='';
+    rect(0,0,595,111,ink);rect(0,0,9,111,'0.12 0.77 0.65');
+    label(38,32,'DEPSCOPE    /    SUPPLY CHAIN SECURITY',10,'0.43 0.9 0.83',true);
+    label(38,78,title,26,paper,true);
+    label(453,31,'PRIVATE   /   '+mode,9,paper,true);
+    label(38,135,'SCAN     '+scan.id,10,muted,true);
+    rect(38,788,519,1,pale);
+    label(38,810,'Private security report     /     Keep with authorized reviewers',9,muted);
+    label(502,810,`${streams.length+1}  /  ${pages}`,10,teal,true);
+  }
+  begin('Scan overview');
+  label(38,155,'PROJECT     '+(UUID.test(scan.project_id)?scan.project_id:'Unavailable'),9,muted);
+  const stamp=Date.parse(scan.completed_at);
+  label(380,155,Number.isFinite(stamp)?new Date(stamp).toISOString().replace('T',' ').slice(0,19)+' UTC':'Completion time unavailable',9,muted);
+  const metrics=[['FINDINGS',findings.length],['TASKS DONE',completed+'/4'],['COMPONENTS',components.length],['RISK SCORE',Number.isFinite(risk?.scanner_score)?risk.scanner_score:'Unknown']];
+  metrics.forEach(([name,value],i)=>{
+    const x=38+i*132;
+    rect(x,179,123,77,pale);label(x+12,202,name,9,muted,true);label(x+12,235,value,21,ink,true,8);
+  });
+  label(38,286,'Severity distribution',15,ink,true);
+  label(335,286,'Scanner coverage',15,ink,true);
+  levels.forEach((level,i)=>{
+    const y=315+i*26;
+    const color=i<2?red:i===2?'0.65 0.35 0.03':teal;
+    label(38,y,level,9,color,true);
+    rect(103,y-8,151,8,pale);
+    rect(103,y-8,Math.round(counts[i]*151/Math.max(1,...counts)),8,color);
+    label(263,y,counts[i],10,ink,true);
+  });
+  kinds.forEach((k,i)=>{
+    const state=byType.get(k);
+    label(335,315+26*i,['OSV / Libraries','Syft / SBOM','Gitleaks / Secrets','Trivy / Containers'][i],10);
+    label(462,315+26*i,state??'Missing',10,state==='completed'?teal:red,true,14);
+  });
+  label(335,430,'Scan status   /   '+scan.status,10,ink,true);
+  rect(38,467,519,69,full?pale:'1 0.94 0.9');
+  label(51,490,full?'All four tasks completed':mode!=='REAL'?'Demonstration or unverified scan':'Incomplete coverage',12,full?teal:red,true);
+  label(51,513,full?'Review the inventory and remaining unknowns before making release decisions.':'Missing or simulated results cannot establish that a project is safe.',10);
+  label(38,573,'Package review',15,ink,true);
+  label(38,597,`Assessments: ${reviews.length}      Eligible: ${risk?.eligible_packages??'Unknown'}      Unassessed: ${risk?.unassessed??'Unknown'}`,11);
+  label(38,619,'Package heuristics and scanner severity are separate measures.',10,muted);
+  label(38,660,'Recommended follow-up',15,ink,true);
+  label(38,685,full?'01    Verify the highest severity results with package owners.':'01    Run missing checks on the approved target and verify their status.',10);
+  label(38,707,'02    Rotate exposed credentials and verify reported dependency fixes before upgrading.',10);
+  label(38,729,'03    Run the scan again to confirm the changes and compare the inventory.',10);
+  label(38,765,`Details: ${top.length} of ${findings.length} findings. Use the JSON export for complete text and inventory.`,9,muted);
+  streams.push(content);
+  for(let i=0;i<top.length;i+=10){
+    begin('Prioritized findings');
+    label(38,159,'SEVERITY',9,muted,true);label(127,159,'FINDING   /   AFFECTED PACKAGE   /   ACTION',9,muted,true);
+    top.slice(i,i+10).forEach((f,j)=>{
+      const y=171+60*j;
+      if(j%2===0)rect(38,y,519,59,pale);
+      const level=f.severity.toUpperCase();
+      label(46,y+19,level,9,levels.indexOf(level)<2?red:teal,true);
+      label(46,y+39,f.scanner_type,8,muted,false,14);
+      label(127,y+17,f.title,10,ink,true,52);
+      label(127,y+34,[f.cve,f.resource,f.version].filter(Boolean).join('  /  ')||'No package reference',9,muted,false,62);
+      label(127,y+49,f.scanner_type==='secret'?'Rotate affected credential and review the source privately.':f.fix?'Reported fix (verify): '+f.fix:'Review the advisory and confirm an upgrade path.',9,teal,false,65);
+    });
+    streams.push(content);
+  }
+  return assemble(streams);
+}
+
+
+const id='81ed28a4-bec6-4065-9d56-b890f5d2ce32';
+function sample(){
+  const scan={id,project_id:'7b3861aa-e894-4a7e-91ab-d29834d8d333',status:'partial',execution_mode:'mock',completed_at:'2026-12-29T00:00:00Z'};
+  const tasks=['dependency','sbom','secret','container'].map(k=>({scan_id:id,scanner_type:k,status:k==='container'?'failed':'completed'}));
+  const findings=[
+    {scanner_type:'secret',severity:'CRITICAL',title:'PRIVATE_MARKER',package_name:'PRIVATE_MARKER',remediation:'PRIVATE_MARKER'},
+    {scanner_type:'dependency',severity:'HIGH',title:'Sample library advisory (simulated)',package_name:'example-lib',installed_version:'1.0',fixed_version:'1.1'},
+    {scanner_type:'dependency',severity:'MEDIUM',title:'Simulated outdated component',package_name:'example-utils',installed_version:'0.8'},
+    {scanner_type:'sbom',severity:'INFO',title:'Demo inventory notice'}
+  ].map((f,i)=>({...f,id:'sample-'+i,scan_id:id}));
+  return exportSummary(scan,tasks,findings,[{name:'example-lib',version:'1.0'},{name:'example-utils',version:'0.8'}],[],{scan_id:id,eligible_packages:2,package_review:{unassessed:2}});
+}
+
+const $=id=>document.getElementById(id);
+function add(parent,name,text){
+  const e=document.createElement(name);e.textContent=String(text);parent.append(e);return e;
+}
+let report=null, page=0, pdf='', importEpoch=0;
+for(const name of levels)add($('filter'),'option',name);
+for(const name of kinds)add($('scanner'),'option',name);
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  const rows=filterFindings(report.findings,{severity:$('filter').value,scanner:$('scanner').value,query:q});
+  $('rows').replaceChildren();
+  for(const f of rows.slice(page*20,page*20+20)){
+    const tr=add($('rows'),'tr','');
+    const value=f.severity.toUpperCase();
+    add(tr,'td',value).dataset.level=value;
+    for(const v of [f.scanner_type,f.title,[f.resource,f.version].filter(Boolean).join(' '),f.fix])add(tr,'td',v||'—');
+  }
+  $('count').textContent=rows.length+' matching results · Page '+(page+1)+' of '+Math.max(1,Math.ceil(rows.length/20));
+  $('prev').disabled=page===0;$('next').disabled=(page+1)*20>=rows.length;
+}
+function openReport(data,isDemo=false){
+  const next=securityPDF(data);
+  const findings=data.findings.map(safeFinding);
+  report={...data,findings};pdf=next;
+  const {scan,tasks,risk}=report;
+  $('notice').textContent=isDemo?'Demo data • Simulated scan with one failed task. No real project was scanned.':'Imported snapshot • '+scan.execution_mode+' / '+scan.status+'. Missing coverage is not proof of safety.';
+  $('info').textContent=scan.id;
+  $('metrics').replaceChildren();
+  const completed=tasks.filter(t=>t.status==='completed').length;
+  for(const [k,v] of [['Findings',findings.length],['Tasks done',completed+'/4'],['Components',report.components.length],['Risk score',Number.isFinite(risk?.scanner_score)?risk.scanner_score:'Unknown']]){
+    const card=add($('metrics'),'article','');add(card,'small',k);add(card,'strong',v);
+  }
+  $('tasks').replaceChildren();
+  for(const k of kinds)add($('tasks'),'span',k+' / '+(tasks.find(t=>t.scanner_type===k)?.status??'missing'));
+  $('filter').value='';$('scanner').value='';$('q').value='';page=0;render();$('pdf').disabled=false;
+}
+$('q').oninput=$('filter').onchange=$('scanner').onchange=()=>{page=0;render()};
+$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
+$('sample').onclick=()=>{importEpoch++;openReport(sample(),true)};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const epoch=++importEpoch;$('pdf').disabled=true;
+  try{
+    if(file.size>32*1024*1024)throw Error('size');
+    const parsed=JSON.parse(await file.text());
+    if(epoch!==importEpoch)return;
+    openReport(parsed);
+  }catch{
+    if(epoch!==importEpoch)return;
+    $('notice').textContent='Could not open this file. The previous view is unchanged. Use a DEPSCOPE summary JSON up to 32 MB.';
+    $('pdf').disabled=true;
+  }
+  if(epoch===importEpoch)e.target.value='';
+};
+$('pdf').onclick=()=>{
+  if($('pdf').disabled||!report)return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));
+  a.download='depscope-'+report.scan.id+'-security.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+openReport(sample(),true);
+</script></body></html>

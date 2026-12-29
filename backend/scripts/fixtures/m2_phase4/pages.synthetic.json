@@ -1,0 +1,41 @@
+[
+  {
+    "scan_id": "00000000-0000-4000-8000-000000000001",
+    "total": 2,
+    "offset": 0,
+    "limit": 1,
+    "findings": [
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "scan_id": "00000000-0000-4000-8000-000000000001",
+        "scanner_type": "dependency",
+        "category": "dependency",
+        "fingerprint": "95d5a94ebbf42429a1040f3c0ba6fd61c8d5e83cfc4916dbeee273117ca81f6e",
+        "package_name": "example.invalid/library",
+        "installed_version": "1.0.0",
+        "vulnerability_id": "CVE-2099-0001",
+        "severity": "HIGH",
+        "fixed_version": "1.1.0"
+      }
+    ]
+  },
+  {
+    "scan_id": "00000000-0000-4000-8000-000000000001",
+    "total": 2,
+    "offset": 1,
+    "limit": 1,
+    "findings": [
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "scan_id": "00000000-0000-4000-8000-000000000001",
+        "scanner_type": "dependency",
+        "category": "dependency",
+        "fingerprint": "cc2eadbbb62e4e2f351c2127d709e1f603a348be1326245c842bf2595848a3ca",
+        "package_name": "example.invalid/unknown",
+        "installed_version": "2.0",
+        "vulnerability_id": "GO-2099-0001",
+        "severity": "UNKNOWN"
+      }
+    ]
+  }
+]

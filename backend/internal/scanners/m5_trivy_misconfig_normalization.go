@@ -1,6 +1,7 @@
 package scanners
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -14,6 +15,17 @@ import (
 // parseTrivy retains existing vulnerability handling, and additionally normalizes
 // Trivy's separate Misconfigurations array into DEPSCOPE Finding records.
 func parseTrivy(raw []byte) ([]scannercontract.Finding, error) {
+	if len(raw) > maxReportBytes {
+		return nil, fmt.Errorf("Trivy report too large")
+	}
+	var envelope map[string]json.RawMessage
+	if json.Unmarshal(raw, &envelope) != nil || envelope == nil {
+		return nil, fmt.Errorf("invalid Trivy report")
+	}
+	results, ok := envelope["Results"]
+	if !ok || (len(bytes.TrimSpace(results)) == 0) || (bytes.TrimSpace(results)[0] != '[' && !bytes.Equal(bytes.TrimSpace(results), []byte("null"))) {
+		return nil, fmt.Errorf("invalid Trivy results")
+	}
 	findings, err := parseTrivyBaseM5(raw)
 	if err != nil {
 		return nil, err
@@ -27,15 +39,17 @@ func parseTrivy(raw []byte) ([]scannercontract.Finding, error) {
 	// legacy projections with the validated, sanitized representation, rather
 	// than appending a second copy of every issue.
 	// If the report contains no misconfigurations, preserve legacy output.
-	if len(configs) == 0 {
-		return findings, nil
-	}
+
 	deduplicated := make([]scannercontract.Finding, 0, len(findings)+len(configs))
+	seen := map[string]bool{}
 	for _, f := range findings {
 		if strings.Contains(strings.ToLower(f.Category), "misconfig") {
 			continue
 		}
-		deduplicated = append(deduplicated, f)
+		if !seen[f.ID] {
+			seen[f.ID] = true
+			deduplicated = append(deduplicated, f)
+		}
 	}
 	return append(deduplicated, configs...), nil
 }

@@ -1,5 +1,5 @@
 // Package handlers exposes M1.3 REST APIs. All CRUD operations use the injected Repository.
-// M1.3 has NO production authentication: these endpoints are dev/test-only until M1.6.
+// The router binds an authenticated owner and keeps all mutations local-only.
 package handlers
 
 import (

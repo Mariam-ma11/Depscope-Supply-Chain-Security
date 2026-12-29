@@ -65,13 +65,14 @@ func TestM13EndToEndSQL(t *testing.T) {
 	}
 	repo := store.NewPostgres(tx)
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	r := NewWithRepository(config.Config{Environment: "development", AllowedOrigins: []string{"http://localhost:5173"}, DevUserID: first.ID}, logger, conn.Check, repo)
+	r := NewWithRepository(config.Config{Environment: "development", AllowedOrigins: []string{"http://localhost:5173"}, DemoAPIToken: p4Token, DevUserID: first.ID}, logger, conn.Check, repo)
 	call := func(method, path, body string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
 		if body != "" {
 			req.Header.Set("Content-Type", "application/json")
 		}
+		req.Header.Set("Authorization", "Bearer "+p4Token)
 		r.ServeHTTP(rec, req)
 		return rec
 	}
@@ -103,15 +104,17 @@ func TestM13EndToEndSQL(t *testing.T) {
 		t.Fatalf("list findings %d", rec.Code)
 	}
 	// A different owner cannot read someone else's project or scan.
-	other := NewWithRepository(config.Config{Environment: "development", AllowedOrigins: []string{"http://localhost:5173"}, DevUserID: second.ID}, logger, conn.Check, repo)
+	other := NewWithRepository(config.Config{Environment: "development", AllowedOrigins: []string{"http://localhost:5173"}, DemoAPIToken: p4Token, DevUserID: second.ID}, logger, conn.Check, repo)
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/projects/"+created.Project.ID, nil)
 	out := httptest.NewRecorder()
+	req.Header.Set("Authorization", "Bearer "+p4Token)
 	other.ServeHTTP(out, req)
 	if out.Code != 404 {
 		t.Fatalf("cross-owner project leaked: %d", out.Code)
 	}
 	req = httptest.NewRequest(http.MethodGet, "/api/v1/scans/"+scanResponse.Scan.ID, nil)
 	out = httptest.NewRecorder()
+	req.Header.Set("Authorization", "Bearer "+p4Token)
 	other.ServeHTTP(out, req)
 	if out.Code != 404 {
 		t.Fatalf("cross-owner scan leaked: %d", out.Code)

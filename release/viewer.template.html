@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>DEPSCOPE | Offline report viewer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;font:15px system-ui,sans-serif;color:#152c42}
+header{background:#102438;color:#fff;border-top:5px solid #27b9a1}main,header>div{max-width:1050px;margin:auto;padding:30px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}h1{font-size:34px;margin:22px 0 5px;letter-spacing:-1px}p{line-height:1.6}header p{color:#c5d6e2;margin:0 0 14px}
+b.brand{letter-spacing:3px;color:#76eed4}small{font-weight:650;font-size:11px;letter-spacing:1.2px;text-transform:uppercase}
+button,select,input{font:inherit;padding:11px 14px;border:1px solid #d1dde5;border-radius:7px;background:white;color:#173650}button{cursor:pointer;font-weight:600}button:hover{filter:brightness(.94)}button:disabled{opacity:.55;cursor:default}
+#pdf{background:#037466;color:white;border-color:#037466}#notice{background:#fff0df;color:#81360c;padding:15px;border-radius:8px;margin-top:0;overflow-wrap:anywhere}
+#info{font:13px ui-monospace,monospace;overflow-wrap:anywhere;color:#51657a}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+article,section{background:white;border:1px solid #dbe4ec;border-radius:12px;padding:20px}article strong{display:block;font-size:28px;margin-top:8px}
+article small,footer{color:#50647b}h2{font-size:19px;margin:0}section{margin:18px 0}
+table{width:100%;border-collapse:collapse;margin-top:15px}td,th{text-align:left;padding:13px 8px;border-top:1px solid #e4e9ee;font-size:14px;overflow-wrap:anywhere}th{font-size:12px;color:#51657a}td:first-child{font-weight:700;font-size:12px}td[data-level=CRITICAL],td[data-level=HIGH]{color:#ac2932}
+td:nth-child(3){width:38%}footer{font-size:13px;margin:18px 0}.tools{display:flex;flex-wrap:wrap;gap:8px}#body{overflow-x:auto}#tasks span{font-size:13px;background:#eef5f5;padding:8px 12px;border-radius:6px}
+@media(max-width:680px){.metrics{grid-template-columns:repeat(2,1fr)}main,header>div{padding:16px}table{min-width:580px}section{padding:12px}article{padding:14px}article strong{font-size:22px}h1{font-size:28px}input{width:100%}}
+</style></head><body>
+<header><div><div class="row"><b class="brand">DEPSCOPE</b><small>Offline report viewer</small></div>
+<h1>Supply chain review</h1><p>Inspect a saved DEPSCOPE summary locally. No files leave this browser.</p>
+<div class="tools"><button id="load">Open JSON report</button><input type="file" id="file" hidden accept=".json,application/json"><button id="sample">Load demo</button></div>
+</div></header>
+<main><p role="status" id="notice"></p><div class="row"><span id="info"></span><button id="pdf">Download PDF report</button></div>
+<div class="metrics" id="metrics"></div><section><h2>Scanner coverage</h2><p class="tools" id="tasks"></p></section>
+<section><div class="row"><h2>Security findings</h2><div class="tools"><input type="search" placeholder="Filter by name or package" id="q" aria-label="Search findings"><select id="filter" aria-label="Severity"><option value="">All severities</option></select><select id="scanner" aria-label="Scanner"><option value="">All scanners</option></select></div></div>
+<div id="body"><table><thead><tr><th>Severity</th><th>Scanner</th><th>Finding</th><th>Resource</th><th>Action / fix</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="row"><p id="count"></p><div class="tools"><button id="prev">Previous</button><button id="next">Next</button></div></div></section>
+<footer>PDF includes the highest 60 findings. The table shows all matching results. Imported files are unverified snapshots. This viewer does not run scans.</footer>
+</main><script type="module">
+/* BUNDLE */
+const $=id=>document.getElementById(id);
+function add(parent,name,text){
+  const e=document.createElement(name);e.textContent=String(text);parent.append(e);return e;
+}
+let report=null, page=0, pdf='', importEpoch=0;
+for(const name of levels)add($('filter'),'option',name);
+for(const name of kinds)add($('scanner'),'option',name);
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  const rows=filterFindings(report.findings,{severity:$('filter').value,scanner:$('scanner').value,query:q});
+  $('rows').replaceChildren();
+  for(const f of rows.slice(page*20,page*20+20)){
+    const tr=add($('rows'),'tr','');
+    const value=f.severity.toUpperCase();
+    add(tr,'td',value).dataset.level=value;
+    for(const v of [f.scanner_type,f.title,[f.resource,f.version].filter(Boolean).join(' '),f.fix])add(tr,'td',v||'—');
+  }
+  $('count').textContent=rows.length+' matching results · Page '+(page+1)+' of '+Math.max(1,Math.ceil(rows.length/20));
+  $('prev').disabled=page===0;$('next').disabled=(page+1)*20>=rows.length;
+}
+function openReport(data,isDemo=false){
+  const next=securityPDF(data);
+  const findings=data.findings.map(safeFinding);
+  report={...data,findings};pdf=next;
+  const {scan,tasks,risk}=report;
+  $('notice').textContent=isDemo?'Demo data • Simulated scan with one failed task. No real project was scanned.':'Imported snapshot • '+scan.execution_mode+' / '+scan.status+'. Missing coverage is not proof of safety.';
+  $('info').textContent=scan.id;
+  $('metrics').replaceChildren();
+  const completed=tasks.filter(t=>t.status==='completed').length;
+  for(const [k,v] of [['Findings',findings.length],['Tasks done',completed+'/4'],['Components',report.components.length],['Risk score',Number.isFinite(risk?.scanner_score)?risk.scanner_score:'Unknown']]){
+    const card=add($('metrics'),'article','');add(card,'small',k);add(card,'strong',v);
+  }
+  $('tasks').replaceChildren();
+  for(const k of kinds)add($('tasks'),'span',k+' / '+(tasks.find(t=>t.scanner_type===k)?.status??'missing'));
+  $('filter').value='';$('scanner').value='';$('q').value='';page=0;render();$('pdf').disabled=false;
+}
+$('q').oninput=$('filter').onchange=$('scanner').onchange=()=>{page=0;render()};
+$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
+$('sample').onclick=()=>{importEpoch++;openReport(sample(),true)};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const epoch=++importEpoch;$('pdf').disabled=true;
+  try{
+    if(file.size>32*1024*1024)throw Error('size');
+    const parsed=JSON.parse(await file.text());
+    if(epoch!==importEpoch)return;
+    openReport(parsed);
+  }catch{
+    if(epoch!==importEpoch)return;
+    $('notice').textContent='Could not open this file. The previous view is unchanged. Use a DEPSCOPE summary JSON up to 32 MB.';
+    $('pdf').disabled=true;
+  }
+  if(epoch===importEpoch)e.target.value='';
+};
+$('pdf').onclick=()=>{
+  if($('pdf').disabled||!report)return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));
+  a.download='depscope-'+report.scan.id+'-security.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+openReport(sample(),true);
+</script></body></html>

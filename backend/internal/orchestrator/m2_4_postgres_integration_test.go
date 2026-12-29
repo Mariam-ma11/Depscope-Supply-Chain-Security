@@ -81,10 +81,25 @@ func TestM24ReportAtomicPersistenceAndOwnerScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	report := vulnerabilityprocessing.Report{SchemaVersion: vulnerabilityprocessing.SchemaVersion, Findings: []vulnerabilityprocessing.ProcessedFinding{{ID: "stable", PackageName: "example.com/lib", InstalledVersion: "1.0", Severity: scannercontract.High}}}
+	report := vulnerabilityprocessing.Report{SchemaVersion: vulnerabilityprocessing.SchemaVersion, Findings: []vulnerabilityprocessing.ProcessedFinding{{ID: "stable", PrimaryAdvisoryID: "CVE-2099-0001", FixedVersion: "1.1", PackageName: "example.com/lib", InstalledVersion: "1.0", Severity: scannercontract.High}}}
 	payload, _ := json.Marshal(report)
 	result := scannercontract.Result{ContractVersion: scannercontract.ContractVersion, ScanID: scan.ID, ScannerType: scannercontract.Dependency, Status: scannercontract.Completed,
-		Findings: []scannercontract.Finding{{ID: "stable", Title: "Test vulnerability", Category: "dependency", Severity: scannercontract.High, PackageName: "example.com/lib", InstalledVersion: "1.0"}}, Errors: []scannercontract.ScanError{}, DependencyAnalysis: payload}
+		Findings: []scannercontract.Finding{{ID: "stable", VulnerabilityID: "CVE-2099-0001", FixedVersion: "1.1", Title: "Test vulnerability", Category: "dependency", Severity: scannercontract.High, PackageName: "example.com/lib", InstalledVersion: "1.0"}}, Errors: []scannercontract.ScanError{}, DependencyAnalysis: payload}
+	// A same-count but contradictory payload must roll back findings and leave
+	// the task running, allowing the correct transaction to succeed afterward.
+	bad := result
+	bad.Findings = append([]scannercontract.Finding(nil), result.Findings...)
+	bad.Findings[0].FixedVersion = "999"
+	if err = resultStore.FinishWithResult(context.Background(), dep.ID, "completed", "", &bad); err == nil {
+		t.Fatal("accepted contradictory dependency payload")
+	}
+	repoBefore := store.NewPostgres(tx)
+	if _, n, err := repoBefore.ListFindings(context.Background(), owner.ID, scan.ID, store.FindingFilter{ScannerType: "dependency", Limit: 10}); err != nil || n != 0 {
+		t.Fatalf("failed persistence left findings: %d %v", n, err)
+	}
+	if _, err := repoBefore.GetDependencyAnalysis(context.Background(), owner.ID, scan.ID); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("failed persistence left analysis: %v", err)
+	}
 	if err = resultStore.FinishWithResult(context.Background(), dep.ID, "completed", "", &result); err != nil {
 		t.Fatal(err)
 	}
@@ -99,5 +114,12 @@ func TestM24ReportAtomicPersistenceAndOwnerScope(t *testing.T) {
 	findings, total, err := repo.ListFindings(context.Background(), owner.ID, scan.ID, store.FindingFilter{ScannerType: "dependency", Limit: 10})
 	if err != nil || total != 1 || len(findings) != 1 {
 		t.Fatalf("findings %d %v", total, err)
+	}
+	if findings[0].VulnerabilityID == nil || *findings[0].VulnerabilityID != "CVE-2099-0001" ||
+		findings[0].FixedVersion == nil || *findings[0].FixedVersion != "1.1" || findings[0].Severity != "HIGH" {
+		t.Fatal("persisted dependency fields disagree")
+	}
+	if _, _, err = repo.ListFindings(context.Background(), "f3a94718-0a22-4832-8aee-89a1c335692c", scan.ID, store.FindingFilter{ScannerType: "dependency", Limit: 10}); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("cross-owner findings access: %v", err)
 	}
 }

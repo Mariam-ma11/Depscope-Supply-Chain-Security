@@ -1,0 +1,7 @@
+# M3 Phase 4 private continuation
+
+T01: independent bounded CycloneDX subset validation and SHA-256. T02: explicit graph validation, cycle-safe reachability, duplicate PURLs preserved by reference. T03: offline API snapshot reconciliation by scan ID, document metadata, digest and unique PURL set; existing live verifier remains available. T04: existing dashboard SBOM tab now offers normalized JSON inventory export; original CycloneDX and graph are not exposed by this API. T05: malformed input and size checks, synthetic 100/1000/5000-component timing. No schema changes or GitHub push.
+
+Run `bash verify-m3-phase4.sh` for offline checks; `bash verify-m3-phase4.sh --full` for existing Docker integration gates. For fresh authorized live scanner acceptance use the existing `backend/cmd/m3verify` with the environment described in `backend/docs/M3_SBOM_PHASE3.md` (run `go run ./cmd/m3verify` from backend). This creates a new local scan; configure the actual local API, artifact directory, root PURL and project first. For existing exported evidence: `python3 backend/scripts/m3_p4_validate.py BOM.json --api API.json --scan SCAN_UUID` (replace placeholders). No full CycloneDX schema validation claimed.
+
+Offline checks passed; real PostgreSQL, Syft, authenticated API, frontend build and browser acceptance pending. The dashboard export is a normalized inventory, not the original signed or hashed document. Timings exclude database, scanning and browser rendering.

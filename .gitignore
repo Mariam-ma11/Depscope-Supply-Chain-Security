@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+checks.*/
+node_modules/
+dist/
+__pycache__/
+*.token
+*.pem
+.DS_Store
+# Local acceptance output and credentials
+delivery/*
+!delivery/STATUS.md
+!delivery/DEPSCOPE_Sample_MOCK.json
+!delivery/DEPSCOPE_Sample_MOCK.pdf
+*.key
+*.log

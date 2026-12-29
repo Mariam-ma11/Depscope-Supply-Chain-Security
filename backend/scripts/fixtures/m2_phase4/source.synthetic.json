@@ -1,0 +1,96 @@
+{
+  "schema_version": "m2.2-v1",
+  "scanner": "osv-scanner",
+  "scanner_status": "completed",
+  "summary": {
+    "total_dependencies": 2,
+    "direct_dependencies": 1,
+    "transitive_dependencies": 1,
+    "unknown_dependencies": 0,
+    "total_findings": 3,
+    "matched_findings": 2,
+    "unmatched_findings": 1,
+    "ambiguous_findings": 0
+  },
+  "findings": [
+    {
+      "match_status": "matched",
+      "relationship": "direct",
+      "manifest": "go.mod",
+      "ecosystem": "go",
+      "finding": {
+        "id": "raw-1",
+        "title": "Synthetic only",
+        "category": "dependency",
+        "package_name": "example.invalid/library",
+        "installed_version": "1.0.0",
+        "vulnerability_id": "CVE-2099-0001",
+        "severity": "HIGH",
+        "fixed_version": "1.1.0"
+      }
+    },
+    {
+      "match_status": "matched",
+      "relationship": "direct",
+      "manifest": "go.mod",
+      "ecosystem": "go",
+      "finding": {
+        "id": "raw-2",
+        "title": "Synthetic only",
+        "category": "dependency",
+        "package_name": "example.invalid/library",
+        "installed_version": "1.0.0",
+        "vulnerability_id": "GHSA-demo-test-only",
+        "severity": "HIGH",
+        "fixed_version": "1.1.0"
+      }
+    },
+    {
+      "match_status": "unmatched",
+      "relationship": "unknown",
+      "finding": {
+        "id": "raw-3",
+        "title": "Synthetic only",
+        "category": "dependency",
+        "package_name": "example.invalid/unknown",
+        "installed_version": "2.0",
+        "vulnerability_id": "GO-2099-0001",
+        "severity": "UNKNOWN"
+      }
+    }
+  ],
+  "warnings": [],
+  "inventory": {
+    "schema_version": "m2.1-v1",
+    "summary": {
+      "total": 2,
+      "direct": 1,
+      "transitive": 1,
+      "unknown": 0
+    },
+    "manifests": [
+      "go.mod"
+    ],
+    "dependencies": [
+      {
+        "name": "example.invalid/library",
+        "version": "v1.0.0",
+        "ecosystem": "go",
+        "manifest": "go.mod",
+        "relationship": "direct",
+        "source": "go.mod",
+        "evidence": "synthetic"
+      },
+      {
+        "name": "example.invalid/other",
+        "version": "v3.0.0",
+        "ecosystem": "go",
+        "manifest": "go.mod",
+        "relationship": "transitive",
+        "source": "go.mod",
+        "evidence": "synthetic"
+      }
+    ],
+    "warnings": []
+  }
+}

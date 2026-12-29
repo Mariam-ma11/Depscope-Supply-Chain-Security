@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"gorm.io/gorm"
 	"scanova/backend/internal/models"
@@ -141,4 +142,27 @@ func (s *Postgres) GetRisk(ctx context.Context, owner, scanID string) (models.Ri
 	var risk models.RiskAssessment
 	err := s.db.WithContext(ctx).Where("scan_id = ?", scanID).First(&risk).Error
 	return risk, notFound(err)
+}
+
+// ListScans keeps count and page in one snapshot. The owner check and
+// both page queries see the same project throughout the transaction.
+func (s *Postgres) ListScans(ctx context.Context, owner, project string, limit, offset int) ([]models.Scan, int64, error) {
+	rows := make([]models.Scan, 0)
+	var total int64
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var id string
+		check := tx.Raw("SELECT id FROM projects WHERE id = ? AND owner_id = ?", project, owner).Scan(&id)
+		if check.Error != nil {
+			return check.Error
+		}
+		if check.RowsAffected == 0 {
+			return ErrNotFound
+		}
+		q := tx.Model(&models.Scan{}).Where("project_id = ?", id)
+		if err := q.Count(&total).Error; err != nil {
+			return err
+		}
+		return q.Order("created_at DESC, id DESC").Offset(offset).Limit(limit).Find(&rows).Error
+	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	return rows, total, err
 }

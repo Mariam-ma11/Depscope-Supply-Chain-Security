@@ -8,3 +8,11 @@
 **/node_modules
 **/__pycache__
 **/.DS_Store
+
+# Local test outputs and private runtime data are not image inputs.
+checks.*
+**/checks.*
+delivery
+**/*.token
+**/*.log
+**/artifacts

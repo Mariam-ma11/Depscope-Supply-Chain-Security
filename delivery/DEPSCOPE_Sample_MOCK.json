@@ -1,0 +1,96 @@
+{
+  "scan": {
+    "id": "81ed28a4-bec6-4065-9d56-b890f5d2ce32",
+    "project_id": "7b3861aa-e894-4a7e-91ab-d29834d8d333",
+    "status": "partial",
+    "execution_mode": "mock",
+    "completed_at": "2026-12-29T00:00:00Z"
+  },
+  "tasks": [
+    {
+      "scanner_type": "dependency",
+      "status": "completed"
+    },
+    {
+      "scanner_type": "sbom",
+      "status": "completed"
+    },
+    {
+      "scanner_type": "secret",
+      "status": "completed"
+    },
+    {
+      "scanner_type": "container",
+      "status": "failed"
+    }
+  ],
+  "findings": [
+    {
+      "id": "sample-0",
+      "scan_id": "81ed28a4-bec6-4065-9d56-b890f5d2ce32",
+      "scanner_type": "secret",
+      "severity": "CRITICAL",
+      "title": "Redacted secret finding",
+      "finding_type": "secret",
+      "resource": "Hidden",
+      "version": "",
+      "cve": "",
+      "fix": "Rotate affected credential; review securely in source."
+    },
+    {
+      "id": "sample-1",
+      "scan_id": "81ed28a4-bec6-4065-9d56-b890f5d2ce32",
+      "scanner_type": "dependency",
+      "severity": "HIGH",
+      "title": "Sample library advisory (simulated)",
+      "finding_type": "",
+      "resource": "example-lib",
+      "version": "1.0",
+      "cve": "",
+      "fix": "1.1"
+    },
+    {
+      "id": "sample-2",
+      "scan_id": "81ed28a4-bec6-4065-9d56-b890f5d2ce32",
+      "scanner_type": "dependency",
+      "severity": "MEDIUM",
+      "title": "Simulated outdated component",
+      "finding_type": "",
+      "resource": "example-utils",
+      "version": "0.8",
+      "cve": "",
+      "fix": ""
+    },
+    {
+      "id": "sample-3",
+      "scan_id": "81ed28a4-bec6-4065-9d56-b890f5d2ce32",
+      "scanner_type": "sbom",
+      "severity": "INFO",
+      "title": "Demo inventory notice",
+      "finding_type": "",
+      "resource": "",
+      "version": "",
+      "cve": "",
+      "fix": ""
+    }
+  ],
+  "components": [
+    {
+      "name": "example-lib",
+      "version": "1.0"
+    },
+    {
+      "name": "example-utils",
+      "version": "0.8"
+    }
+  ],
+  "package_reviews": [],
+  "risk": {
+    "scanner_score": null,
+    "scanner_level": null,
+    "metadata_coverage": null,
+    "eligible_packages": 2,
+    "unassessed": 2
+  },
+  "notice": "Local authenticated snapshot. Missing evidence is not safety. No raw secret values or tokens."
+}

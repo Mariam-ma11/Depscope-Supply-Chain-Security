@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {sbomInventory} from '../src/sbom-export.mjs';
+const scan={id:'12345678-1234-1234-1234-123456789abc',status:'completed'},docs=[{format:'cyclonedx-json',spec_version:'1.6',sha256:'a'.repeat(64)}],rows=[{id:'1',name:'<script>',purl:'pkg:npm/x',secret:'never'}];
+test('normalized export preserves text and excludes unknown fields',()=>{const r=sbomInventory(scan,rows,docs);assert.equal(r.components[0].name,'<script>');assert.equal(r.components[0].secret,undefined);assert.equal(r.scan_id,scan.id);assert.match(r.notice,/not original/)});
+test('rejects incomplete metadata and duplicate rows',()=>{for(const [s,r,d] of [[{...scan,status:'running'},rows,docs],[scan,rows,[]],[scan,[...rows,...rows],docs],[scan,rows,[{...docs[0],sha256:'bad'}]]])assert.throws(()=>sbomInventory(s,r,d))});

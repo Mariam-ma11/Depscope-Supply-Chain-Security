@@ -12,6 +12,7 @@ import (
 )
 
 type Config struct {
+	Reader            *Reader
 	Environment       string
 	Port              string
 	LogLevel          string
@@ -121,6 +122,11 @@ validEnv:
 		if len(cfg.DemoAPIToken) < 32 || len(cfg.DemoAPIToken) > 4096 {
 			return cfg, fmt.Errorf("DEPSCOPE_DEMO_API_TOKEN must be 32 to 4096 bytes")
 		}
+		for _, r := range cfg.DemoAPIToken {
+			if r < 33 || r > 126 || r == ',' {
+				return cfg, fmt.Errorf("DEPSCOPE_DEMO_API_TOKEN contains an invalid character")
+			}
+		}
 	}
 	if cfg.DevUserID != "" && !validation.UUID(cfg.DevUserID) {
 		return cfg, fmt.Errorf("DEPSCOPE_DEV_USER_ID must be a UUID")
@@ -209,6 +215,12 @@ validEnv:
 		if cfg.RealTaskTimeout > 15*time.Minute {
 			return cfg, fmt.Errorf("REAL_TASK_TIMEOUT must be at most 15m")
 		}
+	}
+	if cfg.DevUserID != "" && cfg.DemoAPIToken == "" {
+		return cfg, fmt.Errorf("DEPSCOPE_DEMO_API_TOKEN is required with a local user")
+	}
+	if err := cfg.loadReader(); err != nil {
+		return cfg, err
 	}
 	return cfg, nil
 }
