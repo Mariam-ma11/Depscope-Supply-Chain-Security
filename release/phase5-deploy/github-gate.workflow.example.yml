@@ -1,0 +1,30 @@
+name: DEPSCOPE security policy
+on:
+  push:
+    branches: [old-version]
+  pull_request_target:
+    branches: [old-version]
+    types: [opened, reopened, synchronize]
+permissions:
+  contents: read
+jobs:
+  depscope-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      # IMPORTANT: only checkout trusted base branch revision. No execution of PR content.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - name: Reject forks until separately authorized
+        if: github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.id != github.event.pull_request.base.repo.id
+        run: exit 1
+      - name: Scan immutable authorized commit; fail closed
+        env:
+          DEPSCOPE_GATE_URL: ${{ vars.DEPSCOPE_GATE_URL }}
+          DEPSCOPE_GATE_PROJECT: ${{ vars.DEPSCOPE_GATE_PROJECT }}
+          DEPSCOPE_GATE_REPOSITORY: https://github.com/${{ github.repository }}
+          DEPSCOPE_GATE_TOKEN: ${{ secrets.DEPSCOPE_GATE_TOKEN }}
+          DEPSCOPE_GATE_COMMIT: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
+        run: python3 release/phase5-deploy/security_gate.py

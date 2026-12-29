@@ -50,7 +50,7 @@ func request(c *gin.Context,dst any)error{
  var trailing any;if d.Decode(&trailing)!=io.EOF{return ErrInvalid}
  d=json.NewDecoder(bytes.NewReader(raw));d.DisallowUnknownFields();if d.Decode(dst)!=nil{return ErrInvalid};return nil
 }
-type submitBody struct{Authorized bool `json:"authorized"`;RequestID string `json:"request_id"`}
+type submitBody struct{Authorized bool `json:"authorized"`;RequestID string `json:"request_id"`;Branch string `json:"branch,omitempty"`;Commit string `json:"commit,omitempty"`}
 func jobAdvice(j Job)gin.H{
  code:="";if j.ErrorCode!=nil{code=*j.ErrorCode}
  switch code{
@@ -61,6 +61,7 @@ func jobAdvice(j Job)gin.H{
  }
 }
 func Register(v1 *gin.RouterGroup,s *Store,repo store.Repository,rate int){
+ registerGitHubWebhook(v1,s)
  p:=v1.Group("");p.Use(middleware.RateLimit(rate),auth(s))
  bind:=func(fn func(*handlers.Handler,*gin.Context))gin.HandlerFunc{return func(c *gin.Context){fn(handlers.New(repo,identity(c).UserID),c)}}
  p.GET("/phase5/me",func(c *gin.Context){c.JSON(200,gin.H{"user":identity(c),"mode":"isolated","access":"invited","coverage":"source-only; dependency advisory and container image coverage may be partial"})})
@@ -84,12 +85,15 @@ func Register(v1 *gin.RouterGroup,s *Store,repo store.Repository,rate int){
  p.GET("/scans/:scan_id/risk-summary",bind((*handlers.Handler).GetRisk))
  p.POST("/projects/:project_id/isolated-scans",func(c *gin.Context){
   var b submitBody;if request(c,&b)!=nil||!b.Authorized||!validation.UUID(b.RequestID){respond(c,ErrInvalid);return}
-  out,e:=s.Submit(c.Request.Context(),identity(c).UserID,c.Param("project_id"),b.RequestID,nil);if e!=nil{respond(c,e);return};c.JSON(202,out)
+  if b.Branch!=""&&b.Commit!=""{respond(c,ErrInvalid);return}
+  out,e:=s.SubmitSelected(c.Request.Context(),identity(c).UserID,c.Param("project_id"),b.RequestID,Selection{Branch:b.Branch,Commit:b.Commit});if e!=nil{respond(c,e);return};c.JSON(202,out)
  })
+ p.GET("/scans/:scan_id/security-gate",func(c *gin.Context){s.securityGate(c)})
  p.GET("/scans/:scan_id/job",func(c *gin.Context){j,e:=s.Get(c.Request.Context(),identity(c).UserID,c.Param("scan_id"));if e!=nil{respond(c,e);return};c.JSON(200,gin.H{"job":j,"advice":jobAdvice(j)})})
  p.POST("/scans/:scan_id/cancel",func(c *gin.Context){j,e:=s.Cancel(c.Request.Context(),identity(c).UserID,c.Param("scan_id"));if e!=nil{respond(c,e);return};c.JSON(202,gin.H{"job":j,"advice":jobAdvice(j)})})
  p.POST("/scans/:scan_id/retry",func(c *gin.Context){
   var b submitBody;if request(c,&b)!=nil||!b.Authorized||!validation.UUID(b.RequestID){respond(c,ErrInvalid);return}
+  if b.Branch!=""||b.Commit!=""{respond(c,ErrInvalid);return}
   owner,id:=identity(c).UserID,c.Param("scan_id")
   if _,e:=s.Get(c.Request.Context(),owner,id);e!=nil{respond(c,e);return}
   scan,e:=repo.GetScan(c.Request.Context(),owner,id);if e!=nil{respond(c,ErrNotFound);return}

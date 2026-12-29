@@ -1,0 +1,21 @@
+# Set DEPSCOPE_HOST to an operator-controlled DNS hostname. HTTPS is required.
+{$DEPSCOPE_HOST} {
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+        X-Frame-Options "DENY"
+    }
+    @api path /api/v1/* /health /ready
+    handle @api {
+        request_body {
+            max_size 2MB
+        }
+        reverse_proxy 127.0.0.1:8090
+    }
+    handle {
+        root * /opt/depscope/web
+        try_files {path} /index.html
+        file_server
+    }
+}

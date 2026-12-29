@@ -123,6 +123,7 @@ jobs:
           export DEPSCOPE_PHASE5_ARTIFACT_DIR="$(mktemp -d)"
           export P5_TEST_TOKEN="$("$RUNNER_TEMP/phase5-invite" --email phase5-live@example.invalid 2>"$RUNNER_TEMP/m5-owner.txt")"
           export DEPSCOPE_PHASE5_IMAGE_OWNER="$(awk '/^User:/{print $2}' "$RUNNER_TEMP/m5-owner.txt")"
+          export DEPSCOPE_SOURCE_TOKEN_OWNER="$DEPSCOPE_PHASE5_IMAGE_OWNER"
           export DEPSCOPE_PHASE5_IMAGE_REPOSITORY="$P5_TEST_REPO"
           export DEPSCOPE_PHASE5_IMAGE_COMMIT="$GITHUB_SHA"
           export P5_OTHER_TOKEN="$("$RUNNER_TEMP/phase5-invite" --email phase5-other@example.invalid 2>/dev/null)"

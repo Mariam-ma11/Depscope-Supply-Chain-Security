@@ -24,8 +24,8 @@ type Worker struct{
  Store *Store
  Scanner Scanner
  Artifacts string
- Acquire func(context.Context,sourceprep.Request)(*sourceprep.Workspace,error)
- History func(context.Context,sourceprep.Request,int)([]string,bool,error)
+ Acquire func(context.Context,Job,sourceprep.Request)(*sourceprep.Workspace,error)
+ History func(context.Context,Job,sourceprep.Request,int)([]string,bool,error)
  ImageScan func(context.Context,Job,string,*scannercontract.Result)
  PackageReview func(context.Context,Job,*sourceprep.Workspace,[]scannercontract.Component)(m6phase5.Report,error)
  Logger *slog.Logger
@@ -63,14 +63,14 @@ func(w *Worker)execute(parent context.Context,j Job){
  if e:=w.Store.Pulse(ctx,j);e!=nil{return}
  req:=sourceprep.Request{Repository:j.RepositoryURL,Branch:j.Branch,Authorized:true}
  if j.RequestedCommit!=nil{req.Branch="";req.Commit=*j.RequestedCommit}
- src,e:=w.Acquire(ctx,req);if e!=nil{code="SOURCE_ACQUISITION_FAILED";return}
+ src,e:=w.Acquire(ctx,j,req);if e!=nil{code="SOURCE_ACQUISITION_FAILED";return}
  defer func(){if src.Close()!=nil{code="SOURCE_CLEANUP_FAILED"}}()
  if e=w.Store.Pin(ctx,j,strings.ToLower(src.Summary.Commit));e!=nil{return}
  for _,kind:=range kinds{
   if ctx.Err()!=nil{return}
   if e=w.Store.BeginTask(ctx,j,kind);e!=nil{return}
   result,e:=w.Scanner.ScanContract(ctx,src,scannercontract.ScannerType(kind),j.ScanID,w.Artifacts)
-  if e==nil&&kind=="secret"&&result.SecretAnalysis!=nil&&w.History!=nil{w.scanHistory(ctx,req,src.Summary.Commit,j.ScanID,&result)}
+  if e==nil&&kind=="secret"&&result.SecretAnalysis!=nil&&w.History!=nil{w.scanHistory(ctx,j,req,src.Summary.Commit,j.ScanID,&result)}
   if e==nil&&kind=="container"&&result.ContainerAnalysis!=nil&&w.ImageScan!=nil{w.ImageScan(ctx,j,src.Summary.Commit,&result)}
   if e==nil&&kind=="sbom"&&w.PackageReview!=nil{if report,err:=w.PackageReview(ctx,j,src,result.Components);err==nil{if b,err:=json.Marshal(report);err==nil&&len(b)<=4<<20{result.PackageReview=b}}}
   if ctx.Err()!=nil{if kind=="sbom"{_ = os.Remove(filepath.Join(w.Artifacts,j.ScanID,"bom.cdx.json"))};return}
@@ -86,16 +86,16 @@ func(w *Worker)execute(parent context.Context,j Job){
 }
 
 // History is separately time-bounded; incomplete coverage is reported, never clean.
-func(w *Worker)scanHistory(ctx context.Context,req sourceprep.Request,commit,scan string,r *scannercontract.Result){
+func(w *Worker)scanHistory(ctx context.Context,j Job,req sourceprep.Request,commit,scan string,r *scannercontract.Result){
  c,cancel:=context.WithTimeout(ctx,3*time.Minute);defer cancel()
  req.Branch="";req.Commit=commit
- commits,complete,e:=w.History(c,req,3);p:=r.SecretAnalysis;p.HistoryStatus="bounded"
+ commits,complete,e:=w.History(c,j,req,3);p:=r.SecretAnalysis;p.HistoryStatus="bounded"
  if e!=nil{p.HistoryStatus="unavailable"}
  all:=e==nil
  for _,sha:=range commits{
   req.Commit=sha
   var a *scannercontract.Result
-  if c.Err()==nil{if src,err:=w.Acquire(c,req);err==nil{
+  if c.Err()==nil{if src,err:=w.Acquire(c,j,req);err==nil{
     if src.Summary.Commit==sha{if v,err:=w.Scanner.ScanContract(c,src,scannercontract.Secret,scan,w.Artifacts);err==nil{a=&v}}
     if src.Close()!=nil{a=nil}
   }}

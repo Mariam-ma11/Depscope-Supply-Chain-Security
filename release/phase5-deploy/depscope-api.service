@@ -1,0 +1,22 @@
+[Unit]
+Description=DEPSCOPE authenticated API (no scanner socket)
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=depscope-api
+Group=depscope-api
+WorkingDirectory=/opt/depscope/backend
+EnvironmentFile=/etc/depscope/api.env
+ExecStart=/opt/depscope/bin/api
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+CapabilityBoundingSet=
+RestrictSUIDSGID=true
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,26 @@
+[Unit]
+Description=DEPSCOPE dedicated isolated scanner worker
+After=network-online.target docker.service
+Requires=docker.service
+[Service]
+User=depscope-worker
+Group=depscope-worker
+SupplementaryGroups=docker
+WorkingDirectory=/opt/depscope/backend
+EnvironmentFile=/etc/depscope/worker.env
+Environment=DEPSCOPE_DEDICATED_WORKER=yes
+Environment=DEPSCOPE_PHASE5_WORK_ROOT=/var/lib/depscope-worker/work
+Environment=DEPSCOPE_PHASE5_ARTIFACT_DIR=/var/lib/depscope-worker/artifacts
+StateDirectory=depscope-worker
+StateDirectoryMode=0700
+ExecStart=/opt/depscope/bin/phase5worker
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/depscope-worker
+TimeoutStopSec=45
+[Install]
+WantedBy=multi-user.target

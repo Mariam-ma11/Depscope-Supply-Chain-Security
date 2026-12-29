@@ -45,24 +45,38 @@ func(s *Store)Get(ctx context.Context,owner,id string)(Job,error){
  if !validation.UUID(owner)||!validation.UUID(id){return Job{},ErrInvalid}
  return dbJob(s.DB.WithContext(ctx),owner,id,false)
 }
+type Selection struct { Branch, Commit, ExpectedRepository, ExpectedBranch string }
 func(s *Store)Submit(ctx context.Context,owner,project,request string,retry *string)(Submission,error){
+ return s.submit(ctx,owner,project,request,retry,Selection{})
+}
+func(s *Store)SubmitSelected(ctx context.Context,owner,project,request string,selection Selection)(Submission,error){
+ return s.submit(ctx,owner,project,request,nil,selection)
+}
+func(s *Store)submit(ctx context.Context,owner,project,request string,retry *string,selection Selection)(Submission,error){
  if !validation.UUID(owner)||!validation.UUID(project)||!validation.UUID(request)||(retry!=nil&&!validation.UUID(*retry)){return Submission{},ErrInvalid}
+ if selection.Commit!=strings.ToLower(selection.Commit)||selection.Commit==strings.Repeat("0",40){return Submission{},ErrInvalid}
  var out Submission
  e:=s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{
   // A short transaction lock makes per-owner and global admission limits exact.
   if e:=tx.Exec("SELECT pg_advisory_xact_lock(?)",queueLock).Error;e!=nil{return e}
+  var p models.Project
+  q:=tx.Where("id=? AND owner_id=?",project,owner).First(&p)
+  if errors.Is(q.Error,gorm.ErrRecordNotFound){return ErrNotFound};if q.Error!=nil{return q.Error}
+  if selection.ExpectedRepository!=""&&(p.RepositoryURL!=selection.ExpectedRepository||p.DefaultBranch!=selection.ExpectedBranch){return ErrConflict}
   var old Job
-  q:=tx.Raw("SELECT * FROM phase5_jobs WHERE owner_id=? AND request_id=?",owner,request).Scan(&old)
+  q=tx.Raw("SELECT * FROM phase5_jobs WHERE owner_id=? AND request_id=?",owner,request).Scan(&old)
   if q.Error!=nil{return q.Error}
   if q.RowsAffected==1{
    if e:=tx.Where("id=? AND project_id=?",old.ScanID,project).First(&out.Scan).Error;e!=nil{return ErrConflict}
    if (retry==nil)!=(old.RetryOf==nil)||(retry!=nil&&*retry!=*old.RetryOf){return ErrConflict}
+   if selection.Commit!=""&&(old.RequestedCommit==nil||*old.RequestedCommit!=selection.Commit){return ErrConflict}
+   if selection.Commit==""&&retry==nil&&old.RequestedCommit!=nil{return ErrConflict}
+   if selection.Branch!=""&&old.Branch!=selection.Branch{return ErrConflict}
+   if selection.ExpectedRepository!=""&&old.RepositoryURL!=selection.ExpectedRepository{return ErrConflict}
    out.Job=old;out.Reused=true;return nil
   }
-  var p models.Project
-  q=tx.Where("id=? AND owner_id=?",project,owner).First(&p)
-  if errors.Is(q.Error,gorm.ErrRecordNotFound){return ErrNotFound};if q.Error!=nil{return q.Error}
-  repo,branch,commit:=p.RepositoryURL,p.DefaultBranch,""
+  repo,branch,commit:=p.RepositoryURL,p.DefaultBranch,selection.Commit
+  if selection.Branch!=""{branch=selection.Branch}
   if retry!=nil{
    prev,e:=dbJob(tx,owner,*retry,false);if e!=nil{return e}
    var oldScan models.Scan;if e=tx.Where("id=? AND project_id=?",prev.ScanID,project).First(&oldScan).Error;e!=nil{return ErrNotFound}
@@ -70,6 +84,7 @@ func(s *Store)Submit(ctx context.Context,owner,project,request string,retry *str
    repo,branch=prev.RepositoryURL,prev.Branch
    if prev.ResolvedCommit!=nil{commit=*prev.ResolvedCommit}else if prev.RequestedCommit!=nil{commit=*prev.RequestedCommit}
   }
+  if sourceprep.Validate(sourceprep.Request{Repository:repo,Branch:branch,Authorized:true})!=nil{return ErrInvalid}
   r:=sourceprep.Request{Repository:repo,Branch:branch,Authorized:true};if commit!=""{r.Branch="";r.Commit=commit}
   if sourceprep.Validate(r)!=nil{return ErrInvalid}
   var global,owned int64

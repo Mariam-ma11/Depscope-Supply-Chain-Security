@@ -31,12 +31,12 @@ func run(ctx context.Context,logger *slog.Logger)error{
  if e=os.Setenv("TMPDIR",temp);e!=nil{return e};defer os.RemoveAll(temp)
  // Shared credentials are never tried on arbitrary repositories. An operator
  // may supply a CI/public-read credential scoped to exactly one approved repo.
- acquire:=func(c context.Context,r sourceprep.Request)(*sourceprep.Workspace,error){
-  token:="";if r.Repository==os.Getenv("DEPSCOPE_SOURCE_TOKEN_REPOSITORY"){token=os.Getenv("DEPSCOPE_SOURCE_GITHUB_TOKEN")}
+ acquire:=func(c context.Context,j phase5.Job,r sourceprep.Request)(*sourceprep.Workspace,error){
+  token:="";if j.OwnerID==os.Getenv("DEPSCOPE_SOURCE_TOKEN_OWNER")&&r.Repository==os.Getenv("DEPSCOPE_SOURCE_TOKEN_REPOSITORY"){token=os.Getenv("DEPSCOPE_SOURCE_GITHUB_TOKEN")}
   return sourceprep.New().GitHub(c,r,token)
  }
- history:=func(c context.Context,r sourceprep.Request,limit int)([]string,bool,error){
-  token:="";if r.Repository==os.Getenv("DEPSCOPE_SOURCE_TOKEN_REPOSITORY"){token=os.Getenv("DEPSCOPE_SOURCE_GITHUB_TOKEN")}
+ history:=func(c context.Context,j phase5.Job,r sourceprep.Request,limit int)([]string,bool,error){
+  token:="";if j.OwnerID==os.Getenv("DEPSCOPE_SOURCE_TOKEN_OWNER")&&r.Repository==os.Getenv("DEPSCOPE_SOURCE_TOKEN_REPOSITORY"){token=os.Getenv("DEPSCOPE_SOURCE_GITHUB_TOKEN")}
   return sourceprep.New().FirstParentHistory(c,r,token,limit)
  }
  archive,sha,owner,repository,commit:=os.Getenv("DEPSCOPE_PHASE5_IMAGE_ARCHIVE"),os.Getenv("DEPSCOPE_PHASE5_IMAGE_SHA256"),os.Getenv("DEPSCOPE_PHASE5_IMAGE_OWNER"),os.Getenv("DEPSCOPE_PHASE5_IMAGE_REPOSITORY"),os.Getenv("DEPSCOPE_PHASE5_IMAGE_COMMIT")
