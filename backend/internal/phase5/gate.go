@@ -58,3 +58,26 @@ func commitSHAValid(v string)bool{
  for _,r:=range v{if !(r>='0'&&r<='9'||r>='a'&&r<='f'){return false};if r!='0'{nonzero=true}}
  return nonzero
 }
+
+// Monitoring intentionally reports only this owner's queue, not other tenants'
+// activity or a claimed live scanner heartbeat.
+func(s *Store)operations(c *gin.Context){
+ var v struct{
+  Queued int64 `json:"queued"`
+  Running int64 `json:"running"`
+  ExpiredLeases int64 `json:"expired_leases"`
+  Failed24h int64 `gorm:"column:failed24h" json:"failed_24h"`
+  Partial24h int64 `gorm:"column:partial24h" json:"partial_24h"`
+  OldestQueuedSeconds int64 `json:"oldest_queued_seconds"`
+ }
+ e:=s.DB.WithContext(c.Request.Context()).Raw(`SELECT
+ count(*) FILTER (WHERE j.status='queued') AS queued,
+ count(*) FILTER (WHERE j.status='running') AS running,
+ count(*) FILTER (WHERE j.status='running' AND j.lease_until<=now()) AS expired_leases,
+ count(*) FILTER (WHERE j.status='failed' AND j.updated_at>=now()-interval '24 hours') AS failed24h,
+ count(*) FILTER (WHERE j.status='partial' AND j.updated_at>=now()-interval '24 hours') AS partial24h,
+ COALESCE(GREATEST(0,extract(epoch FROM now()-min(j.created_at) FILTER (WHERE j.status='queued')))::bigint,0) AS oldest_queued_seconds
+ FROM phase5_jobs j JOIN scans s ON s.id=j.scan_id JOIN projects p ON p.id=s.project_id WHERE j.owner_id=? AND p.owner_id=?`,identity(c).UserID,identity(c).UserID).Scan(&v).Error
+ if e!=nil{respond(c,e);return}
+ c.JSON(200,gin.H{"queue":v,"scope":"owner","notice":"Queue snapshot only; no claim of worker readiness"})
+}

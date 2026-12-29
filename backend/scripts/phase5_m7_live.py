@@ -26,6 +26,9 @@ first=hook(payload);sid=first["scan_id"]
 assert not first["reused"] and first["commit"]==sha
 assert hook(payload)["scan_id"]==sid
 assert hook(payload)["reused"]
+assert call("GET","/phase5/operations")["scope"]=="owner"
+assert all(v==0 for v in call("GET","/phase5/operations",bearer=other)["queue"].values())
+call("GET","/phase5/operations",bearer="",expected=401)
 rid=payload["repository"]["id"]
 pr={"repository":payload["repository"],"action":"opened","pull_request":{"head":{"sha":sha,"repo":{"id":rid}},"base":{"ref":branch,"repo":{"id":rid}}}}
 assert hook(pr,"pull_request")["scan_id"]==sid

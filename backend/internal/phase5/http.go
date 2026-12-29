@@ -65,6 +65,7 @@ func Register(v1 *gin.RouterGroup,s *Store,repo store.Repository,rate int){
  p:=v1.Group("");p.Use(middleware.RateLimit(rate),auth(s))
  bind:=func(fn func(*handlers.Handler,*gin.Context))gin.HandlerFunc{return func(c *gin.Context){fn(handlers.New(repo,identity(c).UserID),c)}}
  p.GET("/phase5/me",func(c *gin.Context){c.JSON(200,gin.H{"user":identity(c),"mode":"isolated","access":"invited","coverage":"source-only; dependency advisory and container image coverage may be partial"})})
+ p.GET("/phase5/operations",func(c *gin.Context){s.operations(c)})
  p.POST("/phase5/logout",func(c *gin.Context){if e:=s.Revoke(c.Request.Context(),identity(c));e!=nil{respond(c,e);return};c.Status(204)})
  p.GET("/projects",bind((*handlers.Handler).ListProjects))
  p.POST("/projects",bind((*handlers.Handler).CreateProject))
