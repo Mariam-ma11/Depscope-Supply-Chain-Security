@@ -2,6 +2,9 @@ package scanners
 
 import(
  "errors"
+ "context"
+ "encoding/json"
+ "scanova/backend/internal/vulnerabilityprocessing"
  "scanova/backend/internal/m3sbomcheck"
  "scanova/backend/pkg/scannercontract"
 )
@@ -24,8 +27,8 @@ func NormalizeIsolated(kind scannercontract.ScannerType,scanID,workspace,artifac
   // Preserve rule and line but withhold arbitrary paths on the isolated service.
   for i:=range r.Findings{r.Findings[i].FilePath="[REDACTED]"}
  case scannercontract.Dependency:
-  r.Findings,e=parseOSV(raw);r.Status=scannercontract.Partial
-  r.Errors=append(r.Errors,scannercontract.ScanError{Code:"OFFLINE_ADVISORY_COVERAGE",Message:"Offline advisory snapshot and supported lockfiles only"})
+  return NormalizeIsolatedDependency(context.Background(),scanID,raw,nil)
+
  case scannercontract.Container:
   r.Findings,e=parseTrivy(raw);r.Status=scannercontract.Partial
   r.Errors=append(r.Errors,scannercontract.ScanError{Code:"SOURCE_CONFIG_ONLY",Message:"Dockerfile and infrastructure configuration only; image not assessed"})
@@ -34,4 +37,12 @@ func NormalizeIsolated(kind scannercontract.ScannerType,scanID,workspace,artifac
  if e!=nil{return scannercontract.Result{},errors.New("scanner report normalization failed")}
  if r.Validate()!=nil{return scannercontract.Result{},errors.New("invalid normalized report")}
  return r,nil
+}
+
+func NormalizeIsolatedDependency(ctx context.Context,scanID string,raw []byte,provider vulnerabilityprocessing.Provider)(scannercontract.Result,error){
+ report,findings,e:=vulnerabilityprocessing.ParseIsolated(ctx,raw,provider)
+ if e!=nil{return scannercontract.Result{},e}
+ data,e:=json.Marshal(report);if e!=nil||len(data)>4<<20{return scannercontract.Result{},errors.New("dependency analysis exceeds limit")}
+ r:=scannercontract.Result{ContractVersion:scannercontract.ContractVersion,ScanID:scanID,ScannerType:scannercontract.Dependency,Status:scannercontract.Partial,Findings:findings,DependencyAnalysis:data,Errors:[]scannercontract.ScanError{{Code:"OFFLINE_ADVISORY_COVERAGE",Message:"Offline advisory snapshot; incomplete dependency resolution"}}}
+ return r,r.Validate()
 }

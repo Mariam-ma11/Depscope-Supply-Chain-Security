@@ -2,7 +2,7 @@
 package main
 import(
  "context";"errors";"fmt";"log/slog";"os";"os/signal";"path/filepath";"strings";"syscall";"time"
- "scanova/backend/internal/config";"scanova/backend/internal/database";"scanova/backend/internal/phase5";"scanova/backend/internal/sandbox";"scanova/backend/internal/sourceprep"
+ "scanova/backend/internal/vulnerabilityprocessing";"scanova/backend/internal/config";"scanova/backend/internal/database";"scanova/backend/internal/phase5";"scanova/backend/internal/sandbox";"scanova/backend/internal/sourceprep"
 )
 func privateRoot(path string)(string,error){
  if !filepath.IsAbs(path)||path=="/"{return "",errors.New("private absolute worker path required")}
@@ -23,7 +23,9 @@ func run(ctx context.Context,logger *slog.Logger)error{
  artifacts,e:=privateRoot(os.Getenv("DEPSCOPE_PHASE5_ARTIFACT_DIR"));if e!=nil{return e}
  if artifacts==work||strings.HasPrefix(artifacts,work+string(filepath.Separator))||strings.HasPrefix(work,artifacts+string(filepath.Separator)){return errors.New("worker and artifact roots must be distinct")}
  socket:=os.Getenv("DEPSCOPE_DOCKER_SOCKET");if socket==""{socket="/var/run/docker.sock"}
- runner,e:=sandbox.New(sandbox.Config{Image:os.Getenv("DEPSCOPE_ISOLATED_IMAGE"),Socket:socket,Timeout:3*time.Minute});if e!=nil{return e}
+ var provider vulnerabilityprocessing.Provider
+ switch os.Getenv("DEPSCOPE_PHASE5_ADVISORY_MODE"){case "","offline":case "online":provider=vulnerabilityprocessing.NewOSVClient();default:return errors.New("invalid advisory mode")}
+ runner,e:=sandbox.New(sandbox.Config{Image:os.Getenv("DEPSCOPE_ISOLATED_IMAGE"),Socket:socket,Timeout:3*time.Minute,AdvisoryProvider:provider});if e!=nil{return e}
  clean,stop:=context.WithTimeout(ctx,30*time.Second);e=runner.CleanupOrphans(clean);stop();if e!=nil{return e}
  temp:=filepath.Join(work,"runtime-tmp");if e=os.RemoveAll(temp);e!=nil{return e};if e=os.Mkdir(temp,0700);e!=nil{return e}
  if e=os.Setenv("TMPDIR",temp);e!=nil{return e};defer os.RemoveAll(temp)

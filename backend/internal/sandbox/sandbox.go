@@ -20,6 +20,7 @@ import (
  "scanova/backend/internal/m3sbomcheck"
  "scanova/backend/internal/sourceprep"
  "scanova/backend/internal/scanners"
+ "scanova/backend/internal/vulnerabilityprocessing"
  "scanova/backend/pkg/scannercontract"
 )
 
@@ -34,6 +35,7 @@ type Config struct {
  Image string // immutable local image ID, selected by operator, never by requester
  Socket string // absolute local Unix Docker socket
  Timeout time.Duration
+ AdvisoryProvider vulnerabilityprocessing.Provider // operator opt-in, advisory IDs only
 }
 type Result struct {
  Scanner string `json:"scanner"`
@@ -167,6 +169,7 @@ func(r *Runner)ScanContract(ctx context.Context,w *sourceprep.Workspace,kind sca
  entry,args,e:=scannerPlan(string(kind));if e!=nil{return scannercontract.Result{},e}
  raw,e:=r.run(ctx,w,entry,args);if e!=nil{return scannercontract.Result{},e}
  src,e:=w.OwnedRoot();if e!=nil{return scannercontract.Result{},e}
+ if kind==scannercontract.Dependency{return scanners.NormalizeIsolatedDependency(ctx,scanID,raw,r.config.AdvisoryProvider)}
  return scanners.NormalizeIsolated(kind,scanID,src,artifacts,raw)
 }
 
