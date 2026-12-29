@@ -41,7 +41,7 @@ func Normalize(scan,commit string,raw []byte)(scannercontract.Result,error){
 }
 func Append(r *scannercontract.Result,commit string,ancestor *scannercontract.Result)bool{
  p:=r.SecretAnalysis
- if p==nil||len(p.Snapshots)>=4{return false}
+ if p==nil||len(p.Snapshots)>=9{return false}
  fail:=scannercontract.SecretSnapshot{Commit:commit,Scope:"ancestor",Status:"failed"}
  if ancestor==nil||ancestor.Validate()!=nil||ancestor.SecretAnalysis==nil||len(ancestor.SecretAnalysis.Snapshots)!=1||ancestor.SecretAnalysis.Snapshots[0].Commit!=commit||ancestor.ScanID!=r.ScanID||len(p.Findings)+len(ancestor.Findings)>10000{p.Snapshots=append(p.Snapshots,fail);return false}
  s:=ancestor.SecretAnalysis.Snapshots[0];s.Scope="ancestor";p.Snapshots=append(p.Snapshots,s)

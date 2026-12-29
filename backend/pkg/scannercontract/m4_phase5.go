@@ -32,7 +32,7 @@ func validSet(v string, allowed ...string)bool{for _,a:=range allowed{if v==a{re
 func validateM4(r Result)error{
  p:=r.SecretAnalysis;if p==nil{return nil}
  bad:=errors.New("invalid redacted secret report")
- if r.ScannerType!=Secret||p.Schema!=SecretSchema||!validSet(p.HistoryStatus,"not-requested","bounded","first-parent-complete","unavailable")||len(p.Snapshots)<1||len(p.Snapshots)>4||len(p.Findings)>10000||len(p.Findings)!=len(r.Findings){return bad}
+ if r.ScannerType!=Secret||p.Schema!=SecretSchema||!validSet(p.HistoryStatus,"not-requested","bounded","first-parent-complete","unavailable")||len(p.Snapshots)<1||len(p.Snapshots)>9||len(p.Findings)>10000||len(p.Findings)!=len(r.Findings){return bad}
  if (p.HistoryStatus=="bounded"||p.HistoryStatus=="unavailable")&&r.Status!=Partial{return bad}
  counts:=map[string]int{};snaps:=map[string]SecretSnapshot{}
  for i,s:=range p.Snapshots{

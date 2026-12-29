@@ -89,7 +89,7 @@ func(w *Worker)execute(parent context.Context,j Job){
 func(w *Worker)scanHistory(ctx context.Context,j Job,req sourceprep.Request,commit,scan string,r *scannercontract.Result){
  c,cancel:=context.WithTimeout(ctx,3*time.Minute);defer cancel()
  req.Branch="";req.Commit=commit
- commits,complete,e:=w.History(c,j,req,3);p:=r.SecretAnalysis;p.HistoryStatus="bounded"
+ commits,complete,e:=w.History(c,j,req,8);p:=r.SecretAnalysis;p.HistoryStatus="bounded"
  if e!=nil{p.HistoryStatus="unavailable"}
  all:=e==nil
  for _,sha:=range commits{

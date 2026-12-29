@@ -1,3 +1,4 @@
+import {intelText} from './threat-intel.mjs';
 import {safeFinding,UUID,terminal} from './contracts.mjs';
 import {workbookSheets} from './dependency-report.mjs';
 const sha=/^[a-f0-9]{40}$/;
@@ -22,7 +23,8 @@ export function queueReport(data){
  if(data?.scope!=='owner'||!q||!keys.every(k=>number(q[k]))||q.expired_leases>q.running)throw Error('Queue status unavailable');
  return Object.fromEntries(keys.map(k=>[k,q[k]]))
 }
-export function prioritize(rows,analysis){
+export function prioritize(rows,analysis,intel){
+ const intelMap=new Map((intel?.status==="available"?intel.rows:[]).map(r=>[r.cve,r]));
  const map=new Map();
  for(const f of analysis?.rows??[]){const k=JSON.stringify([f.package_name,f.installed_version,f.advisory]);map.set(k,map.has(k)?null:f)}
  return rows.map(safeFinding).map(f=>{
@@ -32,9 +34,10 @@ export function prioritize(rows,analysis){
   if(f.scanner_type==='secret'){cause='A scanner reported a possible exposed credential. Its value and path are withheld.';action='Revoke or rotate the affected credential, audit its use, and remove the exposure using trusted source access.'}
   if(f.scanner_type==='dependency'){cause=detail?.explanation||'A dependency advisory was reported for this installed version.';action=detail?.action||(f.fix?'Review the reported fixed version '+f.fix+' against the advisory and compatibility requirements; update the manifest and lockfile.':'Review the advisory; choose an appropriate patched release, replacement or mitigation.');verification=detail?.verification||verification}
   if(f.scanner_type==='container'){cause='A container configuration or package vulnerability was reported; consult the container review for exact scope.';action='Review the relevant image package or configuration, use a compatible patched base or safer setting, rebuild in trusted CI and rescan the approved archive.'}
-  const priority=severity==='critical'?'P0':severity==='high'?'P1':severity==='unknown'?'Review unknown':severity==='medium'?'P2':'P3';
-  return {...f,priority,cause:string(cause),action:string(action),verification:string(verification),fixed_candidates:detail?.fixed_candidates||f.fix||'',threat_intelligence:'Not assessed (KEV/EPSS unavailable)'}
- }).sort((a,b)=>levels.indexOf(a.severity.toLowerCase())-levels.indexOf(b.severity.toLowerCase())||a.id.localeCompare(b.id))
+  const signal=['dependency','container'].includes(f.scanner_type)?intelMap.get(f.cve):null;
+  const priority=signal?.kev==='listed'||severity==='critical'?'P0':severity==='high'?'P1':severity==='unknown'?'Review unknown':severity==='medium'?'P2':'P3';
+  return {...f,priority,cause:string(cause),action:string(action),verification:string(verification),fixed_candidates:detail?.fixed_candidates||f.fix||'',threat_intelligence:intelText(signal),kev:signal?.kev??'unknown',epss:signal?.epss??null}
+ }).sort((a,b)=>Number(b.kev==='listed')-Number(a.kev==='listed')||levels.indexOf(a.severity.toLowerCase())-levels.indexOf(b.severity.toLowerCase())||(b.epss??-1)-(a.epss??-1)||a.id.localeCompare(b.id))
 }
 function scoped(scan,project,rows,tasks){
  if(!UUID.test(scan?.id)||scan.project_id!==project||!terminal(scan.status)||!['real','isolated'].includes(scan.execution_mode)||!Array.isArray(rows)||!Array.isArray(tasks))throw Error('Select two real terminal scans in this project.');
@@ -65,8 +68,8 @@ function checkSnapshot(s){
  return s;
 }
 export function securityExcel(snapshot){
- const s=checkSnapshot(snapshot),rows=prioritize(s.findings,s.dependency_remediation);
- const coverage=[['Scan',s.scan.id],['Project',s.scan.project_id],['Commit',s.scan.commit_sha??'Unavailable'],['Scan status',s.scan.status],['Execution mode',s.scan.execution_mode],['Policy gate',s.security_gate?.decision??'Unavailable'],['Notice',s.notice],['Coverage','Missing scanner evidence does not indicate safety.'],['Threat intelligence','KEV and EPSS not assessed'],...s.tasks.map(t=>[t.scanner_type,t.status])];
+ const s=checkSnapshot(snapshot),rows=prioritize(s.findings,s.dependency_remediation,s.threat_intelligence);
+ const coverage=[['Scan',s.scan.id],['Project',s.scan.project_id],['Commit',s.scan.commit_sha??'Unavailable'],['Scan status',s.scan.status],['Execution mode',s.scan.execution_mode],['Policy gate',s.security_gate?.decision??'Unavailable'],['Notice',s.notice],['Coverage','Missing scanner evidence does not indicate safety.'],['Threat intelligence',s.threat_intelligence?.status??'Unavailable'],['KEV snapshot',s.threat_intelligence?.kev_date??'Unassessed'],['EPSS snapshot',s.threat_intelligence?.epss_date??'Unassessed'],['Intelligence SHA256',s.threat_intelligence?.sha256??'Unassessed'],...s.tasks.map(t=>[t.scanner_type,t.status])];
  const sheets=[['Coverage',coverage],['Fix First',[headers,...rows.map(f=>[f.priority,f.severity,f.scanner_type,f.title,f.resource,f.version,f.cve,f.fixed_candidates,f.cause,f.action,f.verification,f.threat_intelligence])]],['SBOM inventory',[['Name','Version','PURL','Ecosystem'],...s.components.map(c=>[c.name,c.version,c.purl,c.ecosystem])]],['Package assessments',[['Package','Version','Ecosystem','Score','Band','Evidence'],...s.package_reviews.map(r=>[r.name,r.version,r.ecosystem,r.score??'Unassessed',r.band,r.evidence])]]];
  const scoped=r=>r?.scan_id===s.scan.id&&(r.project_id===undefined||r.project_id===s.scan.project_id);
  if(scoped(s.dependency_remediation))sheets.push(['Dependency review',[['Priority','Severity','Package','Version','Advisory','Cause','Fixed endpoints','Action','Verification'],...s.dependency_remediation.rows.map(r=>[r.priority,r.severity,r.package_name,r.installed_version,r.advisory,r.explanation,r.fixed_candidates,r.action,r.verification])]]);
@@ -79,10 +82,10 @@ export function securitySARIF(snapshot){
  const s=checkSnapshot(snapshot);
  if(s.findings.length>30000)throw Error('SARIF limit; use full JSON instead');
  const rules=new Map();
- const results=prioritize(s.findings,s.dependency_remediation).map(f=>{
+ const results=prioritize(s.findings,s.dependency_remediation,s.threat_intelligence).map(f=>{
   const id=/^[A-Za-z0-9._-]{1,128}$/.test(f.cve)?f.scanner_type+'-'+f.cve:f.scanner_type+'-reported-finding';
   if(!rules.has(id))rules.set(id,{id,shortDescription:{text:'Reported '+f.scanner_type+' finding'}});
-  return {ruleId:id,level:['critical','high'].includes(f.severity.toLowerCase())?'error':f.severity.toLowerCase()==='medium'?'warning':'note',message:{text:f.title+' — '+f.action},properties:{severity:f.severity,resource:f.resource,installedVersion:f.version,reportedFixedEndpoint:f.fixed_candidates,priority:f.priority}}
+  return {ruleId:id,level:['critical','high'].includes(f.severity.toLowerCase())?'error':f.severity.toLowerCase()==='medium'?'warning':'note',message:{text:f.title+' — '+f.action},properties:{severity:f.severity,resource:f.resource,installedVersion:f.version,reportedFixedEndpoint:f.fixed_candidates,priority:f.priority,kev:f.kev,epss:f.epss,threatIntelligence:f.threat_intelligence}}
  });
  return {version:'2.1.0',$schema:'https://json.schemastore.org/sarif-2.1.0.json',runs:[{tool:{driver:{name:'DEPSCOPE',version:'5',rules:[...rules.values()]}},results,properties:{scanId:s.scan.id,projectId:s.scan.project_id,commit:s.scan.commit_sha??'Unavailable',status:s.scan.status,executionMode:s.scan.execution_mode,coverage:s.tasks,notice:'Redacted scanner evidence; no source locations exported; partial coverage is not safety.'}}]}
 }

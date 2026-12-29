@@ -19,8 +19,10 @@ try{
  await history.selectOption(id);
  await page.getByRole('heading',{name:'GitHub security gate'}).waitFor();
  await page.getByText('BLOCKED',{exact:true}).waitFor();
+ if(process.env.DEPSCOPE_INTEL_PATH)await page.getByRole('heading',{name:'Coverage limitations and next steps'}).waitFor();
  await page.getByRole('button',{name:'Findings',exact:true}).click();
  await page.getByRole('heading',{name:'Fix First',exact:true}).waitFor();
+ if(process.env.DEPSCOPE_INTEL_PATH)await page.getByText('CISA KEV:',{exact:false}).waitFor();
  await page.getByLabel('Search Fix First').fill('zzzzz-not-found-12345');
  await page.getByText('0 findings to review',{exact:true}).waitFor();
  await page.getByLabel('Search Fix First').fill('');
@@ -31,7 +33,7 @@ try{
   const b=await fs.readFile(await d.path());
   assert.ok(!b.includes(Buffer.from(process.env.P5_TEST_TOKEN)));
   if(ext==='pdf')assert.match(b.toString(),/^%PDF-1.4/);
-  if(ext==='json'){const s=JSON.parse(b);assert.equal(s.scan.id,id);assert.equal(s.security_gate.decision,'blocked');assert.ok(s.remediation.length>0)}
+  if(ext==='json'){const s=JSON.parse(b);assert.equal(s.scan.id,id);assert.equal(s.security_gate.decision,'blocked');assert.ok(s.remediation.length>0);if(process.env.DEPSCOPE_INTEL_PATH){assert.equal(s.threat_intelligence.status,'available');assert.ok(s.threat_intelligence.rows.length>0);assert.ok(s.coverage_advice.length>0)}}
   if(ext==='xlsx'||ext==='sarif')await fs.writeFile(process.env.RUNNER_TEMP+'/depscope-m8.'+ext,b);
  }
  const compare=page.getByLabel('Compare earlier security scan');

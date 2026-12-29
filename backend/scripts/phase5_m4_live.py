@@ -18,7 +18,7 @@ def call(method, path, payload=None, bearer=token, expected=200):
         assert exc.code == expected, (method, path, exc.code)
         return {}
 p = call("POST", "/projects", {"name":"Phase 5 isolated acceptance","repository_url":repo,"default_branch":branch}, expected=201)["project"]["id"]
-req = {"authorized":True,"request_id":str(uuid.uuid4())}
+req = {"authorized":True,"request_id":str(uuid.uuid4()),**({"commit":os.environ["GITHUB_SHA"]} if os.environ.get("GITHUB_SHA") else {})}
 result = call("POST",f"/projects/{p}/isolated-scans",req, expected=202)
 scan = result["scan"]["id"]
 assert call("POST",f"/projects/{p}/isolated-scans",req, expected=202)["scan"]["id"] == scan
@@ -58,7 +58,7 @@ assert nodes and edges and len(ids)==len(nodes) and all(e["from"] in ids and e["
 call("GET",f"/scans/{scan}/sbom-graph",bearer=other,expected=404)
 print("PASS persisted digest-bound SBOM graph and owner isolation:",len(nodes),"nodes,",len(edges),"edges")
 # Same pinned source again, as an independent scan, for real compare UI.
-second=call("POST",f"/projects/{p}/isolated-scans",{"authorized":True,"request_id":str(uuid.uuid4())},expected=202)["scan"]["id"]
+second=call("POST",f"/projects/{p}/isolated-scans",{"authorized":True,"request_id":str(uuid.uuid4()),**({"commit":os.environ["GITHUB_SHA"]} if os.environ.get("GITHUB_SHA") else {})},expected=202)["scan"]["id"]
 deadline=time.monotonic()+480
 while time.monotonic()<deadline:
     j=call("GET",f"/scans/{second}/job")["job"]
@@ -72,7 +72,7 @@ for sid in (scan,second):
     secret=call("GET",f"/scans/{sid}/secret-analysis")
     assert secret["project_id"]==p and secret["scan_id"]==sid
     a=secret["analysis"];assert a["schema"]=="m4.5-v1" and a["history_status"] in ("bounded","first-parent-complete")
-    snaps=a["snapshots"];assert 2<=len(snaps)<=4 and snaps[0]["commit"]==job["resolved_commit"] and snaps[0]["scope"]=="current"
+    snaps=a["snapshots"];assert 2<=len(snaps)<=9 and snaps[0]["commit"]==job["resolved_commit"] and snaps[0]["scope"]=="current"
     assert any(s["scope"]=="ancestor" and s["status"]=="scanned" for s in snaps)
     assert sum(s["count"] for s in snaps)==len(a["findings"])
     for f in a["findings"]:

@@ -1,9 +1,9 @@
 package sourceprep
 import("context";"errors";"strings")
 // FirstParentHistory follows only the pinned first-parent chain; no git checkout
-// or repository-provided executable is used. At most three ancestors.
+// or repository-provided executable is used. At most eight ancestors.
 func(a *Acquirer)FirstParentHistory(ctx context.Context,r Request,token string,limit int)([]string,bool,error){
- owner,repo,e:=validate(r);if e!=nil||r.Commit==""||limit<1||limit>3||len(token)>4096||strings.ContainsAny(token,"\r\n"){return nil,false,errors.New("invalid history request")}
+ owner,repo,e:=validate(r);if e!=nil||r.Commit==""||limit<1||limit>8||len(token)>4096||strings.ContainsAny(token,"\r\n"){return nil,false,errors.New("invalid history request")}
  base:="https://api.github.com/repos/"+owner+"/"+repo+"/commits/"
  sha:=strings.ToLower(r.Commit);seen:=map[string]bool{sha:true};out:=[]string{}
  for i:=0;i<=limit;i++{

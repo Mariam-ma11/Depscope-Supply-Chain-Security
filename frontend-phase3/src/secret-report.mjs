@@ -14,7 +14,7 @@ const types=['source','environment','config','key','other'];
 export function secretReport(value,scan,project){
  if(!value)return null;
  const a=value.analysis, bad=()=>{throw Error('Invalid secret report')};
- if(!uuid.test(scan)||!uuid.test(project)||value.scan_id!==scan||value.project_id!==project||a?.schema!=='m4.5-v1'||!states.includes(a.history_status)||!Array.isArray(a.snapshots)||a.snapshots.length<1||a.snapshots.length>4||!Array.isArray(a.findings)||a.findings.length>10000)bad();
+ if(!uuid.test(scan)||!uuid.test(project)||value.scan_id!==scan||value.project_id!==project||a?.schema!=='m4.5-v1'||!states.includes(a.history_status)||!Array.isArray(a.snapshots)||a.snapshots.length<1||a.snapshots.length>9||!Array.isArray(a.findings)||a.findings.length>10000)bad();
  const by=new Map(), ids=new Set(),counts=new Map();
  const snapshots=a.snapshots.map((s,i)=>{
   if(!s||!((i===0&&s.scope==='current'&&s.status==='scanned')||(i>0&&s.scope==='ancestor'))||!(hash.test(s.commit)||(i===0&&s.commit===''))||!['scanned','failed'].includes(s.status)||!Number.isSafeInteger(s.count)||s.count<0||s.count>10000||(s.status==='failed'&&s.count!==0)||by.has(s.commit))bad();
