@@ -25,7 +25,7 @@ func NewRealPostgresStore(db *gorm.DB, artifactsDir string) *PostgresStore {
 }
 
 // Prepare locks the scan, checks owner access and creates all four tasks
-// exactly once. Existing pending tasks can be enqueued again safely.
+// exactly once. Only Recover may requeue pending tasks after a restart.
 func (p *PostgresStore) Prepare(ctx context.Context, ownerID, scanID string) ([]string, error) {
 	ids := make([]string, 0, 4)
 	err := p.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -39,35 +39,22 @@ func (p *PostgresStore) Prepare(ctx context.Context, ownerID, scanID string) ([]
 		if err != nil {
 			return err
 		}
-		if scan.Status != "pending" || (scan.ExecutionMode != "none" && scan.ExecutionMode != p.mode) {
+		if scan.Status != "pending" || scan.ExecutionMode != "none" {
 			return ErrAlreadyScheduled
 		}
 		if err := tx.Model(&models.Scan{}).Where("id = ?", scanID).
 			Update("execution_mode", p.mode).Error; err != nil {
 			return err
 		}
-		var existing []models.ScanTask
-		if err := tx.Where("scan_id = ?", scanID).Order("scanner_type").Find(&existing).Error; err != nil {
+		batch := make([]models.ScanTask, 0, len(scannerTypes))
+		for _, typ := range scannerTypes {
+			batch = append(batch, models.ScanTask{ScanID: scanID, ScannerType: string(typ), Status: "pending"})
+		}
+		if err := tx.Create(&batch).Error; err != nil {
 			return err
 		}
-		if len(existing) == 0 {
-			for _, typ := range scannerTypes {
-				item := models.ScanTask{ScanID: scanID, ScannerType: string(typ), Status: "pending"}
-				if err := tx.Create(&item).Error; err != nil {
-					return err
-				}
-				ids = append(ids, item.ID)
-			}
-		} else {
-			if len(existing) != len(scannerTypes) {
-				return fmt.Errorf("unexpected number of scan tasks")
-			}
-			for _, task := range existing {
-				if task.Status != "pending" {
-					return ErrAlreadyScheduled
-				}
-				ids = append(ids, task.ID)
-			}
+		for _, task := range batch {
+			ids = append(ids, task.ID)
 		}
 		return nil
 	})
@@ -80,7 +67,7 @@ func (p *PostgresStore) Claim(ctx context.Context, taskID string) (models.ScanTa
 	var scan models.Scan
 	err := p.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		now := time.Now().UTC()
-		q := tx.Model(&models.ScanTask{}).Where("id = ? AND status = 'pending'", taskID).
+		q := tx.Model(&models.ScanTask{}).Where("id = ? AND status = 'pending' AND scan_id IN (SELECT id FROM scans WHERE execution_mode = ? AND status IN ('pending','running'))", taskID, p.mode).
 			Updates(map[string]any{
 				"status": "running", "attempt": gorm.Expr("attempt + 1"),
 				"started_at": now, "updated_at": now,
@@ -94,7 +81,7 @@ func (p *PostgresStore) Claim(ctx context.Context, taskID string) (models.ScanTa
 		if err := tx.Where("id = ?", taskID).First(&task).Error; err != nil {
 			return err
 		}
-		if err := tx.Where("id = ?", task.ScanID).First(&scan).Error; err != nil {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", task.ScanID).First(&scan).Error; err != nil {
 			return err
 		}
 		update := map[string]any{"status": "running", "updated_at": now}
@@ -127,7 +114,7 @@ func (p *PostgresStore) FinishWithResult(ctx context.Context, taskID, status, co
 	}
 	return p.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var task models.ScanTask
-		if err := tx.Where("id = ? AND status = 'running'", taskID).First(&task).Error; err != nil {
+		if err := tx.Where("id = ? AND status = 'running' AND scan_id IN (SELECT id FROM scans WHERE execution_mode = ?)", taskID, p.mode).First(&task).Error; err != nil {
 			return err
 		}
 		// M1_PERSISTENCE_FIX_V1: serialize real result persistence for a scan.

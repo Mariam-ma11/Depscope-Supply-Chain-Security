@@ -1,0 +1,94 @@
+{
+  "scan_id": "00000000-0000-4000-8000-000000000001",
+  "analysis": {
+    "schema_version": "m2.3-v1",
+    "source_schema_version": "m2.2-v1",
+    "scanner_status": "completed",
+    "metadata_mode": "online",
+    "inventory_summary": {
+      "total_dependencies": 2,
+      "direct_dependencies": 1,
+      "transitive_dependencies": 1,
+      "unknown_dependencies": 0,
+      "total_findings": 3,
+      "matched_findings": 2,
+      "unmatched_findings": 1,
+      "ambiguous_findings": 0
+    },
+    "summary": {
+      "source_findings": 3,
+      "processed_findings": 2,
+      "collapsed_duplicates": 1,
+      "severity_counts": {
+        "HIGH": 1,
+        "UNKNOWN": 1
+      },
+      "priority_counts": {
+        "P2": 1,
+        "REVIEW": 1
+      },
+      "with_reported_fix": 1,
+      "metadata_fetched": 2,
+      "metadata_unavailable": 1
+    },
+    "findings": [
+      {
+        "package_name": "example.invalid/library",
+        "installed_version": "1.0.0",
+        "ecosystem": "go",
+        "manifest": "go.mod",
+        "match_status": "matched",
+        "relationship": "direct",
+        "primary_advisory_id": "CVE-2099-0001",
+        "advisory_ids": [
+          "CVE-2099-0001",
+          "GHSA-demo-test-only"
+        ],
+        "source_vulnerability_ids": [
+          "CVE-2099-0001",
+          "GHSA-demo-test-only"
+        ],
+        "severity": "HIGH",
+        "severity_source": "m2.2-scanner",
+        "priority": "P2",
+        "fixed_version": "1.1.0",
+        "fixed_versions": [
+          "1.1.0"
+        ],
+        "fix_evidence": "reported by M2.2 scanner",
+        "metadata_status": "fetched",
+        "source_finding_ids": [
+          "raw-1",
+          "raw-2"
+        ],
+        "cvss_vectors": [],
+        "id": "5387056689324d961e92fec20e67a5d704a514aa430eb90e122eca34567648fa"
+      },
+      {
+        "package_name": "example.invalid/unknown",
+        "installed_version": "2.0",
+        "match_status": "unmatched",
+        "relationship": "unknown",
+        "primary_advisory_id": "GO-2099-0001",
+        "advisory_ids": [
+          "GO-2099-0001"
+        ],
+        "source_vulnerability_ids": [
+          "GO-2099-0001"
+        ],
+        "severity": "UNKNOWN",
+        "severity_source": "m2.2-scanner",
+        "priority": "REVIEW",
+        "fixed_versions": [],
+        "fix_evidence": "not available from verified OSV package-specific ranges",
+        "metadata_status": "unavailable",
+        "source_finding_ids": [
+          "raw-3"
+        ],
+        "cvss_vectors": [],
+        "id": "0950df6985e032486f8473d897935cdb0f5ab14621cc288458aa06ecc466c490"
+      }
+    ],
+    "warnings": []
+  }
+}

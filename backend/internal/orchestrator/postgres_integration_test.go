@@ -62,7 +62,7 @@ func TestM14DatabaseLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	repo := NewPostgresStore(tx)
-	if _, err = repo.Prepare(context.Background(), "wrong-owner", scan.ID); !errors.Is(err, ErrNotFound) {
+	if _, err = repo.Prepare(context.Background(), "00000000-0000-4000-8000-000000000002", scan.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("owner isolation: %v", err)
 	}
 	ids, err := repo.Prepare(context.Background(), user.ID, scan.ID)

@@ -58,7 +58,7 @@ type webhookReceiver struct {
 	repository string
 	sink       VerifiedWebhookSink
 	mu         sync.Mutex
-	seen       map[string]struct{}
+	seen       map[string][sha256.Size]byte
 }
 
 // NewWebhookHandler creates a self-contained HTTP handler for a *single*
@@ -71,7 +71,7 @@ func NewWebhookHandler(secret, repository string, sink VerifiedWebhookSink) (htt
 	if _, _, err := splitRepository(repository); err != nil {
 		return nil, ErrWebhookConfiguration
 	}
-	return &webhookReceiver{secret: []byte(secret), repository: repository, sink: sink, seen: make(map[string]struct{})}, nil
+	return &webhookReceiver{secret: []byte(secret), repository: repository, sink: sink, seen: make(map[string][sha256.Size]byte)}, nil
 }
 
 type webhookPayload struct {
@@ -96,6 +96,14 @@ func (h *webhookReceiver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Allow", "POST")
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
+	}
+	// Ambiguous security-sensitive headers must never be accepted by
+	// selecting the first value. Proxies may otherwise interpret them differently.
+	for _, name := range []string{"Content-Type", "X-Hub-Signature-256", "X-GitHub-Delivery", "X-GitHub-Event"} {
+		if len(r.Header.Values(name)) > 1 {
+			http.Error(w, "ambiguous webhook headers", http.StatusBadRequest)
+			return
+		}
 	}
 	contentType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || contentType != "application/json" {
@@ -130,6 +138,7 @@ func (h *webhookReceiver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid delivery identifier", http.StatusBadRequest)
 		return
 	}
+	deliveryID = strings.ToLower(deliveryID)
 	kind := r.Header.Get("X-GitHub-Event")
 	var p webhookPayload
 	if len(raw) == 0 || json.Unmarshal(raw, &p) != nil {
@@ -151,7 +160,7 @@ func (h *webhookReceiver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "invalid push commit", http.StatusBadRequest)
 			return
 		}
-		event.Ref, event.CommitSHA = p.Ref, p.After
+		event.Ref, event.CommitSHA = p.Ref, strings.ToLower(p.After)
 	case "pull_request":
 		switch p.Action {
 		case "opened", "reopened", "synchronize":
@@ -163,7 +172,7 @@ func (h *webhookReceiver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "invalid pull request", http.StatusBadRequest)
 			return
 		}
-		event.Action, event.CommitSHA, event.PullRequestNumber = p.Action, p.PullRequest.Head.SHA, p.Number
+		event.Action, event.CommitSHA, event.PullRequestNumber = p.Action, strings.ToLower(p.PullRequest.Head.SHA), p.Number
 		event.UntrustedPullRequest = true
 	default:
 		// E.g. GitHub's ping event; don't schedule an unrecognized event.
@@ -174,7 +183,16 @@ func (h *webhookReceiver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// A durable delivery table / multi-worker idempotency is part of Task 3.
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if _, ok := h.seen[deliveryID]; ok {
+	fingerprint := sha256.New()
+	_, _ = fingerprint.Write([]byte(kind + "\x00"))
+	_, _ = fingerprint.Write(raw)
+	var digest [sha256.Size]byte
+	copy(digest[:], fingerprint.Sum(nil))
+	if old, ok := h.seen[deliveryID]; ok {
+		if old != digest {
+			http.Error(w, "delivery identifier conflict", http.StatusConflict)
+			return
+		}
 		w.WriteHeader(http.StatusOK)
 		return
 	}
@@ -187,6 +205,6 @@ func (h *webhookReceiver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "webhook processing unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	h.seen[deliveryID] = struct{}{}
+	h.seen[deliveryID] = digest
 	w.WriteHeader(http.StatusAccepted)
 }

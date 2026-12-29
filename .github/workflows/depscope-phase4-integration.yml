@@ -1,0 +1,59 @@
+name: DEPSCOPE Phase 4 integration
+on:
+  push:
+    branches: ['feat/phase4-*']
+  pull_request:
+    branches: [old-version]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.13'
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Offline Python and JS checks
+        run: |
+          bash verify.sh --offline
+          python3 -B -m unittest discover -s backend/scripts -p 'test_m3_p4.py' -v
+      - name: Go, disposable PostgreSQL and Playwright mock browser
+        run: bash verify.sh
+      - name: Signed local webhook and Docker smoke
+        run: |
+          bash verify-m7-phase4.sh
+          bash backend/scripts/m7_phase3_docker_smoke.sh
+  real-scanners:
+    # Trusted repository branch only; never run an arbitrary fork's scanner workflow.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/phase4-integration'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.13'
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download and verify pinned scanner releases
+        run: |
+          python3 release/install-phase4-scanners.py "$RUNNER_TEMP/depscope-scanners"
+          echo "$RUNNER_TEMP/depscope-scanners" >> "$GITHUB_PATH"
+      - name: Install browser runtime
+        working-directory: frontend-phase3
+        run: npm ci --no-audit --no-fund && npx --no-install playwright install --with-deps chromium
+      - name: Actual scanners, disposable PostgreSQL, authenticated API and browser
+        run: bash verify-phase4-live.sh --live-only

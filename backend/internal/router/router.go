@@ -25,8 +25,7 @@ func NewWithReadiness(cfg config.Config, logger *slog.Logger, dbCheck func(conte
 	return NewWithRepository(cfg, logger, dbCheck, nil)
 }
 
-// NewWithRepository registers M1.3 CRUD only in local dev/test mode with an
-// explicitly configured user. M1.6 adds a local demo bearer guard, not production auth.
+// NewWithRepository enables local authenticated CRUD or a production reader.
 func NewWithRepository(cfg config.Config, logger *slog.Logger, dbCheck func(context.Context) error, repo store.Repository) *gin.Engine {
 	return NewWithOrchestrator(cfg, logger, dbCheck, repo, nil)
 }
@@ -55,32 +54,42 @@ func NewWithScanners(cfg config.Config, logger *slog.Logger, dbCheck func(contex
 	})
 	v1 := r.Group("/api/v1")
 	v1.GET("/ping", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"message": "pong"}) })
-	if repo != nil && (cfg.Environment == "development" || cfg.Environment == "test") && validation.UUID(cfg.DevUserID) {
-		h := handlers.NewWithScanners(repo, cfg.DevUserID, mock, real)
-		protected := v1.Group("")
-		protected.Use(middleware.RateLimit(cfg.RateLimitPerMinute))
-		if cfg.DemoAPIToken != "" {
-			protected.Use(middleware.DemoBearer(cfg.DemoAPIToken))
-		}
+	if repo == nil {
+		return r
+	}
+	protected := v1.Group("")
+	protected.Use(middleware.RateLimit(cfg.RateLimitPerMinute))
+	var h *handlers.Handler
+	switch {
+	case cfg.Environment == "production" && cfg.Reader != nil && validation.UUID(cfg.Reader.OwnerID) &&
+		cfg.DevUserID == "" && cfg.DemoAPIToken == "" && !cfg.RealScanEnabled:
+		protected.Use(middleware.ReaderBearer(cfg.Reader.Digest, cfg.Reader.Expires))
+		h = handlers.New(repo, cfg.Reader.OwnerID)
+	case (cfg.Environment == "development" || cfg.Environment == "test") && validation.UUID(cfg.DevUserID):
+		protected.Use(middleware.DemoBearer(cfg.DemoAPIToken))
+		h = handlers.NewWithScanners(repo, cfg.DevUserID, mock, real)
 		protected.POST("/projects", h.CreateProject)
-		protected.GET("/projects", h.ListProjects)
-		protected.GET("/projects/:project_id", h.GetProject)
 		protected.PATCH("/projects/:project_id", h.UpdateProject)
 		protected.POST("/projects/:project_id/scans", h.CreateScan)
-		protected.GET("/scans/:scan_id", h.GetScan)
 		if mock != nil {
 			protected.POST("/scans/:scan_id/execute-mock", h.ExecuteMockScan)
 		}
 		if real != nil {
 			protected.POST("/scans/:scan_id/execute-real", h.ExecuteRealScan)
 		}
-		protected.GET("/scans/:scan_id/tasks", h.ListScanTasks)
-		protected.GET("/scans/:scan_id/findings", h.ListFindings)
-		protected.GET("/scans/:scan_id/package-risks", h.ListPackageRisks)
-		protected.GET("/scans/:scan_id/unified-risk", h.UnifiedRisk)
-		protected.GET("/scans/:scan_id/dependency-analysis", h.GetDependencyAnalysis)
-		protected.GET("/scans/:scan_id/sbom", h.ListSBOM)
-		protected.GET("/scans/:scan_id/risk-summary", h.GetRisk)
+	default:
+		return r
 	}
+	protected.GET("/projects", h.ListProjects)
+	protected.GET("/projects/:project_id", h.GetProject)
+	protected.GET("/projects/:project_id/scans", h.ListScans)
+	protected.GET("/scans/:scan_id", h.GetScan)
+	protected.GET("/scans/:scan_id/tasks", h.ListScanTasks)
+	protected.GET("/scans/:scan_id/findings", h.ListFindings)
+	protected.GET("/scans/:scan_id/package-risks", h.ListPackageRisks)
+	protected.GET("/scans/:scan_id/unified-risk", h.UnifiedRisk)
+	protected.GET("/scans/:scan_id/dependency-analysis", h.GetDependencyAnalysis)
+	protected.GET("/scans/:scan_id/sbom", h.ListSBOM)
+	protected.GET("/scans/:scan_id/risk-summary", h.GetRisk)
 	return r
 }

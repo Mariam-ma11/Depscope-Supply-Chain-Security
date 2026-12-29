@@ -1,6 +1,7 @@
 package scanners
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,7 +22,7 @@ func parseGitleaksWorkspace(raw []byte, workspace string) ([]scannercontract.Fin
 	if len(raw) > maxReportBytes {
 		return nil, errors.New("invalid Gitleaks report")
 	}
-	raw = []byte(strings.TrimSpace(string(raw)))
+	raw = bytes.TrimSpace(raw)
 	if len(raw) == 0 || raw[0] != '[' || len(raw) > maxReportBytes {
 		return nil, errors.New("invalid Gitleaks report")
 	}

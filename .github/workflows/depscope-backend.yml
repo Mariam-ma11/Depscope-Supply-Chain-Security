@@ -25,7 +25,14 @@ jobs:
           cache-dependency-path: backend/go.sum
       - name: Formatting
         run: |
-          test -z "$(gofmt -l ./cmd ./internal ./pkg)"
+          files="$(gofmt -l ./cmd ./internal ./pkg)"
+          if [[ -n "$files" ]]; then
+            printf '%s\n' "$files"
+            gofmt -w ./cmd ./internal ./pkg
+            # Public source only; encode the exact formatter patch for review.
+            git diff --binary -- . | base64 -w 120 | sed 's/^/GOFMT_PATCH /'
+            exit 1
+          fi
       - name: Tests (race detector)
         run: go test -race ./...
       - name: Vet

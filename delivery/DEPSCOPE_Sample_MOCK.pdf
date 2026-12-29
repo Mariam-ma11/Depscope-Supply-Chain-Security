@@ -1,0 +1,147 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [5 0 R 7 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 4227 >>
+stream
+0.07 0.14 0.23 rg 0 731 595 111 re f
+0.12 0.77 0.65 rg 0 731 9 111 re f
+BT /F2 10 Tf 0.43 0.9 0.83 rg 38 810 Td (DEPSCOPE    /    SUPPLY CHAIN SECURITY) Tj ET
+BT /F2 26 Tf 1 1 1 rg 38 764 Td (Scan overview) Tj ET
+BT /F2 9 Tf 1 1 1 rg 453 811 Td (PRIVATE   /   MOCK) Tj ET
+BT /F2 10 Tf 0.28 0.36 0.46 rg 38 707 Td (SCAN     81ed28a4-bec6-4065-9d56-b890f5d2ce32) Tj ET
+0.94 0.96 0.97 rg 38 53 519 1 re f
+BT /F1 9 Tf 0.28 0.36 0.46 rg 38 32 Td (Private security report     /     Keep with authorized reviewers) Tj ET
+BT /F2 10 Tf 0.00 0.42 0.40 rg 502 32 Td (1  /  2) Tj ET
+BT /F1 9 Tf 0.28 0.36 0.46 rg 38 687 Td (PROJECT     7b3861aa-e894-4a7e-91ab-d29834d8d333) Tj ET
+BT /F1 9 Tf 0.28 0.36 0.46 rg 380 687 Td (2026-12-29 00:00:00 UTC) Tj ET
+0.94 0.96 0.97 rg 38 586 123 77 re f
+BT /F2 9 Tf 0.28 0.36 0.46 rg 50 640 Td (FINDINGS) Tj ET
+BT /F2 21 Tf 0.07 0.14 0.23 rg 50 607 Td (4) Tj ET
+0.94 0.96 0.97 rg 170 586 123 77 re f
+BT /F2 9 Tf 0.28 0.36 0.46 rg 182 640 Td (TASKS DONE) Tj ET
+BT /F2 21 Tf 0.07 0.14 0.23 rg 182 607 Td (3/4) Tj ET
+0.94 0.96 0.97 rg 302 586 123 77 re f
+BT /F2 9 Tf 0.28 0.36 0.46 rg 314 640 Td (COMPONENTS) Tj ET
+BT /F2 21 Tf 0.07 0.14 0.23 rg 314 607 Td (2) Tj ET
+0.94 0.96 0.97 rg 434 586 123 77 re f
+BT /F2 9 Tf 0.28 0.36 0.46 rg 446 640 Td (RISK SCORE) Tj ET
+BT /F2 21 Tf 0.07 0.14 0.23 rg 446 607 Td (Unknown) Tj ET
+BT /F2 15 Tf 0.07 0.14 0.23 rg 38 556 Td (Severity distribution) Tj ET
+BT /F2 15 Tf 0.07 0.14 0.23 rg 335 556 Td (Scanner coverage) Tj ET
+BT /F2 9 Tf 0.72 0.16 0.21 rg 38 527 Td (CRITICAL) Tj ET
+0.94 0.96 0.97 rg 103 527 151 8 re f
+0.72 0.16 0.21 rg 103 527 151 8 re f
+BT /F2 10 Tf 0.07 0.14 0.23 rg 263 527 Td (1) Tj ET
+BT /F2 9 Tf 0.72 0.16 0.21 rg 38 501 Td (HIGH) Tj ET
+0.94 0.96 0.97 rg 103 501 151 8 re f
+0.72 0.16 0.21 rg 103 501 151 8 re f
+BT /F2 10 Tf 0.07 0.14 0.23 rg 263 501 Td (1) Tj ET
+BT /F2 9 Tf 0.65 0.35 0.03 rg 38 475 Td (MEDIUM) Tj ET
+0.94 0.96 0.97 rg 103 475 151 8 re f
+0.65 0.35 0.03 rg 103 475 151 8 re f
+BT /F2 10 Tf 0.07 0.14 0.23 rg 263 475 Td (1) Tj ET
+BT /F2 9 Tf 0.00 0.42 0.40 rg 38 449 Td (LOW) Tj ET
+0.94 0.96 0.97 rg 103 449 151 8 re f
+0.00 0.42 0.40 rg 103 449 0 8 re f
+BT /F2 10 Tf 0.07 0.14 0.23 rg 263 449 Td (0) Tj ET
+BT /F2 9 Tf 0.00 0.42 0.40 rg 38 423 Td (INFO) Tj ET
+0.94 0.96 0.97 rg 103 423 151 8 re f
+0.00 0.42 0.40 rg 103 423 151 8 re f
+BT /F2 10 Tf 0.07 0.14 0.23 rg 263 423 Td (1) Tj ET
+BT /F2 9 Tf 0.00 0.42 0.40 rg 38 397 Td (UNKNOWN) Tj ET
+0.94 0.96 0.97 rg 103 397 151 8 re f
+0.00 0.42 0.40 rg 103 397 0 8 re f
+BT /F2 10 Tf 0.07 0.14 0.23 rg 263 397 Td (0) Tj ET
+BT /F1 10 Tf 0.07 0.14 0.23 rg 335 527 Td (OSV / Libraries) Tj ET
+BT /F2 10 Tf 0.00 0.42 0.40 rg 462 527 Td (completed) Tj ET
+BT /F1 10 Tf 0.07 0.14 0.23 rg 335 501 Td (Syft / SBOM) Tj ET
+BT /F2 10 Tf 0.00 0.42 0.40 rg 462 501 Td (completed) Tj ET
+BT /F1 10 Tf 0.07 0.14 0.23 rg 335 475 Td (Gitleaks / Secrets) Tj ET
+BT /F2 10 Tf 0.00 0.42 0.40 rg 462 475 Td (completed) Tj ET
+BT /F1 10 Tf 0.07 0.14 0.23 rg 335 449 Td (Trivy / Containers) Tj ET
+BT /F2 10 Tf 0.72 0.16 0.21 rg 462 449 Td (failed) Tj ET
+BT /F2 10 Tf 0.07 0.14 0.23 rg 335 412 Td (Scan status   /   partial) Tj ET
+1 0.94 0.9 rg 38 306 519 69 re f
+BT /F2 12 Tf 0.72 0.16 0.21 rg 51 352 Td (Demonstration or unverified scan) Tj ET
+BT /F1 10 Tf 0.07 0.14 0.23 rg 51 329 Td (Missing or simulated results cannot establish that a project is safe.) Tj ET
+BT /F2 15 Tf 0.07 0.14 0.23 rg 38 269 Td (Package review) Tj ET
+BT /F1 11 Tf 0.07 0.14 0.23 rg 38 245 Td (Assessments: 0      Eligible: 2      Unassessed: 2) Tj ET
+BT /F1 10 Tf 0.28 0.36 0.46 rg 38 223 Td (Package heuristics and scanner severity are separate measures.) Tj ET
+BT /F2 15 Tf 0.07 0.14 0.23 rg 38 182 Td (Recommended follow-up) Tj ET
+BT /F1 10 Tf 0.07 0.14 0.23 rg 38 157 Td (01    Run missing checks on the approved target and verify their status.) Tj ET
+BT /F1 10 Tf 0.07 0.14 0.23 rg 38 135 Td (02    Rotate exposed credentials and verify reported dependency fixes before upgra...) Tj ET
+BT /F1 10 Tf 0.07 0.14 0.23 rg 38 113 Td (03    Run the scan again to confirm the changes and compare the inventory.) Tj ET
+BT /F1 9 Tf 0.28 0.36 0.46 rg 38 77 Td (Details: 4 of 4 findings. Use the JSON export for complete text and inventory.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 2208 >>
+stream
+0.07 0.14 0.23 rg 0 731 595 111 re f
+0.12 0.77 0.65 rg 0 731 9 111 re f
+BT /F2 10 Tf 0.43 0.9 0.83 rg 38 810 Td (DEPSCOPE    /    SUPPLY CHAIN SECURITY) Tj ET
+BT /F2 26 Tf 1 1 1 rg 38 764 Td (Prioritized findings) Tj ET
+BT /F2 9 Tf 1 1 1 rg 453 811 Td (PRIVATE   /   MOCK) Tj ET
+BT /F2 10 Tf 0.28 0.36 0.46 rg 38 707 Td (SCAN     81ed28a4-bec6-4065-9d56-b890f5d2ce32) Tj ET
+0.94 0.96 0.97 rg 38 53 519 1 re f
+BT /F1 9 Tf 0.28 0.36 0.46 rg 38 32 Td (Private security report     /     Keep with authorized reviewers) Tj ET
+BT /F2 10 Tf 0.00 0.42 0.40 rg 502 32 Td (2  /  2) Tj ET
+BT /F2 9 Tf 0.28 0.36 0.46 rg 38 683 Td (SEVERITY) Tj ET
+BT /F2 9 Tf 0.28 0.36 0.46 rg 127 683 Td (FINDING   /   AFFECTED PACKAGE   /   ACTION) Tj ET
+0.94 0.96 0.97 rg 38 612 519 59 re f
+BT /F2 9 Tf 0.72 0.16 0.21 rg 46 652 Td (CRITICAL) Tj ET
+BT /F1 8 Tf 0.28 0.36 0.46 rg 46 632 Td (secret) Tj ET
+BT /F2 10 Tf 0.07 0.14 0.23 rg 127 654 Td (Redacted secret finding) Tj ET
+BT /F1 9 Tf 0.28 0.36 0.46 rg 127 637 Td (Hidden) Tj ET
+BT /F1 9 Tf 0.00 0.42 0.40 rg 127 622 Td (Rotate affected credential and review the source privately.) Tj ET
+BT /F2 9 Tf 0.72 0.16 0.21 rg 46 592 Td (HIGH) Tj ET
+BT /F1 8 Tf 0.28 0.36 0.46 rg 46 572 Td (dependency) Tj ET
+BT /F2 10 Tf 0.07 0.14 0.23 rg 127 594 Td (Sample library advisory \(simulated\)) Tj ET
+BT /F1 9 Tf 0.28 0.36 0.46 rg 127 577 Td (example-lib  /  1.0) Tj ET
+BT /F1 9 Tf 0.00 0.42 0.40 rg 127 562 Td (Reported fix \(verify\): 1.1) Tj ET
+0.94 0.96 0.97 rg 38 492 519 59 re f
+BT /F2 9 Tf 0.00 0.42 0.40 rg 46 532 Td (MEDIUM) Tj ET
+BT /F1 8 Tf 0.28 0.36 0.46 rg 46 512 Td (dependency) Tj ET
+BT /F2 10 Tf 0.07 0.14 0.23 rg 127 534 Td (Simulated outdated component) Tj ET
+BT /F1 9 Tf 0.28 0.36 0.46 rg 127 517 Td (example-utils  /  0.8) Tj ET
+BT /F1 9 Tf 0.00 0.42 0.40 rg 127 502 Td (Review the advisory and confirm an upgrade path.) Tj ET
+BT /F2 9 Tf 0.00 0.42 0.40 rg 46 472 Td (INFO) Tj ET
+BT /F1 8 Tf 0.28 0.36 0.46 rg 46 452 Td (sbom) Tj ET
+BT /F2 10 Tf 0.07 0.14 0.23 rg 127 474 Td (Demo inventory notice) Tj ET
+BT /F1 9 Tf 0.28 0.36 0.46 rg 127 457 Td (No package reference) Tj ET
+BT /F1 9 Tf 0.00 0.42 0.40 rg 127 442 Td (Review the advisory and confirm an upgrade path.) Tj ET
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000191 00000 n 
+0000000266 00000 n 
+0000000402 00000 n 
+0000004680 00000 n 
+0000004816 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+7075
+%%EOF

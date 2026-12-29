@@ -45,8 +45,10 @@ func main() {
 		check = connection.Check
 		repo = store.NewPostgres(connection.DB)
 	}
-	if cfg.Environment == "production" {
-		logger.Warn("api_crud_disabled_until_m1_6_authentication")
+	if cfg.Reader != nil {
+		logger.Info("read_only_api_loopback_only")
+	} else if cfg.Environment == "production" {
+		logger.Info("production_data_api_disabled")
 	} else if cfg.DevUserID == "" {
 		logger.Warn("api_crud_disabled", "hint", "run devseed and set DEPSCOPE_DEV_USER_ID")
 	} else {
