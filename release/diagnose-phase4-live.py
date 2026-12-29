@@ -23,7 +23,7 @@ if report["scan_id"] != scan:
     raise SystemExit("Unexpected task scope")
 workspace = pathlib.Path(os.environ["DEPSCOPE_SCAN_WORKSPACE"])
 # Only reproduce scanner CLI failures against the exact generated fixture.
-if set(p.name for p in workspace.iterdir()) != {".git", "go.mod", "go.sum", "main.go"}:
+if set(p.name for p in workspace.iterdir()) != {".git", "go.mod", "go.sum", "main.go", "package.json", "package-lock.json"}:
     raise SystemExit("Refusing diagnostics on non-fixture workspace")
 env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "SSL_CERT_FILE", "XDG_CACHE_HOME", "XDG_CONFIG_HOME") if k in os.environ}
 cmds = {

@@ -65,9 +65,26 @@ export M1_TEST_DATABASE_URL="$DATABASE_URL" M4_TEST_DATABASE_URL="$DATABASE_URL"
 # Keep the workspace minimal: no user source, credentials or arbitrary repository code.
 mkdir -p "$logs/workspace" "$logs/artifacts" "$logs/reports/Downloads" "$logs/bin"
 cp backend/go.mod backend/go.sum "$logs/workspace/"
-printf 'package main\nfunc main() {}\n' > "$logs/workspace/main.go"
+# A Go source fixture with actual package imports and a known vulnerable npm
+# lockfile. No dependency installation or source execution in the scan target.
+cat > "$logs/workspace/main.go" <<'GO'
+package main
+
+import (
+    _ "github.com/gin-gonic/gin"
+    _ "github.com/jackc/pgx/v5/stdlib"
+)
+
+func main() {}
+GO
+cat > "$logs/workspace/package.json" <<'JSON'
+{"name":"depscope-live-fixture","version":"1.0.0","private":true,"dependencies":{"lodash":"4.17.20"}}
+JSON
+cat > "$logs/workspace/package-lock.json" <<'JSON'
+{"name":"depscope-live-fixture","version":"1.0.0","lockfileVersion":3,"requires":true,"packages":{"":{"name":"depscope-live-fixture","version":"1.0.0","dependencies":{"lodash":"4.17.20"}},"node_modules/lodash":{"version":"4.17.20","resolved":"https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz"}}}
+JSON
 git -C "$logs/workspace" init -q
-git -C "$logs/workspace" add go.mod go.sum main.go
+git -C "$logs/workspace" add go.mod go.sum main.go package.json package-lock.json
 git -C "$logs/workspace" -c user.name=DEPSCOPE -c user.email=fixture@depscope.test -c commit.gpgsign=false commit -qm 'Trusted scan fixture'
 export DEPSCOPE_SCAN_WORKSPACE="$logs/workspace" DEPSCOPE_ARTIFACT_DIR="$logs/artifacts"
 export DEPSCOPE_CONTAINER_IMAGE=alpine:3.17.1 REAL_TASK_TIMEOUT=480s
