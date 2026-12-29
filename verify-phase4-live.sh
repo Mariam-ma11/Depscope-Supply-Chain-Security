@@ -101,7 +101,24 @@ export DEPSCOPE_M2_CONFIRM_LOCAL=yes DEPSCOPE_M3_CONFIRM_LOCAL=yes DEPSCOPE_M5_C
 export DEPSCOPE_M3_ROOT_PURL=pkg:golang/scanova/backend
 for member in 2 3 5 6; do
   echo "Running M$member live verifier (new real scan)"
-  HOME="$logs/reports" "$logs/bin/m${member}verify" 2>&1 | tee "$logs/m${member}-live.log"
+  if ! HOME="$logs/reports" "$logs/bin/m${member}verify" 2>&1 | tee "$logs/m${member}-live.log"; then
+    failed_scan="$(sed -n 's/^Fresh scan: //p' "$logs/m${member}-live.log" | tail -1)"
+    if [[ -n "$failed_scan" ]]; then
+      python3 release/diagnose-phase4-live.py "$failed_scan" || true
+    fi
+    # Report only controlled persistence error categories, never raw API logs.
+    python3 - "$logs/live-api.log" <<'PYDIAG'
+import json, re, sys
+for line in open(sys.argv[1]):
+    try: d=json.loads(line)
+    except ValueError: continue
+    if d.get("msg")=="real_result_persistence_failed":
+        kind,reason=d.get("scanner_type",""),d.get("reason","")
+        if kind in ("dependency","sbom","secret","container") and re.fullmatch(r"[a-z0-9_]+",reason):
+            print(f"Persistence {kind}: {reason}")
+PYDIAG
+    exit 1
+  fi
 done
 export M8_SCAN_ID="$(sed -n 's/^Fresh scan: //p' "$logs/m6-live.log" | tail -1)"
 [[ "$M8_SCAN_ID" =~ ^[0-9a-fA-F-]{36}$ ]] || { echo 'Missing real scan ID'; exit 1; }
