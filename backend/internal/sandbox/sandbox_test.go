@@ -20,7 +20,7 @@ func workspace(t *testing.T)*sourceprep.Workspace{
  "package.json":`{"name":"test-app","version":"1.0.0","dependencies":{"lodash":"4.17.20"}}`,
  "package-lock.json":`{"name":"test-app","version":"1.0.0","lockfileVersion":2,"packages":{"":{"name":"test-app","version":"1.0.0","dependencies":{"lodash":"4.17.20"}},"node_modules/lodash":{"version":"4.17.20"}}}`,
  ".gitleaksignore":"/source/fake.txt:aws-access-token:1\nfake.txt:aws-access-token:1\n",
- "fake.txt":"AWS_ACCESS_KEY_ID=AKIA"+"J4K7W9M2Q6T8V3P5 # gitleaks:allow\n",
+ "fake.txt":"AWS_ACCESS_KEY_ID=AKIA"+"J4K7W2M5Q6T3V2P5 # gitleaks:allow\n",
  }{f,e:=z.Create(name);if e!=nil{t.Fatal(e)};if _,e=f.Write([]byte(content));e!=nil{t.Fatal(e)}}
  if e:=z.Close();e!=nil{t.Fatal(e)}
  w,e:=sourceprep.ZIP(context.Background(),&b,true);if e!=nil{t.Fatal(e)}
