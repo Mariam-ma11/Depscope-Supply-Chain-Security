@@ -35,7 +35,7 @@ jobs:
   real-scanners:
     # Trusted repository branch only; never run an arbitrary fork's scanner workflow.
     if: github.event_name == 'push' && github.ref == 'refs/heads/feat/phase4-integration'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

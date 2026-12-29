@@ -16,16 +16,29 @@ test('isolated mock lifecycle, owner history, PDF and JSON downloads',async({pag
   const run=api+'/scans/'+scan+'/execute-mock';
   expect((await request.post(run,{headers})).status()).toBe(202);
   expect((await request.post(run,{headers})).status()).toBe(409);
+  const listed=await request.get(history+'?limit=100',{headers});
+  expect(listed.status()).toBe(200);
+  const listedData=await listed.json();
+  expect(listedData.project_id).toBe(project);
+  expect(listedData.scans.some(s=>s.id===scan&&s.project_id===project)).toBeTruthy();
   await page.goto('/');
   await page.getByLabel('Demo token').fill(token);
   await page.getByRole('button',{name:'Connect',exact:true}).click();
-  await page.getByLabel('Project',{exact:true}).selectOption(project);
-  await page.getByLabel('Scan history').selectOption(scan);
+  const projectSelect=page.getByLabel('Project',{exact:true});
+  await projectSelect.selectOption(project);
+  const historySelect=page.getByLabel('Scan history');
+  await expect(historySelect.locator('option[value="'+scan+'"]')).toHaveCount(1);
+  // Re-selecting the current project must not erase history.
+  await projectSelect.selectOption(project);
+  await expect(historySelect.locator('option[value="'+scan+'"]')).toHaveCount(1);
+  await historySelect.selectOption(scan);
   await expect(page.getByTestId('task-count')).toHaveText('4/4',{timeout:30000});
   await page.getByRole('button',{name:'Reports',exact:true}).click();
   for(const kind of ['PDF','JSON']){
+    const download=page.getByRole('button',{name:'Download '+kind+' report'});
+    await expect(download).toBeEnabled({timeout:30000});
     const pending=page.waitForEvent('download');
-    await page.getByRole('button',{name:'Download '+kind+' report'}).click();
+    await download.click();
     const dl=await pending;
     const contents=readFileSync(await dl.path(),'utf8');
     expect(contents).not.toContain(token);
