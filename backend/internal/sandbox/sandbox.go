@@ -169,7 +169,7 @@ func(r *Runner)ScanContract(ctx context.Context,w *sourceprep.Workspace,kind sca
  entry,args,e:=scannerPlan(string(kind));if e!=nil{return scannercontract.Result{},e}
  raw,e:=r.run(ctx,w,entry,args);if e!=nil{return scannercontract.Result{},e}
  src,e:=w.OwnedRoot();if e!=nil{return scannercontract.Result{},e}
- if kind==scannercontract.Dependency{return scanners.NormalizeIsolatedDependency(ctx,scanID,raw,r.config.AdvisoryProvider)}
+ if kind==scannercontract.Dependency{return scanners.NormalizeIsolatedDependency(ctx,scanID,src,raw,r.config.AdvisoryProvider)}
  return scanners.NormalizeIsolated(kind,scanID,src,artifacts,raw)
 }
 

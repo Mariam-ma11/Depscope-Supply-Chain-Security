@@ -19,7 +19,7 @@ affected-version evidence. Snapshot hashes are printed when building the
 image; operators must rebuild and approve the immutable image periodically.
 
 T03: display reason, observed package version, ecosystem, known manifest type
-(not arbitrary paths), advisory reference, priority, package-specific fixed
+(not arbitrary paths), matching npm/Go direct/transitive evidence, advisory reference, priority, package-specific fixed
 endpoints and manual verification guidance. Fixed endpoints are candidates,
 not verified upgrades or proof of reachability. Unknown stays unknown.
 No dependency changes/installations or remediation commands are run.
