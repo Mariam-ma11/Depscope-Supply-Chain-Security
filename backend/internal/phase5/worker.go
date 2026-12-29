@@ -3,6 +3,8 @@ package phase5
 import(
  "context"
  "errors"
+ "encoding/json"
+ "scanova/backend/internal/m6phase5"
  "log/slog"
  "os"
  "path/filepath"
@@ -25,6 +27,7 @@ type Worker struct{
  Acquire func(context.Context,sourceprep.Request)(*sourceprep.Workspace,error)
  History func(context.Context,sourceprep.Request,int)([]string,bool,error)
  ImageScan func(context.Context,Job,string,*scannercontract.Result)
+ PackageReview func(context.Context,Job,*sourceprep.Workspace,[]scannercontract.Component)(m6phase5.Report,error)
  Logger *slog.Logger
  // Health checks the exclusive worker connection, so a lost lock stops claims.
  Health func(context.Context)error
@@ -69,6 +72,7 @@ func(w *Worker)execute(parent context.Context,j Job){
   result,e:=w.Scanner.ScanContract(ctx,src,scannercontract.ScannerType(kind),j.ScanID,w.Artifacts)
   if e==nil&&kind=="secret"&&result.SecretAnalysis!=nil&&w.History!=nil{w.scanHistory(ctx,req,src.Summary.Commit,j.ScanID,&result)}
   if e==nil&&kind=="container"&&result.ContainerAnalysis!=nil&&w.ImageScan!=nil{w.ImageScan(ctx,j,src.Summary.Commit,&result)}
+  if e==nil&&kind=="sbom"&&w.PackageReview!=nil{if report,err:=w.PackageReview(ctx,j,src,result.Components);err==nil{if b,err:=json.Marshal(report);err==nil&&len(b)<=4<<20{result.PackageReview=b}}}
   if ctx.Err()!=nil{if kind=="sbom"{_ = os.Remove(filepath.Join(w.Artifacts,j.ScanID,"bom.cdx.json"))};return}
   var r *scannercontract.Result;taskCode:="SCANNER_FAILED"
   if e==nil{r=&result;taskCode="";if result.Status==scannercontract.Partial{taskCode="COVERAGE_INCOMPLETE"}}

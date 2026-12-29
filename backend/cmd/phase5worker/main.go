@@ -2,7 +2,7 @@
 package main
 import(
  "context";"errors";"fmt";"log/slog";"os";"os/signal";"path/filepath";"strings";"syscall";"time"
- "scanova/backend/internal/vulnerabilityprocessing";"scanova/backend/internal/config";"scanova/backend/internal/database";"scanova/backend/internal/phase5";"scanova/backend/internal/sandbox";"scanova/backend/internal/sourceprep";"scanova/backend/pkg/scannercontract";"scanova/backend/internal/validation";"regexp"
+ "scanova/backend/internal/vulnerabilityprocessing";"scanova/backend/internal/config";"scanova/backend/internal/database";"scanova/backend/internal/phase5";"scanova/backend/internal/sandbox";"scanova/backend/internal/sourceprep";"scanova/backend/pkg/scannercontract";"scanova/backend/internal/validation";"scanova/backend/internal/m6phase5";"regexp"
 )
 func privateRoot(path string)(string,error){
  if !filepath.IsAbs(path)||path=="/"{return "",errors.New("private absolute worker path required")}
@@ -48,7 +48,18 @@ func run(ctx context.Context,logger *slog.Logger)error{
    if runner.ScanApprovedImage(c,archive,sha,r)!=nil{r.ContainerAnalysis.ImageStatus="failed"}
   }
  }
- w:=phase5.Worker{ImageScan:scanImage,History:history,Store:s,Scanner:runner,Artifacts:artifacts,Acquire:acquire,Logger:logger,Health:func(c context.Context)error{var one int;return conn.QueryRowContext(c,"SELECT 1").Scan(&one)}}
+ var catalog *m6phase5.Catalog
+ catPath,catSHA:=os.Getenv("DEPSCOPE_M6_CATALOG_PATH"),os.Getenv("DEPSCOPE_M6_CATALOG_SHA256")
+ if catPath!=""||catSHA!=""{catalog,e=m6phase5.LoadCatalog(catPath,catSHA);if e!=nil{return e}}
+ policyOwner,policyRepo:=os.Getenv("DEPSCOPE_M6_POLICY_OWNER"),os.Getenv("DEPSCOPE_M6_POLICY_REPOSITORY")
+ split:=func(v string)[]string{if v==""{return nil};return strings.Split(v,",")}
+ policy:=m6phase5.Policy{InternalNPM:split(os.Getenv("DEPSCOPE_M6_INTERNAL_NPM")),ApprovedHosts:split(os.Getenv("DEPSCOPE_M6_APPROVED_NPM_HOSTS"))}
+ if !policy.Valid()||(len(policy.InternalNPM)>0&&(!validation.UUID(policyOwner)||!strings.HasPrefix(policyRepo,"https://github.com/"))){return errors.New("invalid scoped M6 policy")}
+ packageReview:=func(c context.Context,j phase5.Job,src *sourceprep.Workspace,cs []scannercontract.Component)(m6phase5.Report,error){
+  p:=m6phase5.Policy{};if j.OwnerID==policyOwner&&j.RepositoryURL==policyRepo{p=policy}
+  root,e:=src.OwnedRoot();if e!=nil{return m6phase5.Report{},e};return m6phase5.Analyze(c,root,cs,catalog,p)
+ }
+ w:=phase5.Worker{PackageReview:packageReview,ImageScan:scanImage,History:history,Store:s,Scanner:runner,Artifacts:artifacts,Acquire:acquire,Logger:logger,Health:func(c context.Context)error{var one int;return conn.QueryRowContext(c,"SELECT 1").Scan(&one)}}
  return w.Run(ctx)
 }
 func main(){ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop();logger:=slog.New(slog.NewJSONHandler(os.Stdout,nil));if e:=run(ctx,logger);e!=nil{fmt.Fprintln(os.Stderr,"Dedicated Phase 5 worker stopped; check configuration and database");os.Exit(1)}}

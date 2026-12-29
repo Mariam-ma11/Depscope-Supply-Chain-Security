@@ -46,12 +46,14 @@ type Result struct {
 	SBOM            *SBOMArtifact `json:"sbom,omitempty"`
 	Errors          []ScanError   `json:"errors"`
 	// M2.4: structured, public advisory/manifest metadata only; no secrets.
+	PackageReview json.RawMessage `json:"package_review,omitempty"`
 	ContainerAnalysis *ContainerReport `json:"container_analysis,omitempty"`
 	SecretAnalysis *SecretReport `json:"secret_analysis,omitempty"`
 	DependencyAnalysis json.RawMessage `json:"dependency_analysis,omitempty"`
 }
 
 func (r Result) Validate() error {
+	if len(r.PackageReview)>0&&(r.ScannerType!=SBOM||len(r.PackageReview)>4<<20||!json.Valid(r.PackageReview)){return errors.New("invalid package review")}
 	if err := validateM5(r); err != nil { return err }
 	if err := validateM4(r); err != nil { return err }
 	if r.ContractVersion != ContractVersion {
