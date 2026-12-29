@@ -15,6 +15,7 @@ func PersistIsolated(tx *gorm.DB,task models.ScanTask,r scannercontract.Result,a
  var mode string
  if e:=tx.Raw("SELECT execution_mode FROM scans WHERE id=?",task.ScanID).Scan(&mode).Error;e!=nil{return e}
  if mode!="isolated"{return errors.New("isolated scan required")}
- return (&PostgresStore{artifactsDir:artifacts}).saveResult(tx,task,r)
+ if e:=(&PostgresStore{artifactsDir:artifacts}).saveResult(tx,task,r);e!=nil{return e}
+ return persistIsolatedGraph(tx,task,r,artifacts)
 }
 func FinalizeIsolatedRisk(tx *gorm.DB,id string)error{return m1risk.Upsert(tx,id)}

@@ -29,10 +29,14 @@ function sheet(rows){return '<?xml version="1.0" encoding="UTF-8" standalone="ye
 export function dependencyXLSX(report){
  if(!report||report.rows.length>10000)throw Error('Invalid report');
  const info=[['Scan',report.scan_id],['Coverage',report.status],['Mode',report.mode],['Observed ecosystems',report.ecosystems.join(', ')],['Observed manifest types',report.manifest_types.join(', ')],...report.warnings.map(w=>['Warning',w])];
+ return workbookXLSX(info,[dependencyColumns.map(c=>c[1]),...report.rows.map(r=>dependencyColumns.map(c=>r[c[0]]))],"Dependency findings");
+}
+export function workbookXLSX(info,rows,name){
+ if(!Array.isArray(info)||!Array.isArray(rows)||rows.length>30002||typeof name!=="string"||name.length>31)throw Error("Workbook limit");
  return zip([
  ['[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
  ['_rels/.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
- ['xl/workbook.xml','<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Coverage" sheetId="1" r:id="rId1"/><sheet name="Dependency findings" sheetId="2" r:id="rId2"/></sheets></workbook>'],
+ ['xl/workbook.xml','<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Coverage" sheetId="1" r:id="rId1"/><sheet name="'+xml(name)+'" sheetId="2" r:id="rId2"/></sheets></workbook>'],
  ['xl/_rels/workbook.xml.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>'],
- ['xl/worksheets/sheet1.xml',sheet(info)],['xl/worksheets/sheet2.xml',sheet([dependencyColumns.map(c=>c[1]),...report.rows.map(r=>dependencyColumns.map(c=>r[c[0]]))])]]);
+ ['xl/worksheets/sheet1.xml',sheet(info)],['xl/worksheets/sheet2.xml',sheet(rows)]]);
 }
