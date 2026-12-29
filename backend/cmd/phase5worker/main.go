@@ -35,7 +35,11 @@ func run(ctx context.Context,logger *slog.Logger)error{
   token:="";if r.Repository==os.Getenv("DEPSCOPE_SOURCE_TOKEN_REPOSITORY"){token=os.Getenv("DEPSCOPE_SOURCE_GITHUB_TOKEN")}
   return sourceprep.New().GitHub(c,r,token)
  }
- w:=phase5.Worker{Store:s,Scanner:runner,Artifacts:artifacts,Acquire:acquire,Logger:logger,Health:func(c context.Context)error{var one int;return conn.QueryRowContext(c,"SELECT 1").Scan(&one)}}
+ history:=func(c context.Context,r sourceprep.Request,limit int)([]string,bool,error){
+  token:="";if r.Repository==os.Getenv("DEPSCOPE_SOURCE_TOKEN_REPOSITORY"){token=os.Getenv("DEPSCOPE_SOURCE_GITHUB_TOKEN")}
+  return sourceprep.New().FirstParentHistory(c,r,token,limit)
+ }
+ w:=phase5.Worker{History:history,Store:s,Scanner:runner,Artifacts:artifacts,Acquire:acquire,Logger:logger,Health:func(c context.Context)error{var one int;return conn.QueryRowContext(c,"SELECT 1").Scan(&one)}}
  return w.Run(ctx)
 }
 func main(){ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop();logger:=slog.New(slog.NewJSONHandler(os.Stdout,nil));if e:=run(ctx,logger);e!=nil{fmt.Fprintln(os.Stderr,"Dedicated Phase 5 worker stopped; check configuration and database");os.Exit(1)}}

@@ -10,6 +10,7 @@ import(
  "time"
 
  "scanova/backend/internal/sourceprep"
+ "scanova/backend/internal/m4secret"
  "scanova/backend/pkg/scannercontract"
 )
 
@@ -22,6 +23,7 @@ type Worker struct{
  Scanner Scanner
  Artifacts string
  Acquire func(context.Context,sourceprep.Request)(*sourceprep.Workspace,error)
+ History func(context.Context,sourceprep.Request,int)([]string,bool,error)
  Logger *slog.Logger
  // Health checks the exclusive worker connection, so a lost lock stops claims.
  Health func(context.Context)error
@@ -64,6 +66,7 @@ func(w *Worker)execute(parent context.Context,j Job){
   if ctx.Err()!=nil{return}
   if e=w.Store.BeginTask(ctx,j,kind);e!=nil{return}
   result,e:=w.Scanner.ScanContract(ctx,src,scannercontract.ScannerType(kind),j.ScanID,w.Artifacts)
+  if e==nil&&kind=="secret"&&result.SecretAnalysis!=nil&&w.History!=nil{w.scanHistory(ctx,req,src.Summary.Commit,j.ScanID,&result)}
   if ctx.Err()!=nil{if kind=="sbom"{_ = os.Remove(filepath.Join(w.Artifacts,j.ScanID,"bom.cdx.json"))};return}
   var r *scannercontract.Result;taskCode:="SCANNER_FAILED"
   if e==nil{r=&result;taskCode="";if result.Status==scannercontract.Partial{taskCode="COVERAGE_INCOMPLETE"}}
@@ -74,4 +77,23 @@ func(w *Worker)execute(parent context.Context,j Job){
   }
  }
  code=""
+}
+
+// History is separately time-bounded; incomplete coverage is reported, never clean.
+func(w *Worker)scanHistory(ctx context.Context,req sourceprep.Request,commit,scan string,r *scannercontract.Result){
+ c,cancel:=context.WithTimeout(ctx,3*time.Minute);defer cancel()
+ req.Branch="";req.Commit=commit
+ commits,complete,e:=w.History(c,req,3);p:=r.SecretAnalysis;p.HistoryStatus="bounded"
+ if e!=nil{p.HistoryStatus="unavailable"}
+ all:=e==nil
+ for _,sha:=range commits{
+  req.Commit=sha
+  var a *scannercontract.Result
+  if c.Err()==nil{if src,err:=w.Acquire(c,req);err==nil{
+    if src.Summary.Commit==sha{if v,err:=w.Scanner.ScanContract(c,src,scannercontract.Secret,scan,w.Artifacts);err==nil{a=&v}}
+    if src.Close()!=nil{a=nil}
+  }}
+  if !m4secret.Append(r,sha,a){all=false}
+ }
+ if complete&&all{p.HistoryStatus="first-parent-complete"}else{r.Status=scannercontract.Partial}
 }

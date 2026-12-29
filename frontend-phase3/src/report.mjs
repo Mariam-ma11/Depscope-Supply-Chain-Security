@@ -10,7 +10,7 @@ const clean=(v,max)=> {
   const s=String(v??'Unknown').replace(/[^ -~]/g,'?');
   return (s.length>max?s.slice(0,max-3)+'...':s).replace(/[()\\]/g,'\\$&');
 };
-function assemble(streams) {
+export function assemble(streams) {
   const objects=['<< /Type /Catalog /Pages 2 0 R >>',
     `<< /Type /Pages /Count ${streams.length} /Kids [${streams.map((_,i)=>`${5+2*i} 0 R`).join(' ')}] >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',

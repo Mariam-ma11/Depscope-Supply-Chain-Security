@@ -35,7 +35,7 @@ tasks = {t["scanner_type"]:t for t in call("GET",f"/scans/{scan}/tasks")["tasks"
 statuses = {key:value["status"] for key,value in tasks.items()}
 assert job["status"] == "partial", (job["status"], statuses)
 assert set(tasks)=={"sbom","secret","dependency","container"}
-assert statuses["sbom"]=="completed" and statuses["secret"]=="completed", statuses
+assert statuses["sbom"]=="completed" and statuses["secret"] in ("completed","partial"), statuses
 assert statuses["container"]=="partial", statuses
 assert statuses["dependency"] == "partial", statuses
 analysis=call("GET",f"/scans/{scan}/dependency-analysis")

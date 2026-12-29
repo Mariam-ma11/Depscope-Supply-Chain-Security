@@ -22,6 +22,7 @@ import (
  "scanova/backend/internal/scanners"
  "scanova/backend/internal/vulnerabilityprocessing"
  "scanova/backend/pkg/scannercontract"
+ "scanova/backend/internal/m4secret"
 )
 
 const maxOutput = 16 << 20
@@ -169,6 +170,7 @@ func(r *Runner)ScanContract(ctx context.Context,w *sourceprep.Workspace,kind sca
  entry,args,e:=scannerPlan(string(kind));if e!=nil{return scannercontract.Result{},e}
  raw,e:=r.run(ctx,w,entry,args);if e!=nil{return scannercontract.Result{},e}
  src,e:=w.OwnedRoot();if e!=nil{return scannercontract.Result{},e}
+ if kind==scannercontract.Secret{return m4secret.Normalize(scanID,w.Summary.Commit,raw)}
  if kind==scannercontract.Dependency{return scanners.NormalizeIsolatedDependency(ctx,scanID,src,raw,r.config.AdvisoryProvider)}
  return scanners.NormalizeIsolated(kind,scanID,src,artifacts,raw)
 }
