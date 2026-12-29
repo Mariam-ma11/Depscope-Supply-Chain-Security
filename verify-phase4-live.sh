@@ -15,12 +15,13 @@ go version | grep -q '^go version go' || { echo 'BLOCKED: Go compiler unavailabl
 docker info >/dev/null 2>&1 || { echo 'BLOCKED: start Docker Desktop'; exit 2; }
 logs="$(mktemp -d "$root/checks.XXXXXXXX")"
 printf 'Private logs: %s\n' "$logs"
-db='' api_pid='' ui_pid=''
+db='' api_pid='' ui_pid='' fixture=''
 cleanup() {
   [[ -z "$ui_pid" ]] || { kill "$ui_pid" 2>/dev/null || true; wait "$ui_pid" 2>/dev/null || true; }
   [[ -z "$api_pid" ]] || { kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true; }
   [[ -z "$db" ]] || docker rm -fv "$db" >/dev/null 2>&1 || true
   rm -f "$logs/token"
+  [[ -z "$fixture" ]] || rm -rf -- "$fixture"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -63,11 +64,15 @@ export DATABASE_URL="postgres://postgres:$pass@127.0.0.1:$port/scanova_test?sslm
 unset pass
 export M1_TEST_DATABASE_URL="$DATABASE_URL" M4_TEST_DATABASE_URL="$DATABASE_URL"
 # Keep the workspace minimal: no user source, credentials or arbitrary repository code.
-mkdir -p "$logs/workspace" "$logs/artifacts" "$logs/reports/Downloads" "$logs/bin"
-cp backend/go.mod backend/go.sum "$logs/workspace/"
+# OSV honors ignore rules. Do not nest the fixture beneath this repository's
+# ignored checks.* log directory. Keep it in its own canonical Git worktree.
+fixture="$(mktemp -d "${TMPDIR:-/tmp}/depscope-p4-fixture.XXXXXXXX")"
+fixture="$(cd "$fixture" && pwd -P)"
+mkdir -p "$logs/artifacts" "$logs/reports/Downloads" "$logs/bin"
+cp backend/go.mod backend/go.sum "$fixture/"
 # A Go source fixture with actual package imports and a known vulnerable npm
 # lockfile. No dependency installation or source execution in the scan target.
-cat > "$logs/workspace/main.go" <<'GO'
+cat > "$fixture/main.go" <<'GO'
 package main
 
 import (
@@ -77,16 +82,16 @@ import (
 
 func main() {}
 GO
-cat > "$logs/workspace/package.json" <<'JSON'
+cat > "$fixture/package.json" <<'JSON'
 {"name":"depscope-live-fixture","version":"1.0.0","private":true,"dependencies":{"lodash":"4.17.20"}}
 JSON
-cat > "$logs/workspace/package-lock.json" <<'JSON'
+cat > "$fixture/package-lock.json" <<'JSON'
 {"name":"depscope-live-fixture","version":"1.0.0","lockfileVersion":3,"requires":true,"packages":{"":{"name":"depscope-live-fixture","version":"1.0.0","dependencies":{"lodash":"4.17.20"}},"node_modules/lodash":{"version":"4.17.20","resolved":"https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz"}}}
 JSON
-git -C "$logs/workspace" init -q
-git -C "$logs/workspace" add go.mod go.sum main.go package.json package-lock.json
-git -C "$logs/workspace" -c user.name=DEPSCOPE -c user.email=fixture@depscope.test -c commit.gpgsign=false commit -qm 'Trusted scan fixture'
-export DEPSCOPE_SCAN_WORKSPACE="$logs/workspace" DEPSCOPE_ARTIFACT_DIR="$logs/artifacts"
+git -C "$fixture" init -q
+git -C "$fixture" add go.mod go.sum main.go package.json package-lock.json
+git -C "$fixture" -c user.name=DEPSCOPE -c user.email=fixture@depscope.test -c commit.gpgsign=false commit -qm 'Trusted scan fixture'
+export DEPSCOPE_SCAN_WORKSPACE="$fixture" DEPSCOPE_ARTIFACT_DIR="$logs/artifacts"
 export DEPSCOPE_CONTAINER_IMAGE=alpine:3.17.1 REAL_TASK_TIMEOUT=480s
 # Devseed must run BEFORE enabling the real orchestrator (it requires an owner).
 (cd backend && go run ./cmd/migrate up && go build -o "$logs/bin/api" ./cmd/api && for member in 2 3 5 6; do go build -o "$logs/bin/m${member}verify" "./cmd/m${member}verify"; done) >"$logs/setup.log" 2>&1
