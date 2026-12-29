@@ -64,7 +64,7 @@ func New(c Config)(*Runner,error){
 func scannerPlan(kind string)(string,[]string,error){
  switch kind{
  case "sbom":return "/usr/local/bin/syft",[]string{"scan","dir:/source","-o","cyclonedx-json","--quiet"},nil
- case "secret":return "/usr/local/bin/gitleaks",[]string{"dir","/source","--config","/rules/gitleaks.toml","--gitleaks-ignore-path","/rules/ignore","--report-format","json","--report-path","/dev/stdout","--exit-code","0","--no-banner","--ignore-gitleaks-allow","--redact=100","--log-level","error"},nil
+ case "secret":return "/usr/local/bin/gitleaks",[]string{"dir","/source","--config","/rules/gitleaks.toml","--gitleaks-ignore-path","/rules/ignore","--report-format","json","--report-path","-","--exit-code","0","--no-banner","--ignore-gitleaks-allow","--redact=100","--log-level","error"},nil
  default:return "",nil,errors.New("scanner not enabled for isolated execution")
  }
 }
@@ -100,6 +100,15 @@ func(r *Runner)run(parent context.Context,w *sourceprep.Workspace,entry string,a
  dirCanonical,e:=filepath.EvalSymlinks(dir);if e!=nil||strings.ContainsAny(dirCanonical,",\r\n"){return nil,errors.New("unsupported snapshot path")}
  snapshot:=filepath.Join(dirCanonical,"input")
  if e=snapshotCopy(ctx,src,snapshot);e!=nil{return nil,e}
+ // Gitleaks automatically loads /source/.gitleaksignore even with an
+ // explicit trusted ignore file. Preserve its bytes under an inert name.
+ if entry=="/usr/local/bin/gitleaks"{
+  ignore:=filepath.Join(snapshot,".gitleaksignore")
+  if info,e:=os.Lstat(ignore);e==nil&&info.Mode().IsRegular(){
+   f,e:=os.CreateTemp(snapshot,".depscope-source-ignore-");if e!=nil{return nil,errors.New("cannot neutralize repository ignore policy")}
+   target:=f.Name();if f.Close()!=nil||os.Rename(ignore,target)!=nil{return nil,errors.New("cannot neutralize repository ignore policy")}
+  }else if e!=nil&&!os.IsNotExist(e){return nil,errors.New("repository ignore policy unavailable")}
+ }
  var nonce [16]byte;if _,e=rand.Read(nonce[:]);e!=nil{return nil,errors.New("cannot allocate sandbox")}
  name:="depscope-sandbox-"+hex.EncodeToString(nonce[:])
  // Always remove the container, including after timeout or a partially successful create.
