@@ -52,7 +52,7 @@ export function securityPDF(snapshot) {
   const top=buckets.flat().slice(0,60);
   const completed=kinds.filter(k=>byType.get(k)==='completed').length;
   const mode=scan.execution_mode==='real'?'REAL':scan.execution_mode==='mock'?'MOCK':scan.execution_mode==='isolated'?'ISOLATED':'UNVERIFIED';
-  const full=mode==='REAL'&&completed===4&&scan.status==='completed';
+  const full=['REAL','ISOLATED'].includes(mode)&&completed===4&&scan.status==='completed';
   const pages=1+Math.ceil(top.length/10);
   let content='';
   const streams=[];
@@ -96,8 +96,10 @@ export function securityPDF(snapshot) {
     label(462,315+26*i,state??'Missing',10,state==='completed'?teal:red,true,14);
   });
   label(335,430,'Scan status   /   '+scan.status,10,ink,true);
+  label(38,448,'Commit: '+(/^[a-f0-9]{40}$/.test(scan.commit_sha??'')?scan.commit_sha:'Unavailable'),9,muted);
+  label(335,448,'Policy: '+(snapshot.security_gate?.scan_id===scan.id?snapshot.security_gate.decision:'Unavailable'),9,muted);
   rect(38,467,519,69,full?pale:'1 0.94 0.9');
-  label(51,490,full?'All four tasks completed':mode!=='REAL'?'Demonstration or unverified scan':'Incomplete coverage',12,full?teal:red,true);
+  label(51,490,full?'All four tasks completed':!['REAL','ISOLATED'].includes(mode)?'Demonstration or unverified scan':'Incomplete coverage',12,full?teal:red,true);
   label(51,513,full?'Review the inventory and remaining unknowns before making release decisions.':'Missing or simulated results cannot establish that a project is safe.',10);
   label(38,573,'Package review',15,ink,true);
   label(38,597,`Assessments: ${reviews.length}      Eligible: ${risk?.eligible_packages??'Unknown'}      Unassessed: ${risk?.unassessed??'Unknown'}`,11);

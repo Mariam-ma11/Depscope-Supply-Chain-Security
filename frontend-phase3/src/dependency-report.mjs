@@ -40,3 +40,21 @@ export function workbookXLSX(info,rows,name){
  ['xl/_rels/workbook.xml.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>'],
  ['xl/worksheets/sheet1.xml',sheet(info)],['xl/worksheets/sheet2.xml',sheet(rows)]]);
 }
+
+export function workbookSheets(sheets){
+ if(!Array.isArray(sheets)||!sheets.length||sheets.length>12)throw Error('Workbook limit');
+ let chars=0;
+ const names=new Set();
+ for(const [name,rows] of sheets){
+  if(typeof name!=='string'||!name||name.length>31||/[:\\/?*\[\]]/.test(name)||names.has(name.toLowerCase())||!Array.isArray(rows)||rows.length>30002)throw Error('Workbook limit');
+  names.add(name.toLowerCase());
+  for(const row of rows){if(!Array.isArray(row)||row.length>26)throw Error('Workbook column limit');for(const cell of row){const s=String(cell??'');if(s.length>32767)throw Error('Workbook cell limit');chars+=s.length+64;if(chars>12000000)throw Error('Workbook size limit; use full JSON instead')}}
+ }
+ const files=[
+ ['[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheets.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>'],
+ ['_rels/.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+ ['xl/workbook.xml','<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map(([name],i)=>'<sheet name="'+xml(name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'],
+ ['xl/_rels/workbook.xml.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'</Relationships>'],
+ ...sheets.map(([,rows],i)=>['xl/worksheets/sheet'+(i+1)+'.xml',sheet(rows)])];
+ return zip(files)
+}
