@@ -48,8 +48,10 @@ jobs:
               cp -L --parents "$lib" "$context/runtime/"
             done
           done
-          printf '[extend]\nuseDefault = true\n' > "$context/gitleaks.toml"
-          touch "$context/ignore"
+          mkdir -m 0755 "$context/rules"
+          printf '[extend]\nuseDefault = true\n' > "$context/rules/gitleaks.toml"
+          touch "$context/rules/ignore"
+          chmod 0444 "$context/rules/gitleaks.toml" "$context/rules/ignore"
           docker build -q -f release/isolated-scanner.Dockerfile -t depscope-t02-scanners:ci "$context"
           echo "DEPSCOPE_ISOLATED_IMAGE=$(docker image inspect --format '{{.Id}}' depscope-t02-scanners:ci)" >> "$GITHUB_ENV"
       - name: Docker boundary, real scanner output and timeout cleanup
