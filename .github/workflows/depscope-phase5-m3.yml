@@ -124,9 +124,9 @@ jobs:
           "$RUNNER_TEMP/sbom-schema-env/bin/pip" install --quiet jsonschema==4.23.0
           mkdir -p "$RUNNER_TEMP/sbom-schemas"
           for schema in bom-1.6.schema.json spdx.schema.json jsf-0.82.schema.json; do
-            curl --fail --silent --show-error --location --retry 2 --max-time 60 "https://raw.githubusercontent.com/CycloneDX/specification/master/schema/$schema" -o "$RUNNER_TEMP/sbom-schemas/$schema"
+            curl --fail --silent --show-error --location --retry 2 --max-time 60 "https://raw.githubusercontent.com/CycloneDX/specification/52dc6af1178c975df9b4e880ed34fee682daa7de/schema/$schema" -o "$RUNNER_TEMP/sbom-schemas/$schema"
           done
-          curl --fail --silent --show-error --location --retry 2 --max-time 60 https://raw.githubusercontent.com/spdx/spdx-spec/development/v2.3/schemas/spdx-schema.json -o "$RUNNER_TEMP/sbom-schemas/spdx-2.3.json"
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 https://raw.githubusercontent.com/spdx/spdx-spec/aadf3b0b8dbbabdb4d880b0fc714255fea436ff7/schemas/spdx-schema.json -o "$RUNNER_TEMP/sbom-schemas/spdx-2.3.json"
           "$RUNNER_TEMP/sbom-schema-env/bin/python" backend/scripts/phase5_m3_schema.py
       - name: Remove sandbox remnants on disposable CI daemon
         if: always()
