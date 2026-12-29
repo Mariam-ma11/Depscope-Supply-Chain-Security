@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/.env
+**/.env.*
+**/__pycache__
+**/dist
+checks.*
+*.log
+*.zip
+*.token

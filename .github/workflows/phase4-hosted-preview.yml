@@ -1,0 +1,59 @@
+name: Phase 4 hosted preview
+on:
+  push:
+    branches: [deploy/phase4-preview]
+permissions:
+  contents: read
+jobs:
+  hosted-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build original dashboard and read-only API
+        run: docker build -f Dockerfile.phase4-preview -t depscope-preview:ci .
+      - name: Test isolated actual PostgreSQL and protected preview endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          pass="$(openssl rand -hex 24)"
+          token="$(openssl rand -hex 32)"
+          echo "::add-mask::$pass"
+          echo "::add-mask::$token"
+          docker network create preview-ci
+          trap 'docker rm -f preview-db preview-app >/dev/null 2>&1 || true; docker network rm preview-ci >/dev/null 2>&1 || true' EXIT
+          docker run -d --name preview-db --network preview-ci -e POSTGRES_PASSWORD="$pass" -e POSTGRES_DB=depscope_preview postgres:16
+          for i in {1..40}; do
+            docker exec preview-db pg_isready -U postgres -d depscope_preview && break
+            sleep 1
+          done
+          docker run -d --name preview-app --network preview-ci -p 127.0.0.1:10000:10000 -e APP_ENV=production -e DEPSCOPE_REAL_SCAN_ENABLED=false -e HOSTED_PREVIEW_TOKEN="$token" -e PORT=10000 -e RENDER_EXTERNAL_URL=https://preview.example.test -e DATABASE_URL="postgres://postgres:$pass@preview-db:5432/depscope_preview?sslmode=disable" depscope-preview:ci
+          for i in {1..60}; do
+            curl -fsS http://127.0.0.1:10000/ready && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:10000/ | grep 'data-mode="hosted-preview"'
+          TOKEN="$token" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const base='http://127.0.0.1:10000/api/v1';
+          const auth={Authorization:'Bearer '+process.env.TOKEN};
+          const req=(path,method='GET',headers=auth)=>fetch(base+path,{method,headers});
+          assert.equal((await req('/projects','GET',{})).status,401);
+          assert.equal((await req('/projects','GET',{Authorization:'Bearer wrong'})).status,401);
+          assert.equal((await req('/projects','POST')).status,405);
+          const projects=await (await req('/projects')).json();
+          assert.equal(projects.projects.length,1);
+          const p=projects.projects[0].id;
+          const history=await (await req('/projects/'+p+'/scans')).json();
+          assert.equal(history.scans[0].execution_mode,'mock');
+          const s='/scans/'+history.scans[0].id;
+          assert.equal((await req(s+'/execute-real','POST')).status,405);
+          for (const [suffix,key,n] of [['/tasks','tasks',4],['/findings','findings',4],['/sbom','components',3],['/package-risks','risks',3]]) {
+            const r=await req(s+suffix); assert.equal(r.status,200,suffix);
+            const d=await r.json(); assert.equal(d[key].length,n,suffix);
+          }
+          const risk=await (await req(s+'/unified-risk')).json();
+          assert.equal(risk.package_review.unassessed,3);
+          assert.equal(risk.scanner_risk,null);
+          console.log('Hosted preview: actual read-only PostgreSQL API, auth, fixture report inventory and unknown risk verified');
+          JS
