@@ -174,7 +174,7 @@ func extract(ctx context.Context,z *zip.Reader,root string,strip bool,s *Summary
   n:=strings.TrimSuffix(f.Name,"/")
   if !safePath(n){return errors.New("ZIP contains unsafe path")}
   isDir:=f.FileInfo().IsDir()
-  if !isDir&&!f.Mode().IsRegular(){return errors.New("ZIP contains symbolic link or special file")}
+  if f.Mode().Type()!=0&&f.Mode().Type()!=os.ModeDir{return errors.New("ZIP contains symbolic link or special file")}
   if strip {
    p:=strings.SplitN(n,"/",2)
    if outer==""{outer=p[0]}
@@ -214,4 +214,14 @@ func identify(n string,s *Summary,e,l map[string]bool){
  if strings.HasSuffix(b,".csproj"){eco="NuGet"}
  if eco!=""{e[eco]=true;s.ManifestCount++;s.Manifests=append(s.Manifests,n)}
  if b=="dockerfile"||strings.HasPrefix(b,"dockerfile.")||strings.HasSuffix(b,".dockerfile")||b=="compose.yaml"||b=="compose.yml"||b=="docker-compose.yml"||b=="docker-compose.yaml"{s.ContainerFiles++}
+}
+
+// OwnedRoot checks that the caller has not substituted a different source path.
+// Workspaces are private, process-owned and must not be modified concurrently.
+func (w *Workspace) OwnedRoot() (string,error) {
+ if w==nil || w.dir=="" || w.Root!=filepath.Join(w.dir,"source"){return "",errors.New("invalid source workspace")}
+ base,e:=filepath.EvalSymlinks(w.dir);if e!=nil{return "",errors.New("source workspace missing")}
+ root:=filepath.Join(base,"source");info,e:=os.Lstat(root)
+ if e!=nil||!info.IsDir()||info.Mode()&os.ModeSymlink!=0{return "",errors.New("invalid source root")}
+ return root,nil
 }
