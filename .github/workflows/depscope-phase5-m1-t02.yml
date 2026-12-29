@@ -60,8 +60,11 @@ jobs:
           go test -race -count=1 -v ./internal/sandbox -run '^TestDocker'
       - name: Real source acquisition through CLI
         working-directory: backend
+        env:
+          DEPSCOPE_SOURCE_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          ./isolatedscan --repo https://github.com/octocat/Hello-World --branch master --authorized > /tmp/isolated-result.json
+          # Read-only ephemeral token is scoped to this authorized repository.
+          ./isolatedscan --repo "https://github.com/$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" --authorized > /tmp/isolated-result.json
           python3 -c 'import json; d=json.load(open("/tmp/isolated-result.json")); assert d["execution_mode"]=="isolated_real" and len(d["results"])==2; print("PASS: GitHub source to isolated scanner execution")'
       - name: Clean test containers
         if: always()
