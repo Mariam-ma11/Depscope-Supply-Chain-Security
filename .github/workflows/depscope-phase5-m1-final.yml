@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   acceptance:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 28
     services:
       postgres:
@@ -49,7 +49,7 @@ jobs:
           go run ./cmd/migrate up
           DEPSCOPE_PHASE5_TEST_DB="$DATABASE_URL" go test -race -count=1 -v ./internal/phase5
           # Established tests load their own local auth configuration.
-          env -u DEPSCOPE_PHASE5_ENABLED -u DATABASE_URL -u APP_ENV -u ALLOWED_ORIGINS go test -race -count=1 ./internal/sourceprep ./internal/sandbox ./internal/router ./internal/handlers ./internal/config ./internal/m1risk ./internal/orchestrator ./internal/scanners ./pkg/scannercontract
+          env -u DEPSCOPE_PHASE5_ENABLED -u DATABASE_URL -u APP_ENV -u ALLOWED_ORIGINS -u HTTP_PORT -u DEPSCOPE_RATE_LIMIT_PER_MINUTE go test -race -count=1 ./internal/sourceprep ./internal/sandbox ./internal/router ./internal/handlers ./internal/config ./internal/m1risk ./internal/orchestrator ./internal/scanners ./pkg/scannercontract
           go vet ./internal/phase5 ./internal/sandbox ./cmd/phase5worker ./cmd/phase5invite
           go build -o "$RUNNER_TEMP/phase5-api" ./cmd/api
           go build -o "$RUNNER_TEMP/phase5-worker" ./cmd/phase5worker
@@ -90,7 +90,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm test
           npm run build
-          npx --no-install playwright install chromium
+          npx --no-install playwright install --with-deps chromium
       - name: Real repository worker, authenticated HTTP and existing dashboard
         env:
           DEPSCOPE_SOURCE_GITHUB_TOKEN: ${{ github.token }}
@@ -106,13 +106,13 @@ jobs:
           export P5_OTHER_TOKEN="$("$RUNNER_TEMP/phase5-invite" --email phase5-other@example.invalid 2>/dev/null)"
           echo "::add-mask::$P5_TEST_TOKEN"
           echo "::add-mask::$P5_OTHER_TOKEN"
-          "$RUNNER_TEMP/phase5-api" > "$RUNNER_TEMP/p5-api.log" 2>&1 & api=$!
+          env -u DEPSCOPE_SOURCE_GITHUB_TOKEN -u DEPSCOPE_SOURCE_TOKEN_REPOSITORY "$RUNNER_TEMP/phase5-api" > "$RUNNER_TEMP/p5-api.log" 2>&1 & api=$!
           "$RUNNER_TEMP/phase5-worker" > "$RUNNER_TEMP/p5-worker.log" 2>&1 & worker=$!
           (cd frontend-phase3 && npm run preview > "$RUNNER_TEMP/p5-web.log" 2>&1) & web=$!
           trap 'kill "$api" "$worker" "$web" 2>/dev/null || true; wait "$worker" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8090/ready >/dev/null && curl -fsS http://127.0.0.1:5178/ >/dev/null; then break; fi; sleep 1; done
           python3 backend/scripts/phase5_live.py
-          (cd frontend-phase3 && node tests/phase5-live-browser.mjs)
+          (cd frontend-phase3 && node tests/phase5-live-browser.mjs && npx --no-install playwright test tests/m8-p4.spec.mjs tests/m2-p4-t04.spec.mjs --timeout=30000)
       - name: Remove sandbox remnants on disposable CI daemon
         if: always()
         run: docker ps -aq --filter label=com.depscope.sandbox=m1-phase5 | xargs -r docker rm -f -v

@@ -51,7 +51,7 @@ export function securityPDF(snapshot) {
   }
   const top=buckets.flat().slice(0,60);
   const completed=kinds.filter(k=>byType.get(k)==='completed').length;
-  const mode=scan.execution_mode==='real'?'REAL':scan.execution_mode==='mock'?'MOCK':'UNVERIFIED';
+  const mode=scan.execution_mode==='real'?'REAL':scan.execution_mode==='mock'?'MOCK':scan.execution_mode==='isolated'?'ISOLATED':'UNVERIFIED';
   const full=mode==='REAL'&&completed===4&&scan.status==='completed';
   const pages=1+Math.ceil(top.length/10);
   let content='';
