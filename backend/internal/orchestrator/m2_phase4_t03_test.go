@@ -15,11 +15,11 @@ func TestM2P4T03ReportCorrespondence(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, mutate := range map[string]func(*scannercontract.Finding){
-		"id": func(x *scannercontract.Finding) { x.ID = "wrong" },
-		"package": func(x *scannercontract.Finding) { x.PackageName = "wrong" },
-		"version": func(x *scannercontract.Finding) { x.InstalledVersion = "wrong" },
+		"id":       func(x *scannercontract.Finding) { x.ID = "wrong" },
+		"package":  func(x *scannercontract.Finding) { x.PackageName = "wrong" },
+		"version":  func(x *scannercontract.Finding) { x.InstalledVersion = "wrong" },
 		"advisory": func(x *scannercontract.Finding) { x.VulnerabilityID = "wrong" },
-		"fix": func(x *scannercontract.Finding) { x.FixedVersion = "wrong" },
+		"fix":      func(x *scannercontract.Finding) { x.FixedVersion = "wrong" },
 		"severity": func(x *scannercontract.Finding) { x.Severity = scannercontract.Low },
 		"category": func(x *scannercontract.Finding) { x.Category = "other" },
 	} {
