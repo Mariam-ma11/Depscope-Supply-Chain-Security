@@ -9,6 +9,7 @@ import (
 	"scanova/backend/internal/database"
 	"scanova/backend/internal/dependencyintegration"
 	"scanova/backend/internal/orchestrator"
+ "scanova/backend/internal/phase5"
 	"scanova/backend/internal/router"
 	"scanova/backend/internal/scanners"
 	"scanova/backend/internal/server"
@@ -45,7 +46,13 @@ func main() {
 		check = connection.Check
 		repo = store.NewPostgres(connection.DB)
 	}
-	if cfg.Reader != nil {
+	var p5 *phase5.Store
+ if cfg.Phase5Enabled{
+    if connection==nil{logger.Error("phase5_database_required");os.Exit(1)}
+    p5=phase5.New(connection.DB)
+    if p5.CheckSchema(ctx)!=nil{logger.Error("phase5_migration_required");os.Exit(1)}
+    logger.Info("phase5_invited_user_api_enabled_loopback")
+ } else if cfg.Reader != nil {
 		logger.Info("read_only_api_loopback_only")
 	} else if cfg.Environment == "production" {
 		logger.Info("production_data_api_disabled")
@@ -103,7 +110,7 @@ func main() {
 			os.Exit(1)
 		}
 	}
-	srv := server.New(cfg, router.NewWithScanners(cfg, logger, check, repo, engine, realEngine))
+	srv := server.New(cfg, router.NewWithPhase5(cfg, logger, check, repo, engine, realEngine,p5))
 	logger.Info("server_starting", "port", cfg.Port, "environment", cfg.Environment)
 	if err := server.Run(ctx, srv, cfg.ShutdownTimeout, logger); err != nil {
 		logger.Error("server_failed", "error", err)

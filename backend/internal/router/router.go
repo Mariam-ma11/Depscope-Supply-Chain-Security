@@ -12,6 +12,7 @@ import (
 	"scanova/backend/internal/handlers"
 	"scanova/backend/internal/middleware"
 	"scanova/backend/internal/orchestrator"
+ "scanova/backend/internal/phase5"
 	"scanova/backend/internal/store"
 	"scanova/backend/internal/validation"
 )
@@ -39,7 +40,10 @@ func NewWithOrchestrator(cfg config.Config, logger *slog.Logger, dbCheck func(co
 // NewWithScanners preserves mock operation while optionally registering
 // the separate, loopback-only real execution endpoint.
 func NewWithScanners(cfg config.Config, logger *slog.Logger, dbCheck func(context.Context) error, repo store.Repository, mock, real *orchestrator.Engine) *gin.Engine {
-	gin.SetMode(gin.ReleaseMode)
+	return NewWithPhase5(cfg,logger,dbCheck,repo,mock,real,nil)
+}
+func NewWithPhase5(cfg config.Config,logger *slog.Logger,dbCheck func(context.Context)error,repo store.Repository,mock,real *orchestrator.Engine,p5 *phase5.Store)*gin.Engine{
+ gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.Use(middleware.RequestID(), middleware.Logging(logger), middleware.Recovery(logger), middleware.CORS(cfg.AllowedOrigins), middleware.SecurityHeaders())
 	r.NoRoute(api.NotFound)
@@ -55,9 +59,12 @@ func NewWithScanners(cfg config.Config, logger *slog.Logger, dbCheck func(contex
 	})
 	v1 := r.Group("/api/v1")
 	v1.GET("/ping", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"message": "pong"}) })
-	if repo == nil {
-		return r
-	}
+	if cfg.Phase5Enabled {
+        // Explicitly fail closed if the new service was not wired.
+        if p5!=nil&&repo!=nil{phase5.Register(v1,p5,repo,cfg.RateLimitPerMinute)}
+        return r
+    }
+    if repo == nil {return r}
 	protected := v1.Group("")
 	protected.Use(middleware.RateLimit(cfg.RateLimitPerMinute))
 	var h *handlers.Handler

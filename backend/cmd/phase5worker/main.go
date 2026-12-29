@@ -1,0 +1,39 @@
+// Separate dedicated worker process; do not mount Docker socket into API service.
+package main
+import(
+ "context";"errors";"fmt";"log/slog";"os";"os/signal";"path/filepath";"strings";"syscall";"time"
+ "scanova/backend/internal/config";"scanova/backend/internal/database";"scanova/backend/internal/phase5";"scanova/backend/internal/sandbox";"scanova/backend/internal/sourceprep"
+)
+func privateRoot(path string)(string,error){
+ if !filepath.IsAbs(path)||path=="/"{return "",errors.New("private absolute worker path required")}
+ if e:=os.MkdirAll(path,0700);e!=nil{return "",e}
+ abs,e:=filepath.EvalSymlinks(path);if e!=nil||abs!=filepath.Clean(path){return "",errors.New("symlinked path rejected")}
+ i,e:=os.Stat(abs);if e!=nil||!i.IsDir()||i.Mode().Perm()!=0700{return "",errors.New("worker directory must be private (0700)")}
+ return abs,nil
+}
+func run(ctx context.Context,logger *slog.Logger)error{
+ cfg,e:=config.Load();if e!=nil||!cfg.Phase5Enabled||os.Getenv("DEPSCOPE_DEDICATED_WORKER")!="yes"{return errors.New("explicit Phase 5 dedicated worker configuration required")}
+ db,e:=database.Open(ctx,cfg);if e!=nil{return e};defer db.Close()
+ s:=phase5.New(db.DB);if e=s.CheckSchema(ctx);e!=nil{return errors.New("phase 5 migration required")}
+ // Only one worker owns this database's dedicated runtime. No concurrent startup janitor.
+ conn,e:=db.SQL.Conn(ctx);if e!=nil{return e};defer conn.Close()
+ var locked bool;if e=conn.QueryRowContext(ctx,"SELECT pg_try_advisory_lock(75801635)").Scan(&locked);e!=nil||!locked{return errors.New("worker already active or lock unavailable")}
+ defer conn.ExecContext(context.Background(),"SELECT pg_advisory_unlock(75801635)")
+ work,e:=privateRoot(os.Getenv("DEPSCOPE_PHASE5_WORK_ROOT"));if e!=nil{return e}
+ artifacts,e:=privateRoot(os.Getenv("DEPSCOPE_PHASE5_ARTIFACT_DIR"));if e!=nil{return e}
+ if artifacts==work||strings.HasPrefix(artifacts,work+string(filepath.Separator))||strings.HasPrefix(work,artifacts+string(filepath.Separator)){return errors.New("worker and artifact roots must be distinct")}
+ socket:=os.Getenv("DEPSCOPE_DOCKER_SOCKET");if socket==""{socket="/var/run/docker.sock"}
+ runner,e:=sandbox.New(sandbox.Config{Image:os.Getenv("DEPSCOPE_ISOLATED_IMAGE"),Socket:socket,Timeout:3*time.Minute});if e!=nil{return e}
+ clean,stop:=context.WithTimeout(ctx,30*time.Second);e=runner.CleanupOrphans(clean);stop();if e!=nil{return e}
+ temp:=filepath.Join(work,"runtime-tmp");if e=os.RemoveAll(temp);e!=nil{return e};if e=os.Mkdir(temp,0700);e!=nil{return e}
+ if e=os.Setenv("TMPDIR",temp);e!=nil{return e};defer os.RemoveAll(temp)
+ // Shared credentials are never tried on arbitrary repositories. An operator
+ // may supply a CI/public-read credential scoped to exactly one approved repo.
+ acquire:=func(c context.Context,r sourceprep.Request)(*sourceprep.Workspace,error){
+  token:="";if r.Repository==os.Getenv("DEPSCOPE_SOURCE_TOKEN_REPOSITORY"){token=os.Getenv("DEPSCOPE_SOURCE_GITHUB_TOKEN")}
+  return sourceprep.New().GitHub(c,r,token)
+ }
+ w:=phase5.Worker{Store:s,Scanner:runner,Artifacts:artifacts,Acquire:acquire,Logger:logger,Health:func(c context.Context)error{var one int;return conn.QueryRowContext(c,"SELECT 1").Scan(&one)}}
+ return w.Run(ctx)
+}
+func main(){ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop();logger:=slog.New(slog.NewJSONHandler(os.Stdout,nil));if e:=run(ctx,logger);e!=nil{fmt.Fprintln(os.Stderr,"Dedicated Phase 5 worker stopped; check configuration and database");os.Exit(1)}}

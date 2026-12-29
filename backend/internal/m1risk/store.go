@@ -29,7 +29,7 @@ func Upsert(tx *gorm.DB, scanID string) error {
 		First(&scan).Error; err != nil {
 		return err
 	}
-	if scan.ExecutionMode != "real" {
+	if scan.ExecutionMode != "real" && scan.ExecutionMode != "isolated" {
 		return ErrNotReal
 	}
 	if scan.Status != "completed" && scan.Status != "partial" && scan.Status != "failed" {

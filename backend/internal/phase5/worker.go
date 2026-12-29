@@ -1,0 +1,77 @@
+package phase5
+
+import(
+ "context"
+ "errors"
+ "log/slog"
+ "os"
+ "path/filepath"
+ "strings"
+ "time"
+
+ "scanova/backend/internal/sourceprep"
+ "scanova/backend/pkg/scannercontract"
+)
+
+// Scanner and Acquire are injectable only by trusted worker code, not HTTP.
+type Scanner interface{
+ ScanContract(context.Context,*sourceprep.Workspace,scannercontract.ScannerType,string,string)(scannercontract.Result,error)
+}
+type Worker struct{
+ Store *Store
+ Scanner Scanner
+ Artifacts string
+ Acquire func(context.Context,sourceprep.Request)(*sourceprep.Workspace,error)
+ Logger *slog.Logger
+ // Health checks the exclusive worker connection, so a lost lock stops claims.
+ Health func(context.Context)error
+}
+func(w *Worker)Run(ctx context.Context)error{
+ if w.Store==nil||w.Scanner==nil||w.Acquire==nil||w.Logger==nil||w.Health==nil||!filepath.IsAbs(w.Artifacts){return ErrInvalid}
+ for{
+  if ctx.Err()!=nil{return nil}
+  if e:=w.Health(ctx);e!=nil{return e}
+  if e:=w.Store.Reap(ctx);e!=nil{return e}
+  j,e:=w.Store.Claim(ctx)
+  if e==nil{w.execute(ctx,j);continue}
+  if !errors.Is(e,ErrNotFound){return e}
+  timer:=time.NewTimer(time.Second);select{case <-ctx.Done():timer.Stop();return nil;case <-timer.C:}
+ }
+}
+func(w *Worker)execute(parent context.Context,j Job){
+ ctx,cancel:=context.WithTimeout(parent,18*time.Minute);defer cancel()
+ stopped:=make(chan struct{})
+ go func(){
+  defer close(stopped);ticker:=time.NewTicker(5*time.Second);defer ticker.Stop()
+  for{select{case <-ctx.Done():return;case <-ticker.C:
+   check,end:=context.WithTimeout(ctx,4*time.Second);e:=w.Health(check);if e==nil{e=w.Store.Pulse(check,j)};end()
+   if e!=nil{cancel();return}
+  }}
+ }()
+ code:="WORKER_INTERRUPTED"
+ defer func(){
+  cancel();<-stopped
+  clean,stop:=context.WithTimeout(context.Background(),15*time.Second);defer stop()
+  if e:=w.Store.Finish(clean,j,code);e!=nil{w.Logger.Warn("phase5_job_finish_deferred","code","LEASE_OR_DB_UNAVAILABLE")}
+ }()
+ if e:=w.Store.Pulse(ctx,j);e!=nil{return}
+ req:=sourceprep.Request{Repository:j.RepositoryURL,Branch:j.Branch,Authorized:true}
+ if j.RequestedCommit!=nil{req.Branch="";req.Commit=*j.RequestedCommit}
+ src,e:=w.Acquire(ctx,req);if e!=nil{code="SOURCE_ACQUISITION_FAILED";return}
+ defer func(){if src.Close()!=nil{code="SOURCE_CLEANUP_FAILED"}}()
+ if e=w.Store.Pin(ctx,j,strings.ToLower(src.Summary.Commit));e!=nil{return}
+ for _,kind:=range kinds{
+  if ctx.Err()!=nil{return}
+  if e=w.Store.BeginTask(ctx,j,kind);e!=nil{return}
+  result,e:=w.Scanner.ScanContract(ctx,src,scannercontract.ScannerType(kind),j.ScanID,w.Artifacts)
+  if ctx.Err()!=nil{if kind=="sbom"{_ = os.Remove(filepath.Join(w.Artifacts,j.ScanID,"bom.cdx.json"))};return}
+  var r *scannercontract.Result;taskCode:="SCANNER_FAILED"
+  if e==nil{r=&result;taskCode="";if result.Status==scannercontract.Partial{taskCode="COVERAGE_INCOMPLETE"}}
+  if e=w.Store.FinishTask(ctx,j,kind,r,taskCode,w.Artifacts);e!=nil{
+   // A database commit may be ambiguous after a network interruption.
+   // Do not delete an artifact that might already be referenced by committed rows.
+   code="RESULT_PERSISTENCE_FAILED";return
+  }
+ }
+ code=""
+}

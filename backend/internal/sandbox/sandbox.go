@@ -19,6 +19,8 @@ import (
 
  "scanova/backend/internal/m3sbomcheck"
  "scanova/backend/internal/sourceprep"
+ "scanova/backend/internal/scanners"
+ "scanova/backend/pkg/scannercontract"
 )
 
 const maxOutput = 16 << 20
@@ -65,11 +67,13 @@ func scannerPlan(kind string)(string,[]string,error){
  switch kind{
  case "sbom":return "/usr/local/bin/syft",[]string{"scan","dir:/source","-o","cyclonedx-json","--quiet"},nil
  case "secret":return "/usr/local/bin/gitleaks",[]string{"dir","/source","--config","/rules/gitleaks.toml","--gitleaks-ignore-path","/rules/ignore","--report-format","json","--report-path","-","--exit-code","0","--no-banner","--ignore-gitleaks-allow","--redact=100","--log-level","error"},nil
+ case "dependency":return "/usr/local/bin/osv-scanner",[]string{"scan","source","--offline","--config","/rules/osv.toml","-r","--format=json","/source"},nil
+ case "container":return "/usr/local/bin/trivy",[]string{"--config","/rules/trivy.yaml","config","--skip-check-update","--ignorefile","/rules/ignore","--cache-dir","/tmp/trivy","--format","json","--quiet","--exit-code","0","/source"},nil
  default:return "",nil,errors.New("scanner not enabled for isolated execution")
  }
 }
 func createArgs(name,src,image,entry string,args []string)[]string{
- return append([]string{"create","--pull=never","--name",name,"--label","com.depscope.sandbox=m1-phase5","--network","none","--ipc","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges=true","--user","65532:65532","--pids-limit","64","--memory","768m","--memory-swap","768m","--cpus","1","--ulimit","nofile=256:256","--ulimit","fsize=16777216:16777216","--tmpfs","/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777","--log-driver","none","--mount","type=bind,src="+src+",dst=/source,readonly","--workdir","/tmp","--env","HOME=/tmp","--env","USER=depscope","--env","GOMAXPROCS=1","--env","SYFT_CHECK_FOR_APP_UPDATE=false","--entrypoint",entry,image},args...)
+ return append([]string{"create","--pull=never","--name",name,"--label","com.depscope.sandbox=m1-phase5","--network","none","--ipc","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges=true","--user","65532:65532","--pids-limit","64","--memory","768m","--memory-swap","768m","--cpus","1","--ulimit","nofile=256:256","--ulimit","fsize=16777216:16777216","--tmpfs","/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777","--log-driver","none","--mount","type=bind,src="+src+",dst=/source,readonly","--workdir","/tmp","--env","HOME=/tmp","--env","USER=depscope","--env","GOMAXPROCS=1","--env","SYFT_CHECK_FOR_APP_UPDATE=false","--env","OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/osv-db","--entrypoint",entry,image},args...)
 }
 type bounded struct{buf bytes.Buffer; limit int; cancel context.CancelFunc; overflow bool}
 func(b *bounded)Write(p []byte)(int,error){
@@ -77,6 +81,7 @@ func(b *bounded)Write(p []byte)(int,error){
  return b.buf.Write(p)
 }
 func(r *Runner) Scan(ctx context.Context,w *sourceprep.Workspace,kind string)(Result,error){
+ if kind!="sbom"&&kind!="secret"{return Result{},errors.New("use normalized task worker")}
  entry,args,e:=scannerPlan(kind);if e!=nil{return Result{},e}
  raw,e:=r.run(ctx,w,entry,args);if e!=nil{return Result{},e}
  // Only aggregate data leaves this primitive. No scanner stdout, diagnostics or matches.
@@ -129,9 +134,11 @@ func(r *Runner)run(parent context.Context,w *sourceprep.Workspace,entry string,a
  e=r.command(ctx,out,"start","--attach",name)
  if out.overflow{return nil,errors.New("scanner output limit exceeded")}
  if ctx.Err()!=nil{return nil,errors.New("scanner deadline exceeded or cancelled")}
- if e!=nil{return nil,errors.New("isolated scanner failed")}
  var state bytes.Buffer
- if r.command(ctx,&state,"inspect","--format","{{.State.Status}} {{.State.ExitCode}}",name)!=nil||strings.TrimSpace(state.String())!="exited 0"{return nil,errors.New("isolated scanner did not exit successfully")}
+ if r.command(ctx,&state,"inspect","--format","{{.State.Status}} {{.State.ExitCode}}",name)!=nil{return nil,errors.New("isolated scanner state unavailable")}
+ exit:=strings.TrimSpace(state.String())
+ if exit!="exited 0"&&!(entry=="/usr/local/bin/osv-scanner"&&exit=="exited 1"){return nil,errors.New("isolated scanner did not exit successfully")}
+ if e!=nil&&exit=="exited 0"{return nil,errors.New("scanner attachment failed")}
  return out.buf.Bytes(),nil
 }
 func snapshotCopy(ctx context.Context,src,dst string)error{
@@ -152,4 +159,24 @@ func snapshotCopy(ctx context.Context,src,dst string)error{
   if e!=nil||closeErr!=nil||n!=info.Size()||os.Chmod(target,0444)!=nil{return errors.New("snapshot file copy failed")}
   total+=n;return nil
  })
+}
+
+
+// ScanContract returns only normalized results into the original persistence path.
+func(r *Runner)ScanContract(ctx context.Context,w *sourceprep.Workspace,kind scannercontract.ScannerType,scanID,artifacts string)(scannercontract.Result,error){
+ entry,args,e:=scannerPlan(string(kind));if e!=nil{return scannercontract.Result{},e}
+ raw,e:=r.run(ctx,w,entry,args);if e!=nil{return scannercontract.Result{},e}
+ src,e:=w.OwnedRoot();if e!=nil{return scannercontract.Result{},e}
+ return scanners.NormalizeIsolated(kind,scanID,src,artifacts,raw)
+}
+
+// CleanupOrphans is used ONLY by a single operator-designated dedicated worker
+// after taking its database lock. Never run on a shared Docker daemon.
+func(r *Runner)CleanupOrphans(ctx context.Context)error{
+ var b bytes.Buffer
+ if e:=r.command(ctx,&b,"ps","-aq","--filter","label=com.depscope.sandbox=m1-phase5");e!=nil{return errors.New("cannot list sandbox orphans")}
+ ids:=strings.Fields(b.String());if len(ids)>256{return errors.New("too many orphan containers")}
+ re:=regexp.MustCompile(`^[a-f0-9]{12,64}$`)
+ for _,id:=range ids{if !re.MatchString(id)||r.command(ctx,io.Discard,"rm","-f","-v",id)!=nil{return errors.New("sandbox orphan cleanup failed")}}
+ return nil
 }

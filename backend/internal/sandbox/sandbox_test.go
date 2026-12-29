@@ -12,11 +12,13 @@ import(
  "testing"
  "time"
  "scanova/backend/internal/sourceprep"
+ "scanova/backend/pkg/scannercontract"
 )
 const id="sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 func workspace(t *testing.T)*sourceprep.Workspace{
  t.Helper();var b bytes.Buffer;z:=zip.NewWriter(&b)
  for name,content:=range map[string]string{
+ "Dockerfile":"FROM alpine:3.21\nRUN apk add --no-cache curl\n",
  "package.json":`{"name":"test-app","version":"1.0.0","dependencies":{"lodash":"4.17.20"}}`,
  "package-lock.json":`{"name":"test-app","version":"1.0.0","lockfileVersion":2,"packages":{"":{"name":"test-app","version":"1.0.0","dependencies":{"lodash":"4.17.20"}},"node_modules/lodash":{"version":"4.17.20"}}}`,
  ".gitleaksignore":"/source/fake.txt:aws-access-token:1\nfake.txt:aws-access-token:1\n",
@@ -102,5 +104,28 @@ func TestDockerRealScanners(t *testing.T){
  sb,e:=r.Scan(context.Background(),w,"sbom");if e!=nil||sb.Components==nil||*sb.Components==0{t.Fatalf("Syft failed: %v",e)}
  sec,e:=r.Scan(context.Background(),w,"secret");if e!=nil||sec.SecretFindings==nil||*sec.SecretFindings==0{t.Fatalf("Gitleaks failed: %v",e)}
  t.Logf("Real isolated Syft components=%d; Gitleaks synthetic matches=%d",*sb.Components,*sec.SecretFindings)
+ noContainers(t)
+}
+
+func TestDockerPhase5FourScanners(t *testing.T){
+ image:=os.Getenv("DEPSCOPE_PHASE5_ALL_IMAGE");if image==""{t.Skip("requires all-scanner image")}
+ r,e:=New(Config{Image:image,Socket:"/var/run/docker.sock",Timeout:3*time.Minute});if e!=nil{t.Fatal(e)}
+ w:=workspace(t);artifacts:=t.TempDir()
+ normal:=r.command
+ r.command=func(ctx context.Context,out io.Writer,args ...string)error{
+  if args[0]!="start"{return normal(ctx,out,args...)}
+  cmd:=exec.CommandContext(ctx,"docker",args...);cmd.Stdout=out;var diag bytes.Buffer;cmd.Stderr=&diag
+  err:=cmd.Run();if err!=nil{t.Logf("Synthetic fixture only scanner exit diagnostic: %s",diag.String())};return err
+ }
+ for _,kind:=range []scannercontract.ScannerType{scannercontract.SBOM,scannercontract.Secret,scannercontract.Dependency,scannercontract.Container}{
+  t.Run(string(kind),func(t *testing.T){
+   v,e:=r.ScanContract(context.Background(),w,kind,"11111111-2222-3333-4444-555555555555",artifacts)
+   if e!=nil{t.Fatal(e)}
+   if kind==scannercontract.SBOM{if len(v.Components)==0||v.SBOM==nil{t.Fatal("empty SBOM")}}else if len(v.Findings)==0{t.Fatal("expected known fixture finding")}
+   if (kind==scannercontract.Dependency||kind==scannercontract.Container)&&v.Status!=scannercontract.Partial{t.Fatal("incomplete coverage presented as complete")}
+   if kind==scannercontract.Secret{for _,f:=range v.Findings{if f.EvidenceRedacted!="[REDACTED]"||f.FilePath!="[REDACTED]"{t.Fatal("secret metadata not redacted")}}}
+   t.Logf("actual isolated %s: %d components, %d findings, %s",kind,len(v.Components),len(v.Findings),v.Status)
+  })
+ }
  noContainers(t)
 }

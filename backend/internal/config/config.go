@@ -13,6 +13,7 @@ import (
 
 type Config struct {
 	Reader            *Reader
+	Phase5Enabled bool
 	Environment       string
 	Port              string
 	LogLevel          string
@@ -220,8 +221,17 @@ validEnv:
 		return cfg, fmt.Errorf("DEPSCOPE_DEMO_API_TOKEN is required with a local user")
 	}
 	if err := cfg.loadReader(); err != nil {
-		return cfg, err
-	}
+        return cfg, err
+    }
+    phase5:=env("DEPSCOPE_PHASE5_ENABLED","false")
+    if phase5!="false"&&phase5!="true"{return cfg,fmt.Errorf("invalid phase 5 mode")}
+    cfg.Phase5Enabled=phase5=="true"
+    if cfg.Phase5Enabled {
+        if cfg.DatabaseURL==""||cfg.DevUserID!=""||cfg.DemoAPIToken!=""||cfg.Reader!=nil||cfg.RealScanEnabled {
+            return cfg,fmt.Errorf("phase 5 requires database and disables legacy demo/reader/host scanning")
+        }
+        if cfg.Environment=="production" { for _,origin:=range cfg.AllowedOrigins{if !strings.HasPrefix(origin,"https://"){return cfg,fmt.Errorf("phase 5 production requires HTTPS origins")}} }
+    }
 	return cfg, nil
 }
 func env(k, fallback string) string {

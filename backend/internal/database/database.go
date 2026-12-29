@@ -11,6 +11,7 @@ import (
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 type Connection struct {
@@ -25,6 +26,7 @@ func Open(ctx context.Context, cfg config.Config) (*Connection, error) {
 	// Never log a DSN: it may contain a database password.
 	db, err := gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{
 		DisableAutomaticPing: true,
+		Logger: logger.Default.LogMode(logger.Silent),
 		// Explicit versioned SQL migrations own the schema, not GORM AutoMigrate.
 	})
 	if err != nil {

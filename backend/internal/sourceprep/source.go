@@ -225,3 +225,6 @@ func (w *Workspace) OwnedRoot() (string,error) {
  if e!=nil||!info.IsDir()||info.Mode()&os.ModeSymlink!=0{return "",errors.New("invalid source root")}
  return root,nil
 }
+
+// Validate checks the same allowlist used by GitHub acquisition without networking.
+func Validate(r Request) error { _,_,e:=validate(r);return e }

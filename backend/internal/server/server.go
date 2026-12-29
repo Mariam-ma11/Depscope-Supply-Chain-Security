@@ -13,7 +13,7 @@ import (
 func New(cfg config.Config, handler http.Handler) *http.Server {
 	addr := ":" + cfg.Port
 	// Development demo user bypasses real authentication: bind ONLY to loopback.
-	if cfg.Reader != nil || cfg.DevUserID != "" {
+	if cfg.Reader != nil || cfg.DevUserID != "" || cfg.Phase5Enabled {
 		addr = net.JoinHostPort("127.0.0.1", cfg.Port)
 	}
 	return &http.Server{
