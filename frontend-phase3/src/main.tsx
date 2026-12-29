@@ -32,7 +32,7 @@ const completed=tasks.filter(t=>t.status==='completed').length;const filtered=fi
  summary.scan.commit_sha=job?.resolved_commit??(scan.execution_mode==='real'?scan.commit_sha:null)??null;
  const result=format==='pdf'?securityPDF(summary):format==='xlsx'?securityExcel(summary):JSON.stringify(format==='sarif'?securitySARIF(summary):summary,null,2);
  const mime=format==='pdf'?'application/pdf':format==='xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/json';
- const url=URL.createObjectURL(new Blob([result],{type:mime}));const a=document.createElement('a');a.href=url;a.download=`depscope-${scan.id}-security.${format}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ const url=URL.createObjectURL(new Blob([result],{type:mime}));const a=document.createElement('a');a.href=url;a.download=format==='json'?`depscope-${scan.id}-summary.json`:`depscope-${scan.id}-security.${format}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
  }catch(e){E((e as Error).message)}
 }
 function downloadSBOM(){if(!scan||!data||!canDownloadSBOM(scan,scanId,data))return;try{const out=sbomInventory(scan,data.components,data.docs);const url=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download=`depscope-${scan.id}-sbom-inventory.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(e){E((e as Error).message)}}
