@@ -3,6 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 root="$(pwd -P)"
+case "${1:-}" in
+  ""|--live-only) ;;
+  *) echo 'Usage: bash verify-phase4-live.sh [--live-only]' >&2; exit 2 ;;
+esac
 umask 077
 for bin in docker go node npm python3 git openssl curl syft osv-scanner gitleaks trivy; do
   command -v "$bin" >/dev/null || { echo "BLOCKED: missing $bin"; exit 2; }
@@ -11,8 +15,9 @@ go version | grep -q '^go version go' || { echo 'BLOCKED: Go compiler unavailabl
 docker info >/dev/null 2>&1 || { echo 'BLOCKED: start Docker Desktop'; exit 2; }
 logs="$(mktemp -d "$root/checks.XXXXXXXX")"
 printf 'Private logs: %s\n' "$logs"
-db='' api_pid=''
+db='' api_pid='' ui_pid=''
 cleanup() {
+  [[ -z "$ui_pid" ]] || { kill "$ui_pid" 2>/dev/null || true; wait "$ui_pid" 2>/dev/null || true; }
   [[ -z "$api_pid" ]] || { kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true; }
   [[ -z "$db" ]] || docker rm -fv "$db" >/dev/null 2>&1 || true
   rm -f "$logs/token"
@@ -30,14 +35,18 @@ with socket.socket() as s:
     try: s.bind(("127.0.0.1",8090))
     except OSError: raise SystemExit("BLOCKED: port 8090 already in use; stop the other API")
 PY
+if [[ "${1:-}" != --live-only ]]; then
 echo '1/4 Offline regression and isolated PostgreSQL/browser checks'
 bash verify.sh --offline >"$logs/offline.log" 2>&1
 python3 -B -m unittest discover -s backend/scripts -p 'test_m3_p4.py' -v >>"$logs/offline.log" 2>&1
 bash verify.sh 2>&1 | tee "$logs/full.log"
+fi
 echo '2/4 Actual Gitleaks, signed webhook smoke and Go regression'
 (cd backend && go test ./internal/scanners -run '^TestM4(RealGitleaksCLIIntegration|DetectionEngine|Phase3RealGitleaks)' -count=1 -v) 2>&1 | tee "$logs/gitleaks.log"
-bash verify-m7-phase4.sh 2>&1 | tee "$logs/m7.log"
-bash backend/scripts/m7_phase3_docker_smoke.sh 2>&1 | tee "$logs/m7-docker.log"
+if [[ "${1:-}" != --live-only ]]; then
+  bash verify-m7-phase4.sh 2>&1 | tee "$logs/m7.log"
+  bash backend/scripts/m7_phase3_docker_smoke.sh 2>&1 | tee "$logs/m7-docker.log"
+fi
 echo '3/4 Disposable live test database and trusted scan fixture'
 pass="$(openssl rand -hex 24)"
 export POSTGRES_PASSWORD="$pass"
@@ -94,4 +103,17 @@ for member in 2 3 5 6; do
   echo "Running M$member live verifier (new real scan)"
   HOME="$logs/reports" "$logs/bin/m${member}verify" 2>&1 | tee "$logs/m${member}-live.log"
 done
-echo 'PASS: local live gates, authenticated scanners and existing mock-browser coverage. Not hosted or actual GitHub webhook delivery.' | tee "$logs/result.txt"
+export M8_SCAN_ID="$(sed -n 's/^Fresh scan: //p' "$logs/m6-live.log" | tail -1)"
+[[ "$M8_SCAN_ID" =~ ^[0-9a-fA-F-]{36}$ ]] || { echo 'Missing real scan ID'; exit 1; }
+echo '5/5 Browser with real scan and report download'
+(cd frontend-phase3 && npm ci --no-audit --no-fund && npm run build && npx --no-install playwright install chromium) >"$logs/ui-setup.log" 2>&1
+(cd frontend-phase3 && exec ./node_modules/.bin/vite preview --host 127.0.0.1 --port 5178 --strictPort) >"$logs/live-ui.log" 2>&1 &
+ui_pid=$!
+for i in {1..60}; do
+  kill -0 "$ui_pid" 2>/dev/null || { echo 'UI startup failed'; exit 1; }
+  if curl --silent --fail http://127.0.0.1:5178/ready >/dev/null; then break; fi
+  sleep 1
+done
+curl --silent --fail http://127.0.0.1:5178/ready >/dev/null
+(cd frontend-phase3 && ./node_modules/.bin/playwright test tests/live.spec.mjs --grep 'authenticated browser views and redacted report' --timeout 90000) 2>&1 | tee "$logs/live-browser.log"
+echo 'PASS: live scanner/API/browser checks. Actual GitHub delivery and deployment are separate.' | tee "$logs/result.txt"
