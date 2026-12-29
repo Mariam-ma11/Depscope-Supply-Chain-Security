@@ -10,7 +10,7 @@ import(
  "sort"
  "strings"
  "unicode"
- "scanova/backend/internal/m3sbomcheck"
+ m3sbomcheck "scanova/backend/internal/m3sbomcheck"
 )
 const MaxNodes=30001
 const MaxEdges=100000

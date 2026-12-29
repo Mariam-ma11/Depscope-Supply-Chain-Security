@@ -6,7 +6,7 @@ import(
  "path/filepath"
  "gorm.io/gorm"
  "scanova/backend/internal/m3graph"
- "scanova/backend/internal/m3sbomcheck"
+ m3sbomcheck "scanova/backend/internal/m3sbomcheck"
  "scanova/backend/internal/models"
  "scanova/backend/pkg/scannercontract"
 )
