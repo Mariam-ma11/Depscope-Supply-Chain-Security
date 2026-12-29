@@ -35,6 +35,19 @@ jobs:
           python3 release/install-phase4-scanners.py "$bin"
           context="$(mktemp -d)"
           cp "$bin/syft" "$bin/gitleaks" "$context/"
+          mkdir -p "$context/runtime/etc"
+          printf 'depscope:x:65532:65532:Scanner:/tmp:/nonexistent\n' > "$context/runtime/etc/passwd"
+          printf 'depscope:x:65532:\n' > "$context/runtime/etc/group"
+          # Only dependencies of checksum-verified scanner executables from the trusted runner.
+          for scanner in syft gitleaks; do
+            file "$bin/$scanner"
+            ldd "$bin/$scanner" > "$context/$scanner.ldd" 2>&1 || true
+            cat "$context/$scanner.ldd"
+            if grep -q 'not found' "$context/$scanner.ldd"; then exit 1; fi
+            awk '$1 ~ /^\// {print $1} $2=="=>" && $3 ~ /^\// {print $3}' "$context/$scanner.ldd" | while read -r lib; do
+              cp -L --parents "$lib" "$context/runtime/"
+            done
+          done
           printf '[extend]\nuseDefault = true\n' > "$context/gitleaks.toml"
           touch "$context/ignore"
           docker build -q -f release/isolated-scanner.Dockerfile -t depscope-t02-scanners:ci "$context"

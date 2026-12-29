@@ -69,7 +69,7 @@ func scannerPlan(kind string)(string,[]string,error){
  }
 }
 func createArgs(name,src,image,entry string,args []string)[]string{
- return append([]string{"create","--pull=never","--name",name,"--label","com.depscope.sandbox=m1-phase5","--network","none","--ipc","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges=true","--user","65532:65532","--pids-limit","64","--memory","768m","--memory-swap","768m","--cpus","1","--ulimit","nofile=256:256","--ulimit","fsize=16777216:16777216","--tmpfs","/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777","--log-driver","none","--mount","type=bind,src="+src+",dst=/source,readonly","--workdir","/tmp","--env","HOME=/tmp","--env","SYFT_CHECK_FOR_APP_UPDATE=false","--entrypoint",entry,image},args...)
+ return append([]string{"create","--pull=never","--name",name,"--label","com.depscope.sandbox=m1-phase5","--network","none","--ipc","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges=true","--user","65532:65532","--pids-limit","64","--memory","768m","--memory-swap","768m","--cpus","1","--ulimit","nofile=256:256","--ulimit","fsize=16777216:16777216","--tmpfs","/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777","--log-driver","none","--mount","type=bind,src="+src+",dst=/source,readonly","--workdir","/tmp","--env","HOME=/tmp","--env","USER=depscope","--env","GOMAXPROCS=1","--env","SYFT_CHECK_FOR_APP_UPDATE=false","--entrypoint",entry,image},args...)
 }
 type bounded struct{buf bytes.Buffer; limit int; cancel context.CancelFunc; overflow bool}
 func(b *bounded)Write(p []byte)(int,error){

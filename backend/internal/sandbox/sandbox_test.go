@@ -90,6 +90,15 @@ func TestDockerRealScanners(t *testing.T){
  image:=os.Getenv("DEPSCOPE_ISOLATED_IMAGE");if image==""{t.Skip("requires pinned scanner image")}
  r,e:=New(Config{Image:image,Socket:"/var/run/docker.sock",Timeout:3*time.Minute});if e!=nil{t.Fatal(e)}
  w:=workspace(t)
+ // Diagnostics are allowed only for this synthetic fixture on the CI daemon,
+ // never for normal scan requests or the real-source CLI.
+ normal:=r.command
+ r.command=func(ctx context.Context,out io.Writer,args ...string)error{
+  if args[0]!="start"{return normal(ctx,out,args...)}
+  cmd:=exec.CommandContext(ctx,"docker",args...);cmd.Stdout=out
+  var diag bytes.Buffer;cmd.Stderr=&diag
+  err:=cmd.Run();if err!=nil{t.Logf("Synthetic fixture scanner diagnostic: %s",diag.String())};return err
+ }
  sb,e:=r.Scan(context.Background(),w,"sbom");if e!=nil||sb.Components==nil||*sb.Components==0{t.Fatalf("Syft failed: %v",e)}
  sec,e:=r.Scan(context.Background(),w,"secret");if e!=nil||sec.SecretFindings==nil||*sec.SecretFindings==0{t.Fatalf("Gitleaks failed: %v",e)}
  t.Logf("Real isolated Syft components=%d; Gitleaks synthetic matches=%d",*sb.Components,*sec.SecretFindings)
