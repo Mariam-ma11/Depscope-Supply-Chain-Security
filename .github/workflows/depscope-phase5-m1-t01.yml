@@ -1,0 +1,33 @@
+name: Phase 5 M1 T01 source acquisition
+on:
+  push:
+    branches: ['feat/phase5-m1-t01']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-acquisition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.13'
+          cache-dependency-path: backend/go.sum
+      - name: New acquisition and original router regression
+        run: |
+          go test -race -count=1 -v ./internal/sourceprep ./internal/router ./internal/handlers
+          go vet ./internal/sourceprep ./cmd/sourceprep
+          go build ./cmd/sourceprep
+      - name: Live public GitHub source, pinned commit and branch
+        run: |
+          ./sourceprep --repo https://github.com/octocat/Hello-World --branch master --authorized > /tmp/source-branch.json
+          sha="$(python3 -c 'import json; d=json.load(open("/tmp/source-branch.json")); assert d["files"]>0; print(d["commit"])')"
+          ./sourceprep --repo https://github.com/octocat/Hello-World --commit "$sha" --authorized > /tmp/source-commit.json
+          python3 -c 'import json; a=json.load(open("/tmp/source-branch.json")); b=json.load(open("/tmp/source-commit.json")); assert a["commit"]==b["commit"] and a["files"]==b["files"]; print("PASS: public GitHub branch and pinned commit acquisition")'

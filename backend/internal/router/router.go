@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"os"
 
 	"github.com/gin-gonic/gin"
 	"scanova/backend/internal/api"
@@ -69,6 +70,11 @@ func NewWithScanners(cfg config.Config, logger *slog.Logger, dbCheck func(contex
 		protected.Use(middleware.DemoBearer(cfg.DemoAPIToken))
 		h = handlers.NewWithScanners(repo, cfg.DevUserID, mock, real)
 		protected.POST("/projects", h.CreateProject)
+		// T01 preview is explicit opt-in; production and real scanning unchanged.
+		if os.Getenv("DEPSCOPE_SOURCE_PREVIEW_ENABLED") == "true" {
+			protected.POST("/source-preview/github", h.PreviewGitHub)
+			protected.POST("/source-preview/zip", h.PreviewZIP)
+		}
 		protected.PATCH("/projects/:project_id", h.UpdateProject)
 		protected.POST("/projects/:project_id/scans", h.CreateScan)
 		if mock != nil {
