@@ -28,7 +28,7 @@ func TestDockerPhase5M2Ecosystems(t *testing.T){
   var b bytes.Buffer;z:=zip.NewWriter(&b);f,e:=z.Create(c.file);if e!=nil{t.Fatal(e)};if _,e=f.Write([]byte(c.content));e!=nil{t.Fatal(e)};if e=z.Close();e!=nil{t.Fatal(e)}
   w,e:=sourceprep.ZIP(context.Background(),&b,true);if e!=nil{t.Fatal(e)};defer w.Close()
   result,e:=runner.ScanContract(context.Background(),w,scannercontract.Dependency,"11111111-2222-3333-4444-555555555555",t.TempDir())
-  if e!=nil||len(result.Findings)==0{t.Fatalf("required ecosystem %s not detected: %v",c.eco)}
+  if e!=nil||len(result.Findings)==0{t.Fatalf("required ecosystem %s not detected: %v",c.eco,e)}
   var report vulnerabilityprocessing.Report;if e=json.Unmarshal(result.DependencyAnalysis,&report);e!=nil||report.Coverage==nil||result.Status!=scannercontract.Partial{t.Fatal("missing partial evidence")}
   hit:=false;for _,row:=range report.Findings{if row.Ecosystem==c.eco{hit=true}}
   if !hit{t.Fatal("wrong ecosystem")};if len(report.Coverage.CheckedCoordinates)==0{t.Fatal("missing coordinate evidence")}
