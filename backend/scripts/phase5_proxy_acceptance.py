@@ -1,4 +1,5 @@
 """HTTPS reverse-proxy test on a disposable CI host, using a local trusted CA."""
+import http.client
 import json
 import os
 import ssl
@@ -27,5 +28,19 @@ assert status==200 and "projects" in json.loads(raw)
 # by the general 2 MB body ceiling. Oversized bodies must be rejected.
 def zip_url():return "/api/v1/phase5/zip-scans?authorized=yes&request_id="+str(uuid.uuid4())
 assert req(zip_url(),True,b"x"*(3*1024*1024))[0]==400,"3 MiB ZIP did not reach input validation"
-assert req(zip_url(),True,b"x"*(8*1024*1024+1))[0]==413,"oversized ZIP not rejected"
+# Use HTTP Expect: 100-continue and send only headers. The proxy should
+# reject the declared length immediately, before any uploaded bytes. Clients
+# that ignore Expect may instead observe a transport abort on early rejection.
+for length in (8*1024*1024+1,9*1024*1024):
+    conn=http.client.HTTPSConnection("localhost",8443,context=ctx,timeout=10)
+    try:
+        conn.putrequest("POST",zip_url())
+        conn.putheader("Authorization","Bearer "+token)
+        conn.putheader("Content-Type","application/zip")
+        conn.putheader("Content-Length",str(length))
+        conn.putheader("Expect","100-continue")
+        conn.endheaders()
+        with conn.getresponse() as response:
+            assert response.status==413,("oversized declared body not rejected",response.status)
+    finally:conn.close()
 print("PASS real HTTPS Caddy route, trusted local CA, noindex, authenticated access, 3 MiB validation and 8 MiB ZIP ceiling")

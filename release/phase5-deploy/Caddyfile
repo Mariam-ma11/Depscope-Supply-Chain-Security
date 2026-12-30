@@ -8,6 +8,10 @@
         X-Frame-Options "DENY"
     }
     handle /api/v1/phase5/zip-scans {
+        # Reject a declared length above exactly 8 MiB before reading the body.
+        # The streaming cap below still applies to chunked or unknown lengths.
+        @zip_oversized header_regexp Content-Length ^0*(8388609|83886[1-9][0-9]|8388[7-9][0-9]{2}|8389[0-9]{3}|839[0-9]{4}|8[4-9][0-9]{5}|9[0-9]{6}|[1-9][0-9]{7,})$
+        respond @zip_oversized "ZIP exceeds 8 MiB" 413
         request_body {
             max_size 8388608
         }
@@ -26,3 +30,4 @@
         file_server
     }
 }
+
