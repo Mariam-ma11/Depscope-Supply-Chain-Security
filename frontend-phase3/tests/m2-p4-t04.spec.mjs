@@ -30,8 +30,9 @@ test('synthetic dependency results: filter, search, reports and unavailable find
   await page.goto('/');
   await page.getByLabel('Demo token').fill(token);
   await page.getByRole('button',{name:'Connect',exact:true}).click();
-  await page.getByLabel('Scan history').selectOption(scan);
-  await page.getByRole('button',{name:'Findings',exact:true}).click();
+  await page.getByRole('button',{name:'Scan Details',exact:true}).click();
+ await page.getByLabel('Scan history').selectOption(scan);
+  await page.getByRole('button',{name:'Vulnerabilities',exact:true}).click();
   await expect(page.getByText('Synthetic library',{exact:true})).toBeVisible();
   await page.getByLabel('Scanner filter').selectOption('dependency');
   await page.getByLabel('Severity filter').selectOption('high');
@@ -50,7 +51,8 @@ test('synthetic dependency results: filter, search, reports and unavailable find
   expect(contents).not.toContain(token);
   await dl.delete();
   fail=true;
-  await page.getByRole('button',{name:'Refresh',exact:true}).click();
+  await page.getByRole('button',{name:'Refresh selected scan',exact:true}).click();
   await expect(page.getByText(/Some results unavailable/)).toBeVisible();
   await expect(page.getByRole('button',{name:'Download PDF report'})).toBeDisabled();
 });
+

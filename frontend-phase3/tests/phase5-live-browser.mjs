@@ -6,7 +6,8 @@ try {
  await page.goto('http://127.0.0.1:5178');
  await page.locator('#token').fill(process.env.P5_TEST_TOKEN);
  await page.getByRole('button',{name:'Connect',exact:true}).click();
- await page.getByRole('button',{name:'Add repository',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Risk Dashboard',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Scan Details',exact:true}).click();
  await page.getByRole('button',{name:'Queue isolated scan',exact:true}).waitFor();
  await page.waitForFunction(()=>document.querySelector('select[aria-label="Scan history"]')?.options.length>1);
  const history=page.getByLabel('Scan history',{exact:true});
@@ -22,3 +23,4 @@ try {
  assert.match(download.suggestedFilename(),/^depscope-.+-summary\.json$/);
  console.log('PASS existing dashboard invited access, real scan history, incomplete coverage, JSON report download');
 }finally{await browser.close()}
+

@@ -1,7 +1,7 @@
 name: Phase 5 closeout, multi-ecosystem benchmark and HTTPS
 on:
   push:
-    branches: ['feat/phase5-closeout']
+    branches: ['feat/phase5-closeout','feat/phase5-original-workspace']
   workflow_dispatch:
 permissions:
   contents: read
@@ -160,4 +160,5 @@ jobs:
       - name: Remove sandbox remnants on disposable CI daemon
         if: always()
         run: docker ps -aq --filter label=com.depscope.sandbox=m1-phase5 | xargs -r docker rm -f -v
+
 

@@ -7,7 +7,8 @@ try {
  await page.goto('http://127.0.0.1:5178');
  await page.locator('#token').fill(process.env.P5_TEST_TOKEN);
  await page.getByRole('button',{name:'Connect',exact:true}).click();
- await page.getByRole('button',{name:'Add repository',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Risk Dashboard',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Scan Details',exact:true}).click();
  await page.getByRole('button',{name:'Queue isolated scan',exact:true}).waitFor();
  await page.waitForFunction(()=>document.querySelector('select[aria-label="Scan history"]')?.options.length>1);
  const history=page.getByLabel('Scan history',{exact:true});
@@ -34,12 +35,12 @@ try {
   else{const doc=JSON.parse(b);assert.equal(doc.scan_id,id);assert.ok(doc.snapshots.some(x=>x.scope==='ancestor'&&x.status==='scanned'))}
  }
  console.log('PASS browser secret PDF, JSON, Excel downloads and real history coverage');
- await page.getByRole('button',{name:'Findings',exact:true}).click();
+ await page.getByRole('button',{name:'Vulnerabilities',exact:true}).click();
  await page.getByRole('heading',{name:'Dependency remediation'}).waitFor();
  await page.getByLabel('Search dependency remediation').fill('not-a-real-package-12345');
  await page.getByText('0 advisory matches',{exact:true}).waitFor();
  console.log('PASS dependency detail search and Excel download');
- await page.getByRole('button',{name:'SBOM',exact:true}).click();
+ await page.getByRole('button',{name:'SBOM Explorer',exact:true}).click();
  await page.getByRole('heading',{name:'Dependency graph',exact:true}).waitFor();
  await page.getByRole('button',{name:'Download CycloneDX JSON'}).waitFor();
  for(const [name,format] of [['Download CycloneDX JSON','cyclonedx'],['Download SPDX JSON','spdx'],['Download SBOM Excel','xlsx']]){
@@ -58,3 +59,4 @@ try {
  console.log('PASS real SBOM graph, search, CycloneDX/SPDX/Excel exports and same-project comparison');
  console.log('PASS existing dashboard invited access, real scan history, incomplete coverage, JSON report download');
 }finally{await browser.close()}
+

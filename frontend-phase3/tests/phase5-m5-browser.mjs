@@ -7,7 +7,8 @@ try {
  await page.goto('http://127.0.0.1:5178');
  await page.locator('#token').fill(process.env.P5_TEST_TOKEN);
  await page.getByRole('button',{name:'Connect',exact:true}).click();
- await page.getByRole('button',{name:'Add repository',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Risk Dashboard',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Scan Details',exact:true}).click();
  await page.getByRole('button',{name:'Queue isolated scan',exact:true}).waitFor();
  await page.waitForFunction(()=>document.querySelector('select[aria-label="Scan history"]')?.options.length>1);
  const history=page.getByLabel('Scan history',{exact:true});
@@ -27,9 +28,10 @@ try {
  await page.getByLabel('Search container findings').fill('no-matching-container-12345');
  await page.getByText(/0 matching container findings/).waitFor();
  console.log('PASS browser container filters and PDF/JSON/Excel export');
- await page.getByRole('button',{name:'Findings',exact:true}).click();
+ await page.getByRole('button',{name:'Vulnerabilities',exact:true}).click();
  await page.getByRole('heading',{name:'Container security review',exact:true}).waitFor();
  await page.getByLabel('Container scope').selectOption('image');
  await page.getByText(/matching container findings/).waitFor();
  console.log('PASS container review on Findings tab');
 }finally{await browser.close()}
+

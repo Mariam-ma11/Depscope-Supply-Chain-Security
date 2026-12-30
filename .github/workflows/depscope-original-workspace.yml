@@ -1,0 +1,28 @@
+name: Original workspace Phase 5 frontend regression
+on:
+  push:
+    branches: ['feat/phase5-original-workspace']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend-phase3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend-phase3/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npx --no-install playwright test tests/m8-p4.spec.mjs tests/m2-p4-t04.spec.mjs --timeout=30000

@@ -9,6 +9,7 @@ const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({acceptDownloads:true});
  await page.goto(base);await page.locator('#token').fill(token);await page.getByRole('button',{name:'Connect',exact:true}).click();
+ await page.getByRole('button',{name:'Add Repository',exact:true}).click();
  const upload=page.getByRole('button',{name:'Upload and scan ZIP',exact:true});
  await upload.waitFor();assert.equal(await upload.isDisabled(),true);
  await page.getByLabel('Upload project ZIP').setInputFiles(file);
@@ -36,3 +37,4 @@ try{
  const [download]=await Promise.all([page.waitForEvent('download'),btn.click()]);const report=JSON.parse(await fs.readFile(await download.path()));assert.equal(report.scan.archive_sha256,sha);assert.equal(report.scan.archive_verified,true);
  console.log('PASS actual ZIP upload in existing dashboard, four isolated tasks, snapshot coverage, digest, replay, owner isolation, report');
 }finally{await browser.close()}
+

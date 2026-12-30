@@ -25,8 +25,16 @@ test('M8 mobile SBOM download, risk and unavailable source',async({page})=>{
  await page.goto('/');
  await page.getByLabel('Demo token').fill('synthetic-local-token-not-real');
  await page.getByRole('button',{name:'Connect',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Risk Dashboard',exact:true})).toBeVisible();
+ await expect(page.getByText('Assessment not available',{exact:true})).toBeVisible();
+ await expect(page.locator('.portal-logo img')).toBeVisible();
+ expect(await page.locator('.portal-logo img').evaluate(i=>i.complete&&i.naturalWidth>0)).toBeTruthy();
+ await expect(page.getByRole('navigation',{name:'Workspace'}).getByRole('button',{name:'Secret Findings'})).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Workspace'}).getByRole('button',{name:'Container Findings'})).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Workspace'}).getByRole('button',{name:'Malicious Packages'})).toBeVisible();
+ await page.getByRole('button',{name:'Scan Details',exact:true}).click();
  await page.getByLabel('Scan history').selectOption(scan);
- await page.getByRole('button',{name:'SBOM',exact:true}).click();
+ await page.getByRole('button',{name:'SBOM Explorer',exact:true}).click();
  await expect(page.getByText('fixture-package',{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
  const pending=page.waitForEvent('download');
@@ -34,14 +42,16 @@ test('M8 mobile SBOM download, risk and unavailable source',async({page})=>{
  const dl=await pending, data=JSON.parse(readFileSync(await dl.path(),'utf8'));
  expect(data.scan_id).toBe(scan);expect(data.components).toHaveLength(1);
  expect(data.notice).toContain('not original');await dl.delete();
- await page.getByRole('button',{name:'Risk',exact:true}).click();
+ await page.getByRole('button',{name:'Risk Assessment',exact:true}).click();
  await expect(page.getByText('UNASSESSED',{exact:true})).toBeVisible();
- fail=true;await page.getByRole('button',{name:'Refresh',exact:true}).click();
- await page.getByRole('button',{name:'SBOM',exact:true}).click();
+ fail=true;await page.getByRole('button',{name:'Refresh selected scan',exact:true}).click();
+ await page.getByRole('button',{name:'SBOM Explorer',exact:true}).click();
  await expect(page.getByText('SBOM unavailable. Refresh to retry.')).toBeVisible();
  await expect(page.getByRole('button',{name:'Download SBOM inventory JSON'})).toHaveCount(0);
  await page.getByRole('button',{name:'Reports',exact:true}).click();
  await expect(page.getByRole('button',{name:'Download JSON report'})).toBeDisabled();
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
  await page.getByRole('button',{name:'Disconnect',exact:true}).click();
  await expect(page.getByLabel('Demo token')).toBeVisible();
 });
+

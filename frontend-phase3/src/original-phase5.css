@@ -1,0 +1,52 @@
+/* Restore the team's original Phase 3/4 workspace; all Phase 5 state and APIs remain in main.tsx. */
+:root{color:#eaf2ff;background:#061127}
+.portal-shell{display:flex;align-items:flex-start}
+.portal-sidebar{width:clamp(244px,17vw,310px);flex:0 0 clamp(244px,17vw,310px);padding:23px 15px 15px;gap:0;overflow:hidden}
+.portal-logo{padding:5px 7px 32px;letter-spacing:0;gap:10px}
+.portal-logo img{width:50px;height:54px;object-fit:contain}
+.portal-logo strong{font-size:clamp(19px,1.6vw,25px)}
+.portal-logo small{font-size:8px;letter-spacing:1px;white-space:normal}
+.portal-sidebar nav{flex:1;overflow:auto}
+.portal-sidebar nav button{font-size:14px;min-height:44px;flex:none}
+.portal-sidebar nav button svg{flex:none}
+.portal-sidebar .sectionlabel{margin-top:12px;margin-bottom:12px}
+.portal-sidebar .asidefoot{padding:15px 5px 0}
+.portal-main{flex:1;width:0;max-width:none;margin:0;min-height:100vh;padding:0 clamp(18px,3vw,55px) 32px}
+.portal-main .topline{height:72px}
+.portal-main .page-title{margin:26px 0;min-height:60px}
+.portal-main .page-title h1{font-size:32px;line-height:1.25}
+.portal-main .page-title p{font-size:14px}
+.portal-main .panel,.portal-main .metrics>div{background:linear-gradient(135deg,#111f38f7,#0b1c34ed);border-color:#294360;border-radius:13px;padding:20px}
+.portal-main button,.portal-main input,.portal-main select{background:#102139;border-color:#2d4b6d}
+.portal-main button:hover:not(:disabled){border-color:#4a9bff}
+.portal-main button:focus-visible,.portal-main input:focus-visible,.portal-main select:focus-visible{outline-color:#48a7ff}
+.portal-main .primary,.portal-main .button.primary{background:linear-gradient(105deg,#1172f0,#2774ff);border-color:#287eff;color:white;font-weight:700}
+.portal-main .text-link{background:transparent;border:0;color:#57b7ff;padding:8px 0;text-align:left}
+.portal-main .connection{font-size:12px;white-space:nowrap}
+.portal-main .headline-stats>div{padding:18px 15px}
+.portal-main .headline-stats span{font-size:12px}
+.portal-main .headline-stats b{font-size:27px}
+.portal-main .headline-stats small{font-size:11px}
+.portal-main .dashboard-grid{gap:16px}
+.portal-main .dashboard-grid>.panel{margin-bottom:0;min-height:235px}
+.portal-main .dashboard-grid .donut-wrap{min-height:180px}
+.portal-main .portal-empty{min-height:175px;justify-content:center}
+.portal-main .portal-empty svg{width:36px;height:36px}
+.portal-main .controls{margin-top:15px}
+.portal-main .controls label{display:grid;gap:6px;font-weight:600}
+.portal-main .controls label:has(input[type=checkbox]){display:flex;align-items:center;align-self:center;gap:8px}
+.portal-main input[type=checkbox]{accent-color:#227cff;width:16px;height:16px;flex:none}
+.portal-main .provider.selected{max-width:600px}
+.portal-main .progress i{background:#19d99b}
+.portal-main .tablewrap table{min-width:620px}
+.portal-main .alert{background:#43232d;border-color:#995367;color:#ffdce1}
+.portal-main .task{min-width:0;gap:10px}
+.portal-main .task span{overflow-wrap:anywhere}
+.portal-main .start{min-width:0}
+.portal-main .score-layout{min-height:180px}
+.portal-main .login{margin:30px auto;max-width:560px}
+.portal-main .login input{min-height:45px}
+@media(min-width:1400px){.portal-main .dashboard-grid .donut{width:190px;height:190px;flex-basis:190px}.portal-main .dashboard-grid .donut>div{width:130px;height:130px}.portal-main .score-circle{width:180px;height:180px;flex-basis:180px}}
+@media(max-width:1100px){.portal-sidebar{width:220px;flex-basis:220px}.portal-sidebar nav button{font-size:12px}.portal-logo img{width:40px;height:45px}.portal-main .dashboard-grid{grid-template-columns:1fr}.portal-main .headline-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.portal-shell{display:block}.portal-sidebar{position:static;width:100%;height:auto;min-height:0;padding:12px;border-right:0;border-bottom:1px solid #24415b}.portal-logo{justify-content:flex-start;padding:0 0 10px}.portal-logo img{width:40px;height:40px}.portal-logo div,.portal-logo small{display:block}.portal-sidebar .sectionlabel{display:none}.portal-sidebar nav{display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:4px;padding:3px 0 9px}.portal-sidebar nav button{justify-content:center;white-space:nowrap;padding:8px 12px;min-height:42px}.portal-sidebar nav span{display:inline}.portal-sidebar nav button svg{width:17px;height:17px}.portal-sidebar .asidefoot{display:none}.portal-main{width:100%;padding:0 14px 24px}.portal-main .topline{height:auto;min-height:55px;gap:8px;padding:8px 0}.portal-main .topline-right{flex-shrink:1}.portal-main .topline-right .connection{display:inline-block;font-size:10px;white-space:normal}.portal-main .page-title h1{font-size:26px}.portal-main .headline-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.portal-main .controls{grid-template-columns:1fr}.portal-main .controls form{flex-direction:column;align-items:stretch}.portal-main .panel{padding:16px}.portal-main .score-layout,.portal-main .donut-wrap{flex-direction:column}.portal-main .dashboard-grid>.panel{min-height:0}.portal-main .legend{width:100%}.portal-main .topline>span{min-width:0;overflow-wrap:anywhere}.portal-main .scanline{overflow-wrap:anywhere}.portal-main .start{flex-direction:column;align-items:stretch}}
+@media(max-width:390px){.portal-main .headline-stats b{font-size:22px}.portal-main .headline-stats>div{padding:12px}.portal-main .page-title{margin:18px 0}.portal-main .page-title p{font-size:12px}.portal-main .m8-session{display:grid}}

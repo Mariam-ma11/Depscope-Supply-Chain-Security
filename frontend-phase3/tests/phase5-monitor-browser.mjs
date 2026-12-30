@@ -12,6 +12,7 @@ const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage();
  await page.goto(base);await page.locator('#token').fill(token);await page.getByRole('button',{name:'Connect',exact:true}).click();
+ await page.getByRole('button',{name:'Scan Details',exact:true}).click();
  await page.getByLabel('Project',{exact:true}).selectOption(p.id);
  await page.getByLabel('Scan ID',{exact:true}).fill(scan.id);await page.getByRole('button',{name:'Open scan'}).click();
  await page.getByRole('button',{name:'Monitoring',exact:true}).click();
@@ -32,3 +33,4 @@ try{
  assert.equal(v.enabled,false);assert.equal(v.state,'disabled');assert.ok(v.matches.length>0);
  console.log('PASS live monitoring opt-in, real OSV matches, dashboard, owner isolation, opt-out, immutable historical scan');
 }finally{await browser.close()}
+
