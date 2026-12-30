@@ -1,7 +1,7 @@
 name: Original workspace Phase 5 frontend regression
 on:
   push:
-    branches: ['feat/phase5-original-workspace']
+    branches: ['feat/phase5-original-workspace','fix/phase5-ui-final']
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,7 +37,7 @@ jobs:
           done
           curl -fsS http://127.0.0.1:5178/ >/dev/null
           mkdir -p "$RUNNER_TEMP/original-ui-preview"
-          DEPSCOPE_UI_SCREENSHOTS="$RUNNER_TEMP/original-ui-preview" npx --no-install playwright test tests/m8-p4.spec.mjs tests/m2-p4-t04.spec.mjs --timeout=30000
+          DEPSCOPE_UI_SCREENSHOTS="$RUNNER_TEMP/original-ui-preview" npx --no-install playwright test tests/m8-p4.spec.mjs tests/m2-p4-t04.spec.mjs tests/phase5-ui-routing.spec.mjs --timeout=30000
       - uses: actions/upload-artifact@v4
         if: always()
         with:

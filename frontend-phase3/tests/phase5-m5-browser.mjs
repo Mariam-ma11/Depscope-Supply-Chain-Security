@@ -18,6 +18,7 @@ try {
  await page.getByText('Incomplete coverage. Missing results do not indicate safety.',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Reports',exact:true}).click();
  await page.getByRole('heading',{name:'Private scan report'}).waitFor();
+ await page.getByRole('button',{name:'Container Findings',exact:true}).click();
  await page.getByRole('button',{name:'Download container JSON',exact:true}).waitFor();
  for(const [name,format] of [['Download container PDF','pdf'],['Download container JSON','json'],['Download container Excel','xlsx']]){
   const [d]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name,exact:true}).click()]);
@@ -28,10 +29,10 @@ try {
  await page.getByLabel('Search container findings').fill('no-matching-container-12345');
  await page.getByText(/0 matching container findings/).waitFor();
  console.log('PASS browser container filters and PDF/JSON/Excel export');
- await page.getByRole('button',{name:'Vulnerabilities',exact:true}).click();
+ await page.getByRole('button',{name:'Container Findings',exact:true}).click();
  await page.getByRole('heading',{name:'Container security review',exact:true}).waitFor();
  await page.getByLabel('Container scope').selectOption('image');
  await page.getByText(/matching container findings/).waitFor();
- console.log('PASS container review on Findings tab');
+ console.log('PASS container review on its dedicated tab');
 }finally{await browser.close()}
 

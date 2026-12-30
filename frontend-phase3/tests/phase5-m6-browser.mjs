@@ -18,6 +18,7 @@ try {
  await page.getByText('Incomplete coverage. Missing results do not indicate safety.',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Reports',exact:true}).click();
  await page.getByRole('heading',{name:'Private scan report'}).waitFor();
+ await page.getByRole('button',{name:'Malicious Packages',exact:true}).click();
  await page.getByRole('button',{name:'Download package review JSON',exact:true}).waitFor();
  for(const [name,format] of [['Download package review PDF','pdf'],['Download package review JSON','json'],['Download package review Excel','xlsx']]){
   const [d]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name,exact:true}).click()]);
@@ -28,10 +29,10 @@ try {
  await page.getByLabel('Search package review').fill('no-matching-container-12345');
  await page.getByText(/0 matching package review rows/).waitFor();
  console.log('PASS browser malicious package filters and PDF/JSON/Excel export');
- await page.getByRole('button',{name:'Risk Assessment',exact:true}).click();
+ await page.getByRole('button',{name:'Malicious Packages',exact:true}).click();
  await page.getByRole('heading',{name:'Malicious package review',exact:true}).waitFor();
  await page.getByLabel('Package review status').selectOption('unassessed');
  await page.getByText(/matching package review rows/).waitFor();
- console.log('PASS malicious package review on Risk tab');
+ console.log('PASS malicious package review on its dedicated tab');
 }finally{await browser.close()}
 

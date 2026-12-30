@@ -22,6 +22,7 @@ try {
  await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.textContent==='Download JSON report'&&!b.disabled));
  const [download]=await Promise.all([page.waitForEvent('download'),downloadButton.click()]);
  assert.match(download.suggestedFilename(),/^depscope-.+-summary\.json$/);
+ await page.getByRole('button',{name:'Vulnerabilities',exact:true}).click();
  const excel=page.getByRole('button',{name:'Download dependency Excel'});
  await excel.waitFor();
  const [xl]=await Promise.all([page.waitForEvent('download'),excel.click()]);
