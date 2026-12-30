@@ -19,3 +19,25 @@ CREATE TABLE scan_supply_chain_reports (
  payload jsonb NOT NULL,
  created_at timestamptz NOT NULL DEFAULT now()
 );
+-- Typed reporting views over the immutable scan projection. No duplicate mutable
+-- enrichment columns on the original scanner records.
+CREATE VIEW scan_remediation_actions AS
+SELECT r.scan_id, a->>'id' AS remediation_action_id,
+       a->>'ecosystem' AS ecosystem, a->>'package_name' AS package_name,
+       a->>'fixed_version' AS fixed_version, a->>'priority_tier' AS priority_tier,
+       (a->>'findings_count')::integer AS findings_count, a AS payload
+FROM scan_supply_chain_reports r CROSS JOIN LATERAL jsonb_array_elements(r.payload->'actions') a;
+CREATE VIEW scan_finding_intelligence AS
+SELECT a.scan_id, a.remediation_action_id, f->>'id' AS finding_evidence_id,
+       (f->>'is_cisa_kev')::boolean AS is_cisa_kev,
+       (f->>'epss_score')::double precision AS epss_score,
+       (f->>'epss_percentile')::double precision AS epss_percentile,
+       (f->>'cvss_score')::double precision AS cvss_score,
+       f->'dependency_path' AS dependency_path_json,
+       (f->>'dev_only')::boolean AS is_dev_dependency, f AS payload
+FROM scan_remediation_actions a CROSS JOIN LATERAL jsonb_array_elements(a.payload->'technical_details') f;
+CREATE VIEW scan_component_intelligence AS
+SELECT r.scan_id, c->>'id' AS component_id, c->'dependency_path' AS dependency_path_json,
+       (c->>'dev_only')::boolean AS is_dev_dependency, c->>'relationship' AS relationship,
+       (c->>'findings_count')::integer AS findings_count
+FROM scan_supply_chain_reports r CROSS JOIN LATERAL jsonb_array_elements(r.payload->'components') c;

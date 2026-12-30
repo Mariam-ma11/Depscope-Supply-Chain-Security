@@ -12,3 +12,5 @@ GET /api/v1/scans/:scan_id/report-summary
 Routes use existing owner authorization, terminal scans only. Version probe uses the same immutable isolated scanner image with empty source; failed probes are null. Duration includes supplemental history/image checks. No approved image means static scan partial and image CVEs not scanned.
  
 Acceptance requires migrated PostgreSQL, Go race tests, frontend builds/browser tests, and real scanner closeout. Back up DB and migrate before upgrading API and worker. Do not promote without passing CI.
+
+Typed SQL views scan_remediation_actions, scan_finding_intelligence and scan_component_intelligence expose relational reporting fields over the immutable projection. Apply owner-scoped API authorization; do not expose database views directly to clients.

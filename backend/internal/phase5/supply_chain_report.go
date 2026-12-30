@@ -126,9 +126,10 @@ func addAction(actions map[string]*RemediationAction,scan,eco,name,fix string,f 
  a:=actions[key];if a==nil{a=&RemediationAction{ID:actionID(scan+"\x00"+key),Ecosystem:eco,Package:name,FixedVersion:fix,rank:100,Findings:[]IntelFinding{}};actions[key]=a}
  // Already normalized advisory IDs from the stored report. Deduplicate overlapping
  // aliases within the same installed version (not unrelated package versions).
- for i,x:=range a.Findings{if x.InstalledVersion!=f.InstalledVersion||x.Malicious!=f.Malicious{continue}
+ for i:=0;i<len(a.Findings);{x:=a.Findings[i];if x.InstalledVersion!=f.InstalledVersion||x.Malicious!=f.Malicious{i++;continue}
   match:=false;for _,id:=range x.AdvisoryIDs{for _,other:=range f.AdvisoryIDs{if id==other{match=true}}}
-  if match{f.AdvisoryIDs=verifiedIDs(append(f.AdvisoryIDs,x.AdvisoryIDs...));if severityRank2(x.Severity)>severityRank2(f.Severity){f.Severity=x.Severity};if x.CVSS!=nil&&(f.CVSS==nil||*x.CVSS>*f.CVSS){f.CVSS=x.CVSS};if x.IsKEV!=nil&&*x.IsKEV{f.IsKEV=x.IsKEV};if x.EPSS!=nil&&(f.EPSS==nil||*x.EPSS>*f.EPSS){f.EPSS=x.EPSS;f.Percentile=x.Percentile;f.EPSSCVE=x.EPSSCVE};f.RemediationActionID=a.ID;a.Findings[i]=f;return}
+  if match{f.AdvisoryIDs=verifiedIDs(append(f.AdvisoryIDs,x.AdvisoryIDs...));if severityRank2(x.Severity)>severityRank2(f.Severity){f.Severity=x.Severity};if x.CVSS!=nil&&(f.CVSS==nil||*x.CVSS>*f.CVSS){f.CVSS=x.CVSS};if x.IsKEV!=nil&&*x.IsKEV{f.IsKEV=x.IsKEV};if x.EPSS!=nil&&(f.EPSS==nil||*x.EPSS>*f.EPSS){f.EPSS=x.EPSS;f.Percentile=x.Percentile;f.EPSSCVE=x.EPSSCVE};if len(x.Path)>0&&len(f.Path)>0{f.DependencyPath=mergePath(x.DependencyPath,f.DependencyPath)}else{f.Dev=nil};a.Findings=append(a.Findings[:i],a.Findings[i+1:]...);i=0;continue}
+  i++
  }
  f.RemediationActionID=a.ID;a.Findings=append(a.Findings,f)
 }

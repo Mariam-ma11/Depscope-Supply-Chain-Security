@@ -1,3 +1,6 @@
+DROP VIEW scan_component_intelligence;
+DROP VIEW scan_finding_intelligence;
+DROP VIEW scan_remediation_actions;
 
 DROP TABLE scan_supply_chain_reports;
 DROP TABLE scan_dependency_paths;
