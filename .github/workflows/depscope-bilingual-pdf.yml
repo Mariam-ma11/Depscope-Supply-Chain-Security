@@ -1,0 +1,58 @@
+name: DEPSCOPE bilingual PDF acceptance
+on:
+  push:
+    branches: ['feat/phase5-bilingual-pdf']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bilingual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend-phase3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend-phase3/package-lock.json
+      - name: Existing tests and production build
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+      - name: Chromium installation
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Download both PDF languages from the existing dashboard
+        env:
+          PDF_QA_DIR: ${{ runner.temp }}/bilingual-pdf-qa
+        run: |
+          npm run preview > "$RUNNER_TEMP/bilingual-preview.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for n in $(seq 1 30); do if curl -fsS http://127.0.0.1:5178/ >/dev/null; then break; fi; sleep 1; done
+          npx --no-install playwright test tests/bilingual-pdf.spec.mjs tests/m8-p4.spec.mjs tests/m2-p4-t04.spec.mjs --timeout=60000
+      - name: Validate and render the synthetic PDF downloads
+        working-directory: ${{ runner.temp }}/bilingual-pdf-qa
+        run: |
+          if ! command -v pdfinfo >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y poppler-utils; fi
+          pdfinfo report-ar.pdf
+          pdfinfo report-en.pdf
+          test "$(pdfinfo report-ar.pdf | awk '/^Pages:/{print $2}')" = 2
+          pdftotext report-en.pdf report-en.txt
+          grep -q 'CVE-2021-23337' report-en.txt
+          ! grep -q 'PRIVATE_TEST_MARKER' report-en.txt
+          pdftoppm -r 96 -jpeg -jpegopt quality=78 report-ar.pdf arabic
+          pdftoppm -r 96 -jpeg -jpegopt quality=78 report-en.pdf english
+          for p in arabic-*.jpg; do printf 'PDF_PREVIEW_%s=' "$p"; base64 -w0 "$p"; printf '\n'; done
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: synthetic-bilingual-pdf-qa
+          path: ${{ runner.temp }}/bilingual-pdf-qa
+          retention-days: 3
