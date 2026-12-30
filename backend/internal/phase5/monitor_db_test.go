@@ -30,7 +30,7 @@ func TestPostgresMonitorLifecycle(t *testing.T){
  get:=func()phase5.MonitorView{t.Helper();v,e:=s.MonitorGet(ctx,a,id);if e!=nil{t.Fatal(e)};return v}
  if e=s.MonitorOnce(ctx,monitorFixture{});e!=nil{t.Fatal(e)};v:=get();if v.LastSuccess==nil||v.State!="partial"||v.Checked!=1||v.Skipped!=1||len(v.Alerts)!=0{t.Fatal("baseline unavailable",v)}
  if e=s.NotifyOnce(ctx,sender);e!=nil||sender.n!=0{t.Fatal("baseline email",e)}
- next();if e=s.MonitorOnce(ctx,monitorFixture{rows:[]phase5.MonitorMatch{match}});e!=nil{t.Fatal(e)};if e=s.NotifyOnce(ctx,sender);e!=nil||sender.n!=1{t.Fatal("new match email",e)};v=get();if len(v.Matches)!=1||len(v.Alerts)!=1||v.Alerts[0].Advisory!=match.Advisory{t.Fatal("new advisory not detected",v)}
+ next();if e=s.MonitorOnce(ctx,monitorFixture{rows:[]phase5.MonitorMatch{match}});e!=nil{t.Fatal(e)};if e=s.NotifyOnce(ctx,sender);e!=nil||sender.n!=1{t.Fatal("new match email",e)};v=get();if v.EmailDelivery!="sent"{t.Fatal("email delivery status missing",v.EmailDelivery)};if len(v.Matches)!=1||len(v.Alerts)!=1||v.Alerts[0].Advisory!=match.Advisory{t.Fatal("new advisory not detected",v)}
  next();if e=s.MonitorOnce(ctx,monitorFixture{err:errors.New("network")});e!=nil{t.Fatal(e)};v=get();if v.State!="unavailable"||len(v.Matches)!=1||len(v.Alerts)!=1{t.Fatal("failure erased evidence",v)}
  next();if e=s.MonitorOnce(ctx,monitorFixture{rows:[]phase5.MonitorMatch{match}});e!=nil{t.Fatal(e)};if len(get().Alerts)!=1{t.Fatal("duplicate alert")};if e=s.NotifyOnce(ctx,sender);e!=nil||sender.n!=1{t.Fatal("duplicate email",e)}
  if e=s.MonitorSet(ctx,a,id,false);e!=nil{t.Fatal(e)};next();if e=s.MonitorOnce(ctx,monitorFixture{});e!=nil{t.Fatal(e)};if v=get();v.Enabled||v.State!="disabled"||len(v.Matches)!=1{t.Fatal("disabled monitoring mutated",v)}
@@ -42,3 +42,4 @@ func TestPostgresMonitorLifecycle(t *testing.T){
  if _,e=os.Stat(artifact);!os.IsNotExist(e){t.Fatal("expired artifact retained",e)}
  if _,e=s.Get(ctx,a,id);!errors.Is(e,phase5.ErrNotFound){t.Fatal("expired scan retained",e)}
 }
+

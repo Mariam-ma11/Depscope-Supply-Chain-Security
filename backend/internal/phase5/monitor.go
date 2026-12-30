@@ -37,7 +37,7 @@ type Monitor struct{
  Checked int `json:"checked"`
  Skipped int `json:"skipped"`
 }
-type MonitorView struct{Monitor; Matches []MonitorMatch `json:"matches"`; Alerts []MonitorAlert `json:"alerts"`}
+type MonitorView struct{Monitor; EmailDelivery string `json:"email_delivery"`; Matches []MonitorMatch `json:"matches"`; Alerts []MonitorAlert `json:"alerts"`}
 type MonitorProvider interface{ Query(context.Context,[]string)([]MonitorMatch,error) }
 type OSVMonitor struct{ Client *http.Client; Endpoint string }
 func NewOSVMonitor()*OSVMonitor{return &OSVMonitor{Client:&http.Client{Timeout:15*time.Second,CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}},Endpoint:"https://api.osv.dev/v1/querybatch"}}
@@ -81,12 +81,17 @@ func(s *Store)monitorScope(tx *gorm.DB,owner,id string)error{
  if e:=tx.Raw("SELECT count(*) FROM scans s JOIN projects p ON p.id=s.project_id JOIN phase5_jobs j ON j.scan_id=s.id WHERE s.id=? AND p.owner_id=? AND j.owner_id=?",id,owner,owner).Scan(&n).Error;e!=nil{return e};if n!=1{return ErrNotFound};return nil
 }
 func(s *Store)MonitorGet(ctx context.Context,owner,id string)(MonitorView,error){
- v:=MonitorView{Monitor:Monitor{ScanID:id,State:"disabled"},Matches:[]MonitorMatch{},Alerts:[]MonitorAlert{}}
+ v:=MonitorView{Monitor:Monitor{ScanID:id,State:"disabled"},EmailDelivery:"disabled",Matches:[]MonitorMatch{},Alerts:[]MonitorAlert{}}
  tx:=s.DB.WithContext(ctx);if e:=s.monitorScope(tx,owner,id);e!=nil{return v,e}
  var row struct{Monitor; MatchesJSON string; AlertsJSON string}
  q:=tx.Raw("SELECT m.*,matches::text AS matches_json,alerts::text AS alerts_json FROM phase5_monitors m WHERE scan_id=? AND owner_id=?",id,owner).Scan(&row)
  if q.Error!=nil{return v,q.Error};if q.RowsAffected==0{return v,nil}
- v.Monitor=row.Monitor;if json.Unmarshal([]byte(row.MatchesJSON),&v.Matches)!=nil||json.Unmarshal([]byte(row.AlertsJSON),&v.Alerts)!=nil{return v,ErrConflict};return v,nil
+ v.Monitor=row.Monitor;if json.Unmarshal([]byte(row.MatchesJSON),&v.Matches)!=nil||json.Unmarshal([]byte(row.AlertsJSON),&v.Alerts)!=nil{return v,ErrConflict}
+ if v.EmailEnabled{
+ v.EmailDelivery="not_yet_queued"
+ var latest struct{State string}
+ q=tx.Raw("SELECT o.state FROM phase5_email_outbox o JOIN phase5_monitors m ON m.scan_id=o.scan_id WHERE o.scan_id=? AND m.owner_id=? ORDER BY o.created_at DESC,o.id DESC LIMIT 1",id,owner).Scan(&latest);if q.Error!=nil{return v,q.Error};if q.RowsAffected==1{v.EmailDelivery=latest.State}
+ };return v,nil
 }
 func(s *Store)MonitorSet(ctx context.Context,owner,id string,enabled bool)error{
  return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{
@@ -168,3 +173,4 @@ func(s *Store)monitorRoutes(p *gin.RouterGroup){
 func(s *Store)RunMonitor(ctx context.Context,provider MonitorProvider,report func(string)){
  for{if ctx.Err()!=nil{return};if e:=s.MonitorOnce(ctx,provider);e!=nil&&report!=nil{report("monitor_cycle_unavailable")};t:=time.NewTimer(time.Minute);select{case <-ctx.Done():t.Stop();return;case <-t.C:}}
 }
+

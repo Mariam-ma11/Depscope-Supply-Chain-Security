@@ -3,6 +3,7 @@ package phase5
 import (
  "context"
  "crypto/tls"
+ "crypto/x509"
  "errors"
  "fmt"
  "net"
@@ -48,10 +49,11 @@ func SMTPFromEnv()(*SMTPSender,error){
  if s.Addr==""&&s.From==""&&s.User==""&&s.Password==""{return nil,nil}
  h,p,e:=net.SplitHostPort(s.Addr);if e!=nil||h==""||p!="465"||!validAddress(s.From)||(s.User=="")!=(s.Password==""){return nil,errors.New("invalid implicit TLS SMTP configuration")};return s,nil
 }
-func(s *SMTPSender)Send(ctx context.Context,n EmailNotice)error{
+func(s *SMTPSender)Send(ctx context.Context,n EmailNotice)error{return s.sendTLS(ctx,n,nil)}
+func(s *SMTPSender)sendTLS(ctx context.Context,n EmailNotice,roots *x509.CertPool)error{
  if !validAddress(n.Email)||!validAddress(s.From){return ErrInvalid}
  host,_,e:=net.SplitHostPort(s.Addr);if e!=nil{return e}
- dialer:=tls.Dialer{Config:&tls.Config{ServerName:host,MinVersion:tls.VersionTLS12}}
+ dialer:=tls.Dialer{Config:&tls.Config{ServerName:host,MinVersion:tls.VersionTLS12,RootCAs:roots}}
  conn,e:=dialer.DialContext(ctx,"tcp",s.Addr);if e!=nil{return e};defer conn.Close()
  deadline,_:=ctx.Deadline();if deadline.IsZero(){deadline=time.Now().Add(20*time.Second)};_ = conn.SetDeadline(deadline)
  cl,e:=smtp.NewClient(conn,host);if e!=nil{return e};defer cl.Close()
@@ -62,3 +64,4 @@ func(s *SMTPSender)Send(ctx context.Context,n EmailNotice)error{
  msg:=fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: DEPSCOPE: new vulnerability advisory matches\r\nMessage-ID: <%s@depscope.local>\r\nDate: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n%d new advisory match(es) on a monitored scan. Sign in to your DEPSCOPE account to review affected versions and remediation.\r\n",s.From,n.Email,n.ID,time.Now().UTC().Format(time.RFC1123Z),n.NewCount)
  if _,e=w.Write([]byte(msg));e!=nil{return e};return w.Close()
 }
+

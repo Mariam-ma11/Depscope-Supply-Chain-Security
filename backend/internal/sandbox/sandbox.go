@@ -71,7 +71,7 @@ func scannerPlan(kind string)(string,[]string,error){
  switch kind{
  case "sbom":return "/usr/local/bin/syft",[]string{"scan","dir:/source","-o","cyclonedx-json","--quiet"},nil
  case "secret":return "/usr/local/bin/gitleaks",[]string{"dir","/source","--config","/rules/gitleaks.toml","--gitleaks-ignore-path","/rules/ignore","--report-format","json","--report-path","-","--exit-code","0","--no-banner","--ignore-gitleaks-allow","--redact=100","--log-level","error"},nil
- case "dependency":return "/usr/local/bin/osv-scanner",[]string{"scan","source","--offline","--config","/rules/osv.toml","-r","--format=json","/source"},nil
+ case "dependency":return "/usr/local/bin/osv-scanner",[]string{"scan","source","--offline","--all-packages","--config","/rules/osv.toml","-r","--format=json","/source"},nil
  case "container":return "/usr/local/bin/trivy",[]string{"--config","/rules/trivy.yaml","config","--skip-check-update","--ignorefile","/rules/ignore","--cache-dir","/tmp/trivy","--format","json","--quiet","--exit-code","0","/source"},nil
  default:return "",nil,errors.New("scanner not enabled for isolated execution")
  }
@@ -190,3 +190,4 @@ func(r *Runner)CleanupOrphans(ctx context.Context)error{
  for _,id:=range ids{if !re.MatchString(id)||r.command(ctx,io.Discard,"rm","-f","-v",id)!=nil{return errors.New("sandbox orphan cleanup failed")}}
  return nil
 }
+
