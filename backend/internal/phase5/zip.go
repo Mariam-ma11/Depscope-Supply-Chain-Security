@@ -36,7 +36,7 @@ func(s *Store)uploadZIP(c *gin.Context){
 func(s *Store)SubmitZIP(ctx context.Context,owner,request string,raw []byte)(ZIPSubmission,error){
  var out ZIPSubmission
  if !validation.UUID(owner)||!validation.UUID(request)||sourceprep.ValidateUpload(raw)!=nil{return out,ErrInvalid}
- digest:=fmt.Sprintf("%x",sha256.Sum256(raw));repo:="zip://sha256/"+digest
+ if len(s.zipKey)!=32{return out,ErrZIPKey};digest:=fmt.Sprintf("%x",sha256.Sum256(raw));repo:="zip://sha256/"+digest
  e:=s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{
   if e:=tx.Exec("SELECT pg_advisory_xact_lock(?)",queueLock).Error;e!=nil{return e}
   var old Job
@@ -62,20 +62,20 @@ func(s *Store)SubmitZIP(ctx context.Context,owner,request string,raw []byte)(ZIP
   for _,kind:=range kinds{if e:=tx.Create(&models.ScanTask{ScanID:out.Scan.ID,ScannerType:kind,Status:"pending"}).Error;e!=nil{return e}}
   out.Job=Job{ScanID:out.Scan.ID,OwnerID:owner,RequestID:request,RepositoryURL:repo,Branch:"zip",Status:"queued",SourceKind:"zip",ArchiveSHA256:&digest}
   if e:=tx.Table("phase5_jobs").Create(&out.Job).Error;e!=nil{return e}
-  return tx.Session(&gorm.Session{Logger:logger.Default.LogMode(logger.Silent)}).Exec("INSERT INTO phase5_zip_inputs (scan_id,payload) VALUES (?,?)",out.Scan.ID,raw).Error
+  sealed,e:=sealZIP(s.zipKey,out.Scan.ID,owner,digest,raw);if e!=nil{return e};return tx.Session(&gorm.Session{Logger:logger.Default.LogMode(logger.Silent)}).Exec("INSERT INTO phase5_zip_inputs (scan_id,ciphertext) VALUES (?,?)",out.Scan.ID,sealed).Error
  });return out,e
 }
 func(s *Store)ReadZIP(ctx context.Context,j Job)([]byte,error){
- var row struct{Payload []byte}
+ var row struct{Ciphertext []byte};var raw []byte
  e:=s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{
   cur,e:=leased(tx,j);if e!=nil{return e}
   if cur.CancelRequestedAt!=nil{return ErrCancelled}
   if cur.SourceKind!="zip"||cur.ArchiveSHA256==nil||cur.ArchiveVerified{return ErrConflict}
-  q:=tx.Raw("SELECT payload FROM phase5_zip_inputs WHERE scan_id=?",j.ScanID).Scan(&row)
+  q:=tx.Raw("SELECT ciphertext FROM phase5_zip_inputs WHERE scan_id=?",j.ScanID).Scan(&row)
   if q.Error!=nil{return q.Error}
-  if q.RowsAffected!=1||len(row.Payload)==0||len(row.Payload)>sourceprep.MaxUpload||fmt.Sprintf("%x",sha256.Sum256(row.Payload))!=*cur.ArchiveSHA256{return ErrConflict}
+  if q.RowsAffected!=1{return ErrConflict};raw,e=openZIP(s.zipKey,j.ScanID,cur.OwnerID,*cur.ArchiveSHA256,row.Ciphertext);if e!=nil{return e};if len(raw)==0||len(raw)>sourceprep.MaxUpload||fmt.Sprintf("%x",sha256.Sum256(raw))!=*cur.ArchiveSHA256{return ErrConflict}
   return nil
- });if e!=nil{return nil,e};return row.Payload,nil
+ });if e!=nil{return nil,e};return raw,nil
 }
 func(s *Store)VerifyZIP(ctx context.Context,j Job,digest string)error{
  return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{

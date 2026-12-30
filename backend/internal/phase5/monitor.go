@@ -29,6 +29,7 @@ type Monitor struct{
  OwnerID string `json:"-"`
  Generation string `json:"-"`
  Enabled bool `json:"enabled"`
+ EmailEnabled bool `json:"email_enabled"`
  State string `json:"state"`
  NextCheck time.Time `json:"next_check"`
  LastAttempt *time.Time `json:"last_attempt"`
@@ -89,9 +90,11 @@ func(s *Store)MonitorGet(ctx context.Context,owner,id string)(MonitorView,error)
 }
 func(s *Store)MonitorSet(ctx context.Context,owner,id string,enabled bool)error{
  return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{
-  if e:=s.monitorScope(tx,owner,id);e!=nil{return e}
   if e:=tx.Exec("SELECT pg_advisory_xact_lock(?)",75801636).Error;e!=nil{return e}
-  if !enabled{return tx.Exec("UPDATE phase5_monitors SET enabled=false,state='disabled',generation=gen_random_uuid(),updated_at=now() WHERE scan_id=? AND owner_id=?",id,owner).Error}
+  if e:=s.monitorScope(tx,owner,id);e!=nil{return e}
+  if !enabled{
+ if e:=tx.Exec("UPDATE phase5_monitors SET enabled=false,email_enabled=false,state='disabled',generation=gen_random_uuid(),updated_at=now() WHERE scan_id=? AND owner_id=?",id,owner).Error;e!=nil{return e};return cancelEmails(tx,id)
+ }
   var n int64
   if e:=tx.Raw("SELECT count(*) FROM scans s JOIN scan_tasks t ON t.scan_id=s.id WHERE s.id=? AND s.status IN ('completed','partial') AND t.scanner_type='sbom' AND t.status='completed'",id).Scan(&n).Error;e!=nil{return e};if n!=1{return ErrConflict}
   var existing Monitor;q:=tx.Raw("SELECT * FROM phase5_monitors WHERE scan_id=? AND owner_id=?",id,owner).Scan(&existing);if q.Error!=nil{return q.Error};if q.RowsAffected==1&&existing.Enabled{return nil}
@@ -137,18 +140,24 @@ func(s *Store)MonitorOnce(ctx context.Context,provider MonitorProvider)error{
   var prev []MonitorMatch;var alerts []MonitorAlert
   if json.Unmarshal([]byte(old.MatchesJSON),&prev)!=nil||json.Unmarshal([]byte(old.AlertsJSON),&alerts)!=nil{return ErrConflict}
   before:=map[MonitorMatch]bool{};for _,r:=range prev{before[r]=true}
-  now:=time.Now().UTC();if old.LastSuccess!=nil{for _,r:=range found{if !before[r]{alerts=append(alerts,MonitorAlert{r,now})}}}
+  now:=time.Now().UTC();newCount:=0;if old.LastSuccess!=nil{for _,r:=range found{if !before[r]{newCount++;alerts=append(alerts,MonitorAlert{r,now})}}}
   if len(alerts)>monitorAlertLimit{alerts=alerts[len(alerts)-monitorAlertLimit:]}
   if alerts==nil{alerts=[]MonitorAlert{}}
   a,e:=json.Marshal(alerts);if e!=nil{return e}
   state:="complete";if skipped>0{state="partial"}
-  return tx.Exec("UPDATE phase5_monitors SET state=?,checked=?,skipped=?,matches=?::jsonb,alerts=?::jsonb,last_success=now(),next_check=now()+interval '12 hours',updated_at=now() WHERE scan_id=? AND generation=?",state,len(coords),skipped,string(raw),string(a),m.ScanID,m.Generation).Error
+  if e:=tx.Exec("UPDATE phase5_monitors SET state=?,checked=?,skipped=?,matches=?::jsonb,alerts=?::jsonb,last_success=now(),next_check=now()+interval '12 hours',updated_at=now() WHERE scan_id=? AND generation=?",state,len(coords),skipped,string(raw),string(a),m.ScanID,m.Generation).Error;e!=nil{return e}
+ if old.EmailEnabled&&newCount>0{return tx.Exec("INSERT INTO phase5_email_outbox(scan_id,generation,new_count) VALUES (?,?,?) ON CONFLICT DO NOTHING",m.ScanID,m.Generation,newCount).Error};return nil
  })
 }
 func(s *Store)monitorFailure(ctx context.Context,m Monitor)error{
  return s.DB.WithContext(ctx).Exec("UPDATE phase5_monitors SET state='unavailable',next_check=now()+interval '1 hour',updated_at=now() WHERE scan_id=? AND owner_id=? AND enabled AND generation=?",m.ScanID,m.OwnerID,m.Generation).Error
 }
 func(s *Store)monitorRoutes(p *gin.RouterGroup){
+ p.POST("/scans/:scan_id/monitor/email",func(c *gin.Context){
+ var b struct{Enabled *bool `json:"enabled"`; Consent bool `json:"consent"`}
+ if request(c,&b)!=nil||b.Enabled==nil||(*b.Enabled&&!b.Consent){respond(c,ErrInvalid);return}
+ if e:=s.EmailSet(c.Request.Context(),identity(c).UserID,c.Param("scan_id"),*b.Enabled);e!=nil{respond(c,e);return};c.Status(204)
+ })
  p.GET("/scans/:scan_id/monitor",func(c *gin.Context){v,e:=s.MonitorGet(c.Request.Context(),identity(c).UserID,c.Param("scan_id"));if e!=nil{respond(c,e);return};c.JSON(200,v)})
  p.POST("/scans/:scan_id/monitor",func(c *gin.Context){
   var b struct{Enabled *bool `json:"enabled"`; Consent bool `json:"consent"`}

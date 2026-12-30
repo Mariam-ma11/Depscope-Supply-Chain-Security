@@ -20,8 +20,9 @@ import(
 )
 func(s *Store)CheckSchema(ctx context.Context)error{
  var n int64
- if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_monitors WHERE false").Scan(&n).Error;e!=nil{return e}
- if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_zip_inputs WHERE false").Scan(&n).Error;e!=nil{return e}
+ if e:=s.DB.WithContext(ctx).Raw("SELECT count(email_enabled) FROM phase5_monitors WHERE false").Scan(&n).Error;e!=nil{return e}
+ if e:=s.DB.WithContext(ctx).Raw("SELECT count(ciphertext) FROM phase5_zip_inputs WHERE false").Scan(&n).Error;e!=nil{return e}
+ if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_email_outbox WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_jobs WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_credentials WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM sbom_graph_reports WHERE false").Scan(&n).Error;e!=nil{return e}
@@ -35,6 +36,7 @@ func respond(c *gin.Context,e error){
  case errors.Is(e,ErrNotFound):api.Failure(c,404,"NOT_FOUND","Resource not found")
  case errors.Is(e,ErrInvalid):api.Failure(c,400,"INVALID_REQUEST","Invalid or unsupported source or request")
  case errors.Is(e,ErrConflict):api.Failure(c,409,"CONFLICT","Scan state or idempotency key conflict")
+ case errors.Is(e,ErrZIPKey):api.Failure(c,503,"ZIP_ENCRYPTION_UNAVAILABLE","ZIP uploads require operator encryption configuration")
  case errors.Is(e,ErrCapacity):c.Header("Retry-After","30");api.Failure(c,429,"QUEUE_FULL","Scan queue is busy; retry later with the same request ID")
  default:api.Failure(c,503,"SERVICE_UNAVAILABLE","Database or queue unavailable")
  }

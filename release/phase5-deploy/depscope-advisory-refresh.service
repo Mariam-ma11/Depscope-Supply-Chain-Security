@@ -6,6 +6,7 @@ Requires=docker.service
 [Service]
 Type=oneshot
 # Trusted operator-owned checkout and Docker daemon; never user input.
+EnvironmentFile=-/etc/depscope/feed-retention.env
 WorkingDirectory=/opt/depscope-source
 ExecStart=/bin/bash /opt/depscope-source/release/phase5-deploy/refresh-advisories.sh /var/lib/depscope-feeds
 TimeoutStartSec=30min

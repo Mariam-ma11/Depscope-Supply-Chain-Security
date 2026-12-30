@@ -9,6 +9,7 @@ import (
  "encoding/hex"
  "errors"
  "net/mail"
+ "os"
  "strings"
  "time"
 
@@ -24,8 +25,8 @@ var ErrLease=errors.New("worker lease lost")
 var ErrCancelled=errors.New("scan cancelled")
 var ErrInvalid=errors.New("invalid input")
 
-type Store struct{ DB *gorm.DB }
-func New(db *gorm.DB)*Store{return &Store{DB:db}}
+type Store struct{ DB *gorm.DB; zipKey []byte }
+func New(db *gorm.DB)*Store{key,_:=hex.DecodeString(os.Getenv("DEPSCOPE_ZIP_KEY"));return &Store{DB:db,zipKey:key}}
 
 type Identity struct{ UserID string `json:"id"`; CredentialID string `json:"-"` }
 func digestToken(token string)([]byte,error){

@@ -2,7 +2,7 @@
 package main
 import(
  "context";"errors";"fmt";"log/slog";"os";"os/signal";"path/filepath";"strings";"syscall";"time"
- "scanova/backend/internal/vulnerabilityprocessing";"scanova/backend/internal/config";"scanova/backend/internal/database";"scanova/backend/internal/phase5";"scanova/backend/internal/sandbox";"scanova/backend/internal/sourceprep";"scanova/backend/pkg/scannercontract";"scanova/backend/internal/validation";"scanova/backend/internal/m6phase5";"regexp"
+ "scanova/backend/internal/vulnerabilityprocessing";"scanova/backend/internal/config";"scanova/backend/internal/database";"scanova/backend/internal/phase5";"scanova/backend/internal/sandbox";"scanova/backend/internal/sourceprep";"scanova/backend/pkg/scannercontract";"scanova/backend/internal/validation";"scanova/backend/internal/m6phase5";"regexp";"strconv"
 )
 func privateRoot(path string)(string,error){
  if !filepath.IsAbs(path)||path=="/"{return "",errors.New("private absolute worker path required")}
@@ -77,6 +77,22 @@ func run(ctx context.Context,logger *slog.Logger)error{
   }
  }
  monitorCtx,stopMonitor:=context.WithCancel(ctx);done:=make(chan struct{});go func(){defer close(done);s.RunMonitor(monitorCtx,phase5.NewOSVMonitor(),func(code string){logger.Warn(code)})}();defer func(){stopMonitor();<-done}()
+ smtpSender,e:=phase5.SMTPFromEnv();if e!=nil{return e}
+ if smtpSender!=nil{emailDone:=make(chan struct{});go func(){defer close(emailDone);s.RunNotifier(monitorCtx,smtpSender,func(code string){logger.Warn(code)})}();defer func(){stopMonitor();<-emailDone}()}
+ retention:=0;if raw:=os.Getenv("DEPSCOPE_RETENTION_DAYS");raw!=""{retention,e=strconv.Atoi(raw);if e!=nil||retention<30||retention>365{return errors.New("retention must be 30 to 365 days")}}
+ previousRefresh:=w.Refresh;nextMaintenance:=time.Time{}
+ // Private acknowledgement: cleanup is allowed only around a recently active
+ // worker and never deletes the generation the worker is actually using.
+ ack:=func(){if feedPath==""{return};tmp:=filepath.Join(work,"feed-active.tmp");if os.WriteFile(tmp,[]byte(feed.Image+"\n"+filepath.Base(filepath.Dir(feed.CatalogPath))+"\n"),0600)==nil{_ = os.Rename(tmp,filepath.Join(work,"feed-active"))}}
+ defer os.Remove(filepath.Join(work,"feed-active"))
+ ack()
+ w.Refresh=func(c context.Context)error{
+ if previousRefresh!=nil{if e:=previousRefresh(c);e!=nil{return e}}
+ if time.Now().Before(nextMaintenance){return nil};nextMaintenance=time.Now().Add(time.Hour);ack()
+ var disk syscall.Statfs_t;if syscall.Statfs(artifacts,&disk)==nil&&disk.Blocks>0{used:=100-100*float64(disk.Bavail)/float64(disk.Blocks);logger.Info("artifact_disk_usage","percent",used);if used>=85{logger.Warn("artifact_disk_capacity_warning")}}
+ if retention>0{if e:=s.RetentionOnce(c,retention,artifacts);e!=nil{logger.Warn("retention_cycle_failed")}}
+ return nil
+ }
  return w.Run(ctx)
 }
 func main(){ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop();logger:=slog.New(slog.NewJSONHandler(os.Stdout,nil));if e:=run(ctx,logger);e!=nil{fmt.Fprintln(os.Stderr,"Dedicated Phase 5 worker stopped; check configuration and database");os.Exit(1)}}

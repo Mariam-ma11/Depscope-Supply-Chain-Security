@@ -60,6 +60,7 @@ for name,file in (("catalog","mal.json"),("intel","intel.json")):
     p=folder/file
     data[name+"_path"]=str(p)
     data[name+"_sha256"]=hashlib.sha256(p.read_bytes()).hexdigest()
+(folder/"generation.json").write_text(json.dumps({"image":image,"tag":"depscope-p5-feed:"+folder.name}))
 fd,tmp=tempfile.mkstemp(dir=root,prefix=".manifest-")
 try:
     with os.fdopen(fd,"w") as out:
@@ -70,3 +71,8 @@ finally:
     if os.path.exists(tmp): os.unlink(tmp)
 print("Published advisory generation",folder.name)
 PY
+
+# Opt-in, dedicated daemon only. Lock fd 9 remains held during cleanup.
+if [[ -n "${DEPSCOPE_FEED_PRUNE_DAYS:-}" ]]; then
+  python3 release/phase5-deploy/prune-feeds.py "$root" "${DEPSCOPE_FEED_PRUNE_DAYS}" "${DEPSCOPE_FEED_ACTIVE_ACK:-/var/lib/depscope-worker/work/feed-active}"
+fi
