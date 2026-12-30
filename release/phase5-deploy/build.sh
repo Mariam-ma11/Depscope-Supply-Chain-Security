@@ -10,5 +10,5 @@ mkdir -p "$out/bin" "$out/backend" "$out/web" "$out/config"
 cp -R backend/migrations "$out/backend/"
 (cd frontend-phase3; npm ci --no-audit --no-fund; npm test; npm run build)
 cp -R frontend-phase3/dist/. "$out/web/"
-cp release/phase5-deploy/{Caddyfile,*.service,*.env.example,security_gate.py} "$out/config/"
+cp release/phase5-deploy/{Caddyfile,*.service,*.timer,*.env.example,security_gate.py} "$out/config/"
 echo "Build ready; install using operator deployment guide. No server was changed."

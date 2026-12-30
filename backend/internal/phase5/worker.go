@@ -32,6 +32,7 @@ type Worker struct{
  Logger *slog.Logger
  // Health checks the exclusive worker connection, so a lost lock stops claims.
  Health func(context.Context)error
+ Refresh func(context.Context)error
 }
 func(w *Worker)Run(ctx context.Context)error{
  if w.Store==nil||w.Scanner==nil||w.Acquire==nil||w.Logger==nil||w.Health==nil||!filepath.IsAbs(w.Artifacts){return ErrInvalid}
@@ -39,6 +40,7 @@ func(w *Worker)Run(ctx context.Context)error{
   if ctx.Err()!=nil{return nil}
   if e:=w.Health(ctx);e!=nil{return e}
   if e:=w.Store.Reap(ctx);e!=nil{return e}
+  if w.Refresh!=nil{if e:=w.Refresh(ctx);e!=nil{w.Logger.Warn("advisory_refresh_unavailable")}}
   j,e:=w.Store.Claim(ctx)
   if e==nil{w.execute(ctx,j);continue}
   if !errors.Is(e,ErrNotFound){return e}

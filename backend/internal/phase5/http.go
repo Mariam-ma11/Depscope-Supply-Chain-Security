@@ -66,7 +66,7 @@ func jobAdvice(j Job)gin.H{
  }
 }
 func Register(v1 *gin.RouterGroup,s *Store,repo store.Repository,rate int){
- intel,_:=loadIntel(os.Getenv("DEPSCOPE_INTEL_PATH"),os.Getenv("DEPSCOPE_INTEL_SHA256"),time.Now())
+ intel,_:=loadIntel(os.Getenv("DEPSCOPE_INTEL_PATH"),os.Getenv("DEPSCOPE_INTEL_SHA256"),time.Now());feed:=&feedIntel{path:os.Getenv("DEPSCOPE_FEED_MANIFEST"),current:intel}
  registerGitHubWebhook(v1,s)
  p:=v1.Group("");p.Use(middleware.RateLimit(rate),auth(s));s.monitorRoutes(p)
  bind:=func(fn func(*handlers.Handler,*gin.Context))gin.HandlerFunc{return func(c *gin.Context){fn(handlers.New(repo,identity(c).UserID),c)}}
@@ -96,7 +96,7 @@ func Register(v1 *gin.RouterGroup,s *Store,repo store.Repository,rate int){
   if b.Branch!=""&&b.Commit!=""{respond(c,ErrInvalid);return}
   out,e:=s.SubmitSelected(c.Request.Context(),identity(c).UserID,c.Param("project_id"),b.RequestID,Selection{Branch:b.Branch,Commit:b.Commit});if e!=nil{respond(c,e);return};c.JSON(202,out)
  })
- p.GET("/scans/:scan_id/threat-intel",func(c *gin.Context){s.threatIntel(c,intel)})
+ p.GET("/scans/:scan_id/threat-intel",func(c *gin.Context){s.threatIntel(c,feed.get())})
  p.GET("/scans/:scan_id/security-gate",func(c *gin.Context){s.securityGate(c)})
  p.GET("/scans/:scan_id/job",func(c *gin.Context){j,e:=s.Get(c.Request.Context(),identity(c).UserID,c.Param("scan_id"));if e!=nil{respond(c,e);return};c.JSON(200,gin.H{"job":j,"advice":jobAdvice(j)})})
  p.POST("/scans/:scan_id/cancel",func(c *gin.Context){j,e:=s.Cancel(c.Request.Context(),identity(c).UserID,c.Param("scan_id"));if e!=nil{respond(c,e);return};c.JSON(202,gin.H{"job":j,"advice":jobAdvice(j)})})

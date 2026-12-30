@@ -1,0 +1,12 @@
+[Unit]
+Description=Refresh verified public DEPSCOPE scanner/advisory feeds
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+[Service]
+Type=oneshot
+# Trusted operator-owned checkout and Docker daemon; never user input.
+WorkingDirectory=/opt/depscope-source
+ExecStart=/bin/bash /opt/depscope-source/release/phase5-deploy/refresh-advisories.sh /var/lib/depscope-feeds
+TimeoutStartSec=30min
+UMask=0022

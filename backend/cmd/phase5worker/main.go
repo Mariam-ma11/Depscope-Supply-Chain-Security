@@ -25,7 +25,10 @@ func run(ctx context.Context,logger *slog.Logger)error{
  socket:=os.Getenv("DEPSCOPE_DOCKER_SOCKET");if socket==""{socket="/var/run/docker.sock"}
  var provider vulnerabilityprocessing.Provider
  switch os.Getenv("DEPSCOPE_PHASE5_ADVISORY_MODE"){case "","offline":case "online":provider=vulnerabilityprocessing.NewOSVClient();default:return errors.New("invalid advisory mode")}
- runner,e:=sandbox.New(sandbox.Config{Image:os.Getenv("DEPSCOPE_ISOLATED_IMAGE"),Socket:socket,Timeout:3*time.Minute,AdvisoryProvider:provider});if e!=nil{return e}
+ image:=os.Getenv("DEPSCOPE_ISOLATED_IMAGE")
+ feedPath:=os.Getenv("DEPSCOPE_FEED_MANIFEST");var feed phase5.FeedManifest
+ if feedPath!=""{feed,e=phase5.ReadFeedManifest(feedPath);if e!=nil{return e};image=feed.Image}
+ runner,e:=sandbox.New(sandbox.Config{Image:image,Socket:socket,Timeout:3*time.Minute,AdvisoryProvider:provider});if e!=nil{return e}
  clean,stop:=context.WithTimeout(ctx,30*time.Second);e=runner.CleanupOrphans(clean);stop();if e!=nil{return e}
  temp:=filepath.Join(work,"runtime-tmp");if e=os.RemoveAll(temp);e!=nil{return e};if e=os.Mkdir(temp,0700);e!=nil{return e}
  if e=os.Setenv("TMPDIR",temp);e!=nil{return e};defer os.RemoveAll(temp)
@@ -50,6 +53,7 @@ func run(ctx context.Context,logger *slog.Logger)error{
  }
  var catalog *m6phase5.Catalog
  catPath,catSHA:=os.Getenv("DEPSCOPE_M6_CATALOG_PATH"),os.Getenv("DEPSCOPE_M6_CATALOG_SHA256")
+ if feedPath!=""{catPath,catSHA=feed.CatalogPath,feed.CatalogSHA}
  if catPath!=""||catSHA!=""{catalog,e=m6phase5.LoadCatalog(catPath,catSHA);if e!=nil{return e}}
  policyOwner,policyRepo:=os.Getenv("DEPSCOPE_M6_POLICY_OWNER"),os.Getenv("DEPSCOPE_M6_POLICY_REPOSITORY")
  split:=func(v string)[]string{if v==""{return nil};return strings.Split(v,",")}
@@ -60,6 +64,18 @@ func run(ctx context.Context,logger *slog.Logger)error{
   root,e:=src.OwnedRoot();if e!=nil{return m6phase5.Report{},e};return m6phase5.Analyze(c,root,cs,catalog,p)
  }
  w:=phase5.Worker{PackageReview:packageReview,ImageScan:scanImage,History:history,Store:s,Scanner:runner,Artifacts:artifacts,Acquire:acquire,Logger:logger,Health:func(c context.Context)error{var one int;return conn.QueryRowContext(c,"SELECT 1").Scan(&one)}}
+ if feedPath!=""{
+  next:=time.Time{}
+  w.Refresh=func(c context.Context)error{
+   if time.Now().Before(next){return nil};next=time.Now().Add(time.Minute)
+   m,e:=phase5.ReadFeedManifest(feedPath);if e!=nil{return e};if m==feed{return nil}
+   nr,e:=sandbox.New(sandbox.Config{Image:m.Image,Socket:socket,Timeout:3*time.Minute,AdvisoryProvider:provider});if e!=nil{return e}
+   nc,e:=m6phase5.LoadCatalog(m.CatalogPath,m.CatalogSHA);if e!=nil{return e}
+   // Only this serial worker goroutine updates the runner/catalog, before
+   // claiming a scan. All tasks within that scan use the same generation.
+   runner=nr;catalog=nc;w.Scanner=nr;feed=m;logger.Info("advisory_generation_activated","created",m.Created);return nil
+  }
+ }
  monitorCtx,stopMonitor:=context.WithCancel(ctx);done:=make(chan struct{});go func(){defer close(done);s.RunMonitor(monitorCtx,phase5.NewOSVMonitor(),func(code string){logger.Warn(code)})}();defer func(){stopMonitor();<-done}()
  return w.Run(ctx)
 }
