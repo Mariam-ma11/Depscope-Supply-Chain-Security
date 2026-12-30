@@ -7,6 +7,7 @@ import (
 )
 
 var ErrNotFound = errors.New("resource not found")
+var ErrDuplicateProject = errors.New("repository and branch already exist in this workspace")
 
 type NewProject struct{ Name, RepositoryURL, DefaultBranch string }
 type ProjectPatch struct{ Name, RepositoryURL, DefaultBranch *string }

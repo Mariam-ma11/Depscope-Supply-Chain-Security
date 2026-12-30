@@ -20,6 +20,9 @@ import(
 )
 func(s *Store)CheckSchema(ctx context.Context)error{
  var n int64
+ if e:=s.DB.WithContext(ctx).Raw("SELECT count(legacy_duplicate) FROM projects WHERE false").Scan(&n).Error;e!=nil{return e}
+ var indexReady bool
+ if e:=s.DB.WithContext(ctx).Raw("SELECT EXISTS (SELECT 1 FROM pg_index WHERE indexrelid=to_regclass('uq_projects_active_repository_branch') AND indisvalid AND indisunique)").Scan(&indexReady).Error;e!=nil{return e};if !indexReady{return errors.New("project repository identity migration required")}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(email_enabled) FROM phase5_monitors WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(ciphertext) FROM phase5_zip_inputs WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_email_outbox WHERE false").Scan(&n).Error;e!=nil{return e}

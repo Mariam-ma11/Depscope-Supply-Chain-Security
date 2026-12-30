@@ -31,11 +31,12 @@ func(s *Store)uploadZIP(c *gin.Context){
  raw,e:=io.ReadAll(c.Request.Body)
  if e!=nil{var tooLarge *http.MaxBytesError;if errors.As(e,&tooLarge){api.Failure(c,413,"ZIP_TOO_LARGE","ZIP exceeds 8 MiB");return};respond(c,ErrInvalid);return}
  out,e:=s.SubmitZIP(c.Request.Context(),identity(c).UserID,c.Query("request_id"),raw)
- if e!=nil{respond(c,e);return};c.JSON(202,out)
+ if e!=nil{var invalid *sourceprep.UploadError;if errors.As(e,&invalid){status:=400;if invalid.Code=="ZIP_TOO_LARGE"||invalid.Code=="ZIP_EXPANDED_LIMIT"||invalid.Code=="ZIP_FILE_LIMIT"||invalid.Code=="ZIP_ENTRY_LIMIT"{status=413};api.Failure(c,status,invalid.Code,invalid.Message);return};respond(c,e);return};c.JSON(202,out)
 }
 func(s *Store)SubmitZIP(ctx context.Context,owner,request string,raw []byte)(ZIPSubmission,error){
  var out ZIPSubmission
- if !validation.UUID(owner)||!validation.UUID(request)||sourceprep.ValidateUpload(raw)!=nil{return out,ErrInvalid}
+ if !validation.UUID(owner)||!validation.UUID(request){return out,ErrInvalid}
+ if err:=sourceprep.ValidateUploadContext(ctx,raw);err!=nil{return out,fmt.Errorf("%w: %w",ErrInvalid,err)}
  if len(s.zipKey)!=32{return out,ErrZIPKey};digest:=fmt.Sprintf("%x",sha256.Sum256(raw));repo:="zip://sha256/"+digest
  e:=s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{
   if e:=tx.Exec("SELECT pg_advisory_xact_lock(?)",queueLock).Error;e!=nil{return e}
@@ -52,7 +53,7 @@ func(s *Store)SubmitZIP(ctx context.Context,owner,request string,raw []byte)(ZIP
   if e:=tx.Raw("SELECT count(*) FROM phase5_jobs WHERE status IN ('queued','running')").Scan(&global).Error;e!=nil{return e}
   if e:=tx.Raw("SELECT count(*) FROM phase5_jobs WHERE owner_id=? AND status IN ('queued','running')",owner).Scan(&owned).Error;e!=nil{return e}
   if global>=32||owned>=3{return ErrCapacity}
-  q=tx.Where("owner_id=? AND repository_url=?",owner,repo).First(&out.Project)
+  q=tx.Where("owner_id=? AND repository_url=? AND default_branch=? AND NOT legacy_duplicate",owner,repo,"zip").First(&out.Project)
   if errors.Is(q.Error,gorm.ErrRecordNotFound){
    out.Project=models.Project{OwnerID:owner,Name:"ZIP project "+digest[:12],RepositoryURL:repo,DefaultBranch:"zip"}
    if e:=tx.Create(&out.Project).Error;e!=nil{return e}

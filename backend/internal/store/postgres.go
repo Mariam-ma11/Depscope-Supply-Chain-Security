@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"scanova/backend/internal/models"
 	"time"
@@ -20,10 +21,19 @@ func notFound(err error) error {
 	return err
 }
 
+// Only the repository identity index is mapped to a conflict; other DB failures remain internal.
+func projectWriteError(err error) error {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23505" && pg.ConstraintName == "uq_projects_active_repository_branch" {
+		return ErrDuplicateProject
+	}
+	return err
+}
+
 func (s *Postgres) CreateProject(ctx context.Context, owner string, input NewProject) (models.Project, error) {
 	p := models.Project{OwnerID: owner, Name: input.Name, RepositoryURL: input.RepositoryURL, DefaultBranch: input.DefaultBranch}
 	if err := s.db.WithContext(ctx).Create(&p).Error; err != nil {
-		return models.Project{}, err
+		return models.Project{}, projectWriteError(err)
 	}
 	return p, nil
 }
@@ -50,9 +60,11 @@ func (s *Postgres) UpdateProject(ctx context.Context, owner, id string, patch Pr
 		changes["name"] = *patch.Name
 	}
 	if patch.RepositoryURL != nil {
+		changes["legacy_duplicate"] = false
 		changes["repository_url"] = *patch.RepositoryURL
 	}
 	if patch.DefaultBranch != nil {
+		changes["legacy_duplicate"] = false
 		changes["default_branch"] = *patch.DefaultBranch
 	}
 	var result models.Project
@@ -70,7 +82,7 @@ func (s *Postgres) UpdateProject(ctx context.Context, owner, id string, patch Pr
 		}
 		return tx.Where("id = ? AND owner_id = ?", id, owner).First(&result).Error
 	})
-	return result, notFound(err)
+	return result, projectWriteError(notFound(err))
 }
 func (s *Postgres) CreateScan(ctx context.Context, owner, projectID string, commitSHA *string) (models.Scan, error) {
 	var scan models.Scan

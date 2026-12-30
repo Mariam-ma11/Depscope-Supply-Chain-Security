@@ -1,7 +1,7 @@
 name: Phase 5 closeout, multi-ecosystem benchmark and HTTPS
 on:
   push:
-    branches: ['feat/phase5-closeout','feat/phase5-original-workspace']
+    branches: ['fix/phase5-ux-validation','feat/phase5-closeout','feat/phase5-original-workspace']
   workflow_dispatch:
 permissions:
   contents: read
@@ -120,7 +120,7 @@ jobs:
           trap 'docker rm -f depscope-ci-proxy >/dev/null 2>&1 || true; kill "$api" "$worker" "$web" 2>/dev/null || true; wait "$worker" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8090/ready >/dev/null && curl -fsS http://127.0.0.1:5178/ >/dev/null; then break; fi; sleep 1; done
           python3 backend/scripts/phase5_m6_live.py
-          (cd frontend-phase3 && node tests/phase5-m6-browser.mjs && node tests/phase5-m5-browser.mjs && node tests/phase5-m4-browser.mjs && node tests/phase5-m8-browser.mjs && npx --no-install playwright test tests/m8-p4.spec.mjs tests/m2-p4-t04.spec.mjs --timeout=30000)
+          (cd frontend-phase3 && node tests/phase5-m6-browser.mjs && node tests/phase5-m5-browser.mjs && node tests/phase5-m4-browser.mjs && node tests/phase5-m8-browser.mjs && npx --no-install playwright test tests/m8-p4.spec.mjs tests/m2-p4-t04.spec.mjs tests/phase5-ui-routing.spec.mjs tests/phase5-ux-validation.spec.mjs --timeout=30000)
           export P5_ZIP_TOKEN="$("$RUNNER_TEMP/phase5-invite" --email zip-live@example.invalid 2>/dev/null)"
           export P5_ZIP_OTHER_TOKEN="$("$RUNNER_TEMP/phase5-invite" --email zip-live-other@example.invalid 2>/dev/null)"
           echo "::add-mask::$P5_ZIP_TOKEN"

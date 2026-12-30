@@ -1,0 +1,67 @@
+import {test,expect} from '@playwright/test';
+test('isolated workspace: scoped cards, duplicates, coverage, and safe ZIP error feedback',async({page})=>{
+ const project='7b3861aa-e894-4a7e-91ab-d29834d8d333',duplicate='5a6c73ae-d9bd-4374-a1cd-00ad12345678',owner='e0c4fc16-cdb1-4636-a17b-8ca00d457b22',scan='81ed28a4-bec6-4065-9d56-b890f5d2ce32';
+ const repo='https://github.com/example/fixture';
+ const projectRow={id:project,name:'Fixture',repository_url:repo,default_branch:'master'};
+ const scanRow={id:scan,project_id:project,status:'partial',execution_mode:'isolated'};
+ const tasks=['dependency','sbom','secret','container'].map(scanner_type=>({scan_id:scan,scanner_type,status:scanner_type==='sbom'?'completed':'partial'}));
+ let imageStatus='not-provided';
+ await page.route('**/api/v1/**',route=>{
+  const p=new URL(route.request().url()).pathname,method=route.request().method();
+  const reply=(json,status=200)=>route.fulfill({json,status});
+  if(p==='/api/v1/phase5/me')return reply({access:'invited',mode:'isolated',user:{id:owner}});
+  if(p==='/api/v1/projects'&&method==='POST')return reply({error:{code:'DUPLICATE_PROJECT',message:'UNTRUSTED_SERVER_TEXT'}},409);
+  if(p==='/api/v1/projects')return reply({projects:[projectRow,{...projectRow,id:duplicate,name:'Old record',legacy_duplicate:true}]});
+  if(p==='/api/v1/phase5/zip-scans')return reply({error:{code:'ZIP_UNSAFE_PATH',message:'PRIVATE_ARCHIVE_FILENAME'}},400);
+  if(p==='/api/v1/projects/'+project+'/scans')return reply({project_id:project,total:1,scans:[scanRow]});
+  const base='/api/v1/scans/'+scan;
+  if(p===base)return reply({scan:scanRow});
+  if(p===base+'/tasks')return reply({scan_id:scan,tasks});
+  if(p===base+'/findings')return reply({scan_id:scan,total:0,findings:[]});
+  if(p===base+'/sbom')return reply({scan_id:scan,components:[],documents:[]});
+  if(p===base+'/package-risks')return reply({scan_id:scan,total:0,risks:[]});
+  if(p===base+'/unified-risk')return reply({scan_id:scan,eligible_packages:0,package_review:{unassessed:0}});
+  if(p===base+'/container-analysis')return reply({scan_id:scan,project_id:project,analysis:{schema:'m5.5-v1',source_status:'scanned',image_status:imageStatus,archive_sha256:imageStatus==='scanned'?'a'.repeat(64):'',dropped:0,findings:[{id:'b'.repeat(64),scope:'source',kind:'configuration',rule:'DS-0026',severity:'LOW',line:1}]}});
+  if(p===base+'/malicious-package-review')return reply({scan_id:scan,project_id:project,analysis:{schema:'m6.5-v1',catalog_status:'not-configured',policy_status:'not-configured',catalog_entries:0,inventory_count:1,excluded:0,source_files:0,incomplete:false,rows:[{ecosystem:'npm',name:'fixture',version:'1.0',origin:'sbom',score:null,signals:[]}]}});
+  return reply({},404);
+ });
+ const nav=name=>page.getByRole('navigation',{name:'Workspace'}).getByRole('button',{name,exact:true}).click();
+ const noCards=async()=>{for(const name of ['Container security review','Dependency remediation','Secret review'])await expect(page.getByRole('heading',{name,exact:true})).toHaveCount(0)};
+ await page.goto('/');
+ await page.getByLabel('Personal access or Demo token').fill('dsp5_'+'1'.repeat(64));
+ await page.getByRole('button',{name:'Connect',exact:true}).click();
+ await nav('Projects');await noCards();
+ await expect(page.locator('table tbody tr')).toHaveCount(1);
+ await expect(page.getByText('Preserved duplicate project histories (1)')).toBeVisible();
+ await nav('Add Repository');await noCards();
+ await page.getByLabel('Project name').fill('Duplicate');await page.getByLabel('GitHub repository').fill(repo);await page.getByLabel('Branch',{exact:true}).fill('master');
+ await page.getByRole('button',{name:'Add repository',exact:true}).click();
+ await expect(page.getByRole('alert')).toContainText('already connected');
+ await expect(page.getByText('UNTRUSTED_SERVER_TEXT')).toHaveCount(0);
+ await page.getByLabel('Upload project ZIP').setInputFiles({name:'fixture.zip',mimeType:'application/zip',buffer:Buffer.from('fixture')});
+ await page.getByText('I have permission to inspect this uploaded project.').click();
+ await page.getByRole('button',{name:'Upload and scan ZIP'}).click();
+ await expect(page.getByRole('alert').filter({hasText:'unsafe paths'})).toBeVisible();
+ await expect(page.getByText('PRIVATE_ARCHIVE_FILENAME')).toHaveCount(0);
+ await nav('Scan Details');await page.getByLabel('Scan history').selectOption(scan);
+ await expect(page.getByRole('progressbar')).toContainText('4/4');
+ await expect(page.getByRole('progressbar')).not.toContainText('100%');
+ await expect(page.getByText(/1 complete · 3 partial/)).toBeVisible();
+ await nav('Container Findings');
+ await expect(page.getByRole('heading',{name:'Container security review',exact:true})).toHaveCount(1);
+ const coverage=page.getByLabel('Container coverage');
+ await expect(coverage).toContainText('Dockerfile / IaC static checks');
+ await expect(coverage).toContainText('1 reported finding');
+ await expect(coverage).toContainText('Not scanned');
+ await expect(coverage).toContainText('No approved image archive provided');
+ await expect(page.getByText(/ask the DEPSCOPE operator to approve/)).toBeVisible();
+ for(const status of ['failed','scanned']){
+  imageStatus=status;
+  await page.getByRole('button',{name:'Refresh selected scan',exact:true}).click();
+  await expect(page.getByLabel('Container coverage')).toContainText(status==='failed'?'Scan failed':'Offline advisory coverage');
+ }
+ await nav('Risk Assessment');await expect(page.getByText('Unassessed (package risk scoring)',{exact:true})).toBeVisible();await noCards();
+ await nav('Malicious Packages');await expect(page.getByText('Unassessed (malware review)',{exact:true})).toBeVisible();await noCards();
+ for(const n of ['Operations','Monitoring','Projects','Add Repository','Risk Dashboard']){await nav(n);await noCards()}
+ await nav('Reports');await expect(page.getByRole('heading',{name:'Module evidence and exports'})).toBeVisible();await noCards();
+});

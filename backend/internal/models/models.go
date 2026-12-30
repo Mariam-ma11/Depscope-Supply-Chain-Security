@@ -24,6 +24,7 @@ type Project struct {
 	Name          string    `gorm:"not null" json:"name"`
 	RepositoryURL string    `gorm:"not null" json:"repository_url"`
 	DefaultBranch string    `gorm:"not null" json:"default_branch"`
+	LegacyDuplicate bool `gorm:"not null;default:false" json:"legacy_duplicate"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 }

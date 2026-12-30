@@ -43,6 +43,10 @@ func invalid(c *gin.Context, msg string) {
 	api.Failure(c, http.StatusBadRequest, "INVALID_REQUEST", msg)
 }
 func (h *Handler) repoError(c *gin.Context, err error) {
+	if errors.Is(err, store.ErrDuplicateProject) {
+		api.Failure(c, http.StatusConflict, "DUPLICATE_PROJECT", "This repository and branch are already connected to your workspace. Open the existing project or choose a different branch.")
+		return
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		api.Failure(c, http.StatusNotFound, "NOT_FOUND", "Resource not found")
 		return
