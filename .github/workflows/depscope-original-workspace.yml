@@ -25,4 +25,22 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx --no-install playwright install --with-deps chromium
-      - run: npx --no-install playwright test tests/m8-p4.spec.mjs tests/m2-p4-t04.spec.mjs --timeout=30000
+      - name: Preview and test the actual built UI
+        run: |
+          set -eu
+          npm run preview -- --configLoader runner > "$RUNNER_TEMP/original-ui-preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5178/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:5178/ >/dev/null
+          mkdir -p "$RUNNER_TEMP/original-ui-preview"
+          DEPSCOPE_UI_SCREENSHOTS="$RUNNER_TEMP/original-ui-preview" npx --no-install playwright test tests/m8-p4.spec.mjs tests/m2-p4-t04.spec.mjs --timeout=30000
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-workspace-ui-review
+          path: ${{ runner.temp }}/original-ui-preview/
+          if-no-files-found: warn

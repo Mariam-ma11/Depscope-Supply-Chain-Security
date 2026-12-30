@@ -28,10 +28,16 @@ test('M8 mobile SBOM download, risk and unavailable source',async({page})=>{
  await expect(page.getByRole('heading',{name:'Risk Dashboard',exact:true})).toBeVisible();
  await expect(page.getByText('Assessment not available',{exact:true})).toBeVisible();
  await expect(page.locator('.portal-logo img')).toBeVisible();
- expect(await page.locator('.portal-logo img').evaluate(i=>i.complete&&i.naturalWidth>0)).toBeTruthy();
+ await expect.poll(()=>page.locator('.portal-logo img').evaluate(i=>i.complete&&i.naturalWidth>0)).toBeTruthy();
  await expect(page.getByRole('navigation',{name:'Workspace'}).getByRole('button',{name:'Secret Findings'})).toBeVisible();
  await expect(page.getByRole('navigation',{name:'Workspace'}).getByRole('button',{name:'Container Findings'})).toBeVisible();
  await expect(page.getByRole('navigation',{name:'Workspace'}).getByRole('button',{name:'Malicious Packages'})).toBeVisible();
+ if(process.env.DEPSCOPE_UI_SCREENSHOTS){
+   await page.screenshot({path:process.env.DEPSCOPE_UI_SCREENSHOTS+'/mobile-dashboard.png',fullPage:true});
+   await page.setViewportSize({width:1600,height:1000});
+   await page.screenshot({path:process.env.DEPSCOPE_UI_SCREENSHOTS+'/desktop-dashboard.png',fullPage:true});
+   await page.setViewportSize({width:390,height:844});
+ }
  await page.getByRole('button',{name:'Scan Details',exact:true}).click();
  await page.getByLabel('Scan history').selectOption(scan);
  await page.getByRole('button',{name:'SBOM Explorer',exact:true}).click();
