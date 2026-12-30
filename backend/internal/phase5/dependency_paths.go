@@ -41,7 +41,7 @@ func graphPaths(g m3graph.Graph)map[string]DependencyPath{
 }
 type npmEntry struct{
  Name string `json:"name"`;Version string `json:"version"`
- Dev bool `json:"dev"`;Link bool `json:"link"`
+ Dev bool `json:"dev"`;Link bool `json:"link"`;Peers map[string]string `json:"peerDependencies"`
  Dependencies map[string]string `json:"dependencies"`
  Optional map[string]string `json:"optionalDependencies"`
  DevDependencies map[string]string `json:"devDependencies"`
@@ -62,16 +62,16 @@ func npmPaths(raw []byte,manifest string)map[string]DependencyPath{
    if loc==""||loc=="."{break};loc=path.Dir(loc);if loc=="."{loc=""}
   };return ""}
  // Use a non-empty synthetic root internally (empty is the BFS sentinel).
- const root="#root";labels[root]=manifest
- for k,v:=range doc.Packages{if _,ok:=labels[k];!ok{continue};from:=k;if k==""{from=root}
-  for _,ds:=range []map[string]string{v.Dependencies,v.Optional}{for n:=range ds{if t:=resolve(k,n);t!=""{edges[from]=append(edges[from],t);prod[from]=append(prod[from],t)}}}
-  if k==""{for n:=range v.DevDependencies{if t:=resolve(k,n);t!=""{edges[from]=append(edges[from],t)}}}
+ const root="#root";labels[root]=manifest;complete:=true
+ for k,v:=range doc.Packages{if _,ok:=labels[k];!ok{complete=false;continue};from:=k;if k==""{from=root}
+  for _,ds:=range []map[string]string{v.Dependencies,v.Optional,v.Peers}{for n:=range ds{if t:=resolve(k,n);t!=""{edges[from]=append(edges[from],t);prod[from]=append(prod[from],t)}else{complete=false}}}
+  if k==""{for n:=range v.DevDependencies{if t:=resolve(k,n);t!=""{edges[from]=append(edges[from],t)}else{complete=false}}}
  }
  prev:=shortest([]string{root},edges);runtime:=shortest([]string{root},prod)
  for k,v:=range doc.Packages{if k==""{continue};p:=chain(prev,k,labels);if len(p)<2{continue}
   n:=strings.TrimSuffix(labels[k],"@"+v.Version);key:=coord("npm",n,v.Version)
   _,runtimeReachable:=runtime[k];var dev *bool
-  if runtimeReachable{b:=false;dev=&b}else if v.Dev{b:=true;dev=&b}
+  if runtimeReachable{b:=false;dev=&b}else if complete&&v.Dev{b:=true;dev=&b}
   rel:="transitive";if len(p)==2{rel="direct"}
   next:=DependencyPath{p,rel,dev,"npm lockfile resolved path"}
   if old,ok:=out[key];ok{next=mergePath(old,next)}

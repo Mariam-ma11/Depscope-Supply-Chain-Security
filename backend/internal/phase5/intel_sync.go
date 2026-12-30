@@ -21,7 +21,7 @@ import(
 )
 func(s *Store) storeIntel(ctx context.Context,source,date,version string,data any,synced time.Time)error{
  raw,e:=json.Marshal(data);if e!=nil||len(raw)>intelMax{return ErrInvalid}
- h:=sha256.Sum256(raw);version+=":"+hex.EncodeToString(h[:])
+ h:=sha256.Sum256(raw);version+=":"+date+":"+hex.EncodeToString(h[:])
  count:=0;switch v:=data.(type){case map[string]bool:count=len(v);case map[string][]float64:count=len(v);default:return ErrInvalid}
  return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{if e:=tx.Exec(`INSERT INTO threat_intel_metadata(source,data_date,version,payload,synced_at)
  VALUES (?,CAST(? AS date),?,CAST(? AS jsonb),?)
