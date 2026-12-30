@@ -60,6 +60,7 @@ func run(ctx context.Context,logger *slog.Logger)error{
   root,e:=src.OwnedRoot();if e!=nil{return m6phase5.Report{},e};return m6phase5.Analyze(c,root,cs,catalog,p)
  }
  w:=phase5.Worker{PackageReview:packageReview,ImageScan:scanImage,History:history,Store:s,Scanner:runner,Artifacts:artifacts,Acquire:acquire,Logger:logger,Health:func(c context.Context)error{var one int;return conn.QueryRowContext(c,"SELECT 1").Scan(&one)}}
+ monitorCtx,stopMonitor:=context.WithCancel(ctx);done:=make(chan struct{});go func(){defer close(done);s.RunMonitor(monitorCtx,phase5.NewOSVMonitor(),func(code string){logger.Warn(code)})}();defer func(){stopMonitor();<-done}()
  return w.Run(ctx)
 }
 func main(){ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop();logger:=slog.New(slog.NewJSONHandler(os.Stdout,nil));if e:=run(ctx,logger);e!=nil{fmt.Fprintln(os.Stderr,"Dedicated Phase 5 worker stopped; check configuration and database");os.Exit(1)}}

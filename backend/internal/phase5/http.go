@@ -20,6 +20,7 @@ import(
 )
 func(s *Store)CheckSchema(ctx context.Context)error{
  var n int64
+ if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_monitors WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_zip_inputs WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_jobs WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_credentials WHERE false").Scan(&n).Error;e!=nil{return e}
@@ -67,7 +68,7 @@ func jobAdvice(j Job)gin.H{
 func Register(v1 *gin.RouterGroup,s *Store,repo store.Repository,rate int){
  intel,_:=loadIntel(os.Getenv("DEPSCOPE_INTEL_PATH"),os.Getenv("DEPSCOPE_INTEL_SHA256"),time.Now())
  registerGitHubWebhook(v1,s)
- p:=v1.Group("");p.Use(middleware.RateLimit(rate),auth(s))
+ p:=v1.Group("");p.Use(middleware.RateLimit(rate),auth(s));s.monitorRoutes(p)
  bind:=func(fn func(*handlers.Handler,*gin.Context))gin.HandlerFunc{return func(c *gin.Context){fn(handlers.New(repo,identity(c).UserID),c)}}
  p.GET("/phase5/me",func(c *gin.Context){c.JSON(200,gin.H{"user":identity(c),"mode":"isolated","access":"invited","coverage":"source-only; dependency advisory and container image coverage may be partial"})})
  p.GET("/phase5/operations",func(c *gin.Context){s.operations(c)})
