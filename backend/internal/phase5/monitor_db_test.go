@@ -10,9 +10,12 @@ func TestPostgresMonitorLifecycle(t *testing.T){
  var buf bytes.Buffer;w:=zip.NewWriter(&buf);f,e:=w.Create("package.json");if e!=nil{t.Fatal(e)};_,_=f.Write([]byte("{}"));if e=w.Close();e!=nil{t.Fatal(e)}
  x,e:=s.SubmitZIP(ctx,a,"aaaa1111-2222-3333-4444-555555555555",buf.Bytes());if e!=nil{t.Fatal(e)}
  id:=x.Scan.ID
+ defer db.Exec("DELETE FROM scans WHERE id=?",id)
  if e=s.MonitorSet(ctx,a,id,true);!errors.Is(e,phase5.ErrConflict){t.Fatal("enabled unverified inventory",e)}
- if e=db.Exec("UPDATE scans SET status='partial',completed_at=now() WHERE id=?",id).Error;e!=nil{t.Fatal(e)}
- if e=db.Exec("UPDATE scan_tasks SET status='completed',finished_at=now() WHERE scan_id=? AND scanner_type='sbom'",id).Error;e!=nil{t.Fatal(e)}
+ if e=db.Exec("UPDATE scans SET status='partial',started_at=now(),completed_at=now() WHERE id=?",id).Error;e!=nil{t.Fatal(e)}
+ if e=db.Exec("UPDATE scan_tasks SET status='completed',started_at=now(),finished_at=now() WHERE scan_id=? AND scanner_type='sbom'",id).Error;e!=nil{t.Fatal(e)}
+ if e=db.Exec("UPDATE phase5_jobs SET status='partial' WHERE scan_id=?",id).Error;e!=nil{t.Fatal(e)}
+ if e=db.Exec("DELETE FROM phase5_zip_inputs WHERE scan_id=?",id).Error;e!=nil{t.Fatal(e)}
  if e=db.Exec("INSERT INTO components(scan_id,name,version,purl) VALUES (?,'lodash','4.17.20','pkg:npm/lodash@4.17.20'),(?,'unsupported','1','pkg:generic/unknown@1')",id,id).Error;e!=nil{t.Fatal(e)}
  if e=s.MonitorSet(ctx,b,id,true);!errors.Is(e,phase5.ErrNotFound){t.Fatal("cross-owner enable",e)}
  if e=s.MonitorSet(ctx,a,id,true);e!=nil{t.Fatal(e)}

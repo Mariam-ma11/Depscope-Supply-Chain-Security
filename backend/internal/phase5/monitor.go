@@ -112,7 +112,7 @@ func(s *Store)MonitorOnce(ctx context.Context,provider MonitorProvider)error{
  })
  if errors.Is(e,ErrNotFound){return nil};if e!=nil{return e}
  c,cancel:=context.WithTimeout(ctx,3*time.Minute);defer cancel()
- var rows []struct{PURL *string}
+ var rows []struct{PURL *string `gorm:"column:purl"`}
  e=s.DB.WithContext(c).Raw("SELECT purl FROM components WHERE scan_id=? ORDER BY purl NULLS LAST,id LIMIT ?",m.ScanID,monitorLimit+1).Scan(&rows).Error
  if e!=nil{return s.monitorFailure(ctx,m)}
  coords:=[]string{};skipped:=0
