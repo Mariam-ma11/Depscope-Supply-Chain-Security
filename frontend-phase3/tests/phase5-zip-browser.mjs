@@ -14,10 +14,13 @@ try{
  await page.getByLabel('Upload project ZIP').setInputFiles(file);
  await page.getByText('I have permission to inspect this uploaded project.',{exact:true}).click();
  const [res]=await Promise.all([page.waitForResponse(r=>r.url().includes('/phase5/zip-scans?')&&r.request().method()==='POST'),upload.click()]);
- assert.equal(res.status(),202);const d=await res.json(),id=d.scan.id,req=new URL(res.url()).searchParams.get('request_id');
- assert.equal(d.job.archive_sha256,sha);assert.equal(d.job.source_kind,'zip');assert.ok(!d.scan.commit_sha);
+ assert.equal(res.status(),202);const req=new URL(res.url()).searchParams.get('request_id');
  async function call(path,who=token,options={}){return fetch(api+path,{...options,headers:{Authorization:'Bearer '+who,...options.headers}})}
- const replay=await call('/phase5/zip-scans?authorized=yes&request_id='+req,token,{method:'POST',headers:{'Content-Type':'application/zip'},body:raw});assert.equal(replay.status,202);assert.equal((await replay.json()).scan.id,id);
+ // Read the idempotent API response directly: Chromium may evict inspector
+ // buffers for UI fetches when the dashboard immediately starts polling.
+ const replay=await call('/phase5/zip-scans?authorized=yes&request_id='+req,token,{method:'POST',headers:{'Content-Type':'application/zip'},body:raw});
+ assert.equal(replay.status,202);const d=await replay.json(),id=d.scan.id;
+ assert.equal(d.reused,true);assert.equal(d.job.archive_sha256,sha);assert.equal(d.job.source_kind,'zip');assert.ok(!d.scan.commit_sha);
  assert.equal((await call('/scans/'+id+'/job',other)).status,404);
  assert.equal((await call('/phase5/zip-scans?authorized=yes&request_id='+randomUUID(),other,{method:'POST',headers:{'Content-Type':'application/zip'},body:Buffer.from('bad archive')})).status,400);
  await page.getByText('Uploaded archive SHA-256 verified',{exact:true}).waitFor({timeout:240000});
