@@ -5,7 +5,12 @@
         X-Content-Type-Options "nosniff"
         Referrer-Policy "no-referrer"
         X-Frame-Options "DENY"
-        X-Robots-Tag "noindex, nofollow, noarchive"
+    }
+    handle /api/v1/phase5/zip-scans {
+        request_body {
+            max_size 8388608
+        }
+        reverse_proxy 127.0.0.1:8090
     }
     @api path /api/v1/* /health /ready
     handle @api {

@@ -8,3 +8,12 @@ export async function pages(token:string,id:string,endpoint:string,key:string,si
 export async function getScan(token:string,id:string,project:string,signal?:AbortSignal){const p=`/api/v1/scans/${idPath(id)}`;const d=await request(token,p,'GET',undefined,signal);if(d.scan?.id!==id||d.scan?.project_id!==project)throw new Error('Scan does not belong to the selected project');const td=await request(token,p+'/tasks','GET',undefined,signal);const tasks=list(td,'tasks') as Obj[];
 if(td.scan_id!==id || tasks.some(t=>t.scan_id!==id) || new Set(tasks.map(t=>t.scanner_type)).size!==tasks.length)throw new Error('Invalid task scope');
 return {scan:d.scan as Obj,tasks};}
+
+export async function uploadZIP(token:string,file:File,requestID:string):Promise<Obj>{
+ if(!UUID.test(requestID)||file.size<1||file.size>8*1024*1024)throw Error('Choose a ZIP up to 8 MiB');
+ return withDeadline(async(signal:AbortSignal)=>{
+  const r=await fetch('/api/v1/phase5/zip-scans?authorized=yes&request_id='+encodeURIComponent(requestID),{method:'POST',headers:{Accept:'application/json',Authorization:`Bearer ${token}`,'Content-Type':'application/zip'},body:file,credentials:'omit',cache:'no-store',redirect:'error',signal});
+  if(!r.ok){if(r.status===413)throw Error('ZIP exceeds 8 MiB');if(r.status===400)throw Error('Invalid ZIP. Remove .git, links and unsafe or oversized files.');throw new ApiError(r.status)}
+  return r.json();
+ },undefined,60000);
+}

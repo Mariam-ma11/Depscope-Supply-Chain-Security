@@ -96,7 +96,7 @@ export function securityPDF(snapshot) {
     label(462,315+26*i,state??'Missing',10,state==='completed'?teal:red,true,14);
   });
   label(335,430,'Scan status   /   '+scan.status,10,ink,true);
-  label(38,448,'Commit: '+(/^[a-f0-9]{40}$/.test(scan.commit_sha??'')?scan.commit_sha:'Unavailable'),9,muted);
+  label(38,448,scan.source_kind==='zip'?'ZIP SHA-256: '+(/^[a-f0-9]{64}$/.test(scan.archive_sha256??'')?scan.archive_sha256:'Unavailable'):'Commit: '+(/^[a-f0-9]{40}$/.test(scan.commit_sha??'')?scan.commit_sha:'Unavailable'),9,muted);
   label(335,448,'Policy: '+(snapshot.security_gate?.scan_id===scan.id?snapshot.security_gate.decision:'Unavailable'),9,muted);
   rect(38,467,519,69,full?pale:'1 0.94 0.9');
   label(51,490,full?'All four tasks completed':!['REAL','ISOLATED'].includes(mode)?'Demonstration or unverified scan':'Incomplete coverage',12,full?teal:red,true);

@@ -40,7 +40,7 @@ export function arabicReportModel(s){
  const mode=modes[s.scan.execution_mode]??'غير موثّق';
  const full=['real','isolated'].includes(s.scan.execution_mode)&&completed===4&&s.scan.status==='completed';
  const policy=s.security_gate?.scan_id===s.scan.id?({blocked:'محظور',passed:'اجتاز',pending:'قيد التقييم'}[s.security_gate.decision]??'غير متاح'):'غير متاح';
- return {id:s.scan.id,project:UUID.test(s.scan.project_id)?s.scan.project_id:'غير متاح',commit:/^[a-f0-9]{40}$/.test(s.scan.commit_sha??'')?s.scan.commit_sha:'غير متاح',
+ return {id:s.scan.id,project:UUID.test(s.scan.project_id)?s.scan.project_id:'غير متاح',zip:s.scan.source_kind==='zip',commit:s.scan.source_kind==='zip'?(/^[a-f0-9]{64}$/.test(s.scan.archive_sha256??'')?s.scan.archive_sha256:'غير متاح'):(/^[a-f0-9]{40}$/.test(s.scan.commit_sha??'')?s.scan.commit_sha:'غير متاح'),
   date:Number.isFinite(Date.parse(s.scan.completed_at))?new Date(s.scan.completed_at).toISOString().replace('T',' ').slice(0,19)+' UTC':'غير متاح',
   status:local(s.scan.status,statuses),mode,full,completed,policy,total:s.findings.length,components:s.components.length,reviewCount:s.package_reviews.length,
   score:Number.isFinite(s.risk?.scanner_score)?s.risk.scanner_score:'غير مُقيّم',counts,
@@ -104,7 +104,7 @@ export async function securityPDFArabic(snapshot){
  start('تقرير الأمان - نظرة عامة',1);
  line('المشروع',557,153,10,colors.muted);line(m.project,38,153,10,colors.muted,false,'ltr');
  line('وقت الانتهاء',557,173,10,colors.muted);line(m.date,38,173,10,colors.muted,false,'ltr');
- line('نسخة المصدر',557,193,10,colors.muted);line(m.commit,38,193,10,colors.muted,false,'ltr',400);
+ line(m.zip?'بصمة الملف':'نسخة المصدر',557,193,10,colors.muted);line(m.commit,38,193,10,colors.muted,false,'ltr',400);
  const metrics=[['إجمالي النتائج',m.total],['المهام المكتملة',m.completed+'/4'],['المكونات',m.components],['درجة الخطر',m.score]];
  metrics.forEach(([label,v],i)=>{const x=38+(3-i)*132;box(x,211,123,68,colors.pale);line(label,x+113,235,11,colors.muted,false,'rtl',109);line(v,x+113,264,20,colors.ink,true,'rtl',109)});
  line('توزيع الخطورة',557,310,15,colors.ink,true);line('تغطية أدوات الفحص',280,310,15,colors.ink,true);

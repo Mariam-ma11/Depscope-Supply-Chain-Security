@@ -24,6 +24,9 @@ type Job struct{
  RequestID string `json:"request_id"`
  RepositoryURL string `json:"repository_url"`
  Branch string `json:"branch"`
+ SourceKind string `json:"source_kind" gorm:"default:github"`
+ ArchiveSHA256 *string `json:"archive_sha256,omitempty"`
+ ArchiveVerified bool `json:"archive_verified"`
  RequestedCommit *string `json:"requested_commit,omitempty"`
  ResolvedCommit *string `json:"resolved_commit,omitempty"`
  Status string `json:"status"`
@@ -67,6 +70,7 @@ func(s *Store)submit(ctx context.Context,owner,project,request string,retry *str
   q=tx.Raw("SELECT * FROM phase5_jobs WHERE owner_id=? AND request_id=?",owner,request).Scan(&old)
   if q.Error!=nil{return q.Error}
   if q.RowsAffected==1{
+   if old.SourceKind!="github"{return ErrConflict}
    if e:=tx.Where("id=? AND project_id=?",old.ScanID,project).First(&out.Scan).Error;e!=nil{return ErrConflict}
    if (retry==nil)!=(old.RetryOf==nil)||(retry!=nil&&*retry!=*old.RetryOf){return ErrConflict}
    if selection.Commit!=""&&(old.RequestedCommit==nil||*old.RequestedCommit!=selection.Commit){return ErrConflict}
@@ -80,6 +84,7 @@ func(s *Store)submit(ctx context.Context,owner,project,request string,retry *str
   if retry!=nil{
    prev,e:=dbJob(tx,owner,*retry,false);if e!=nil{return e}
    var oldScan models.Scan;if e=tx.Where("id=? AND project_id=?",prev.ScanID,project).First(&oldScan).Error;e!=nil{return ErrNotFound}
+   if prev.SourceKind=="zip"{return ErrConflict}
    if prev.Status!="failed"&&prev.Status!="partial"&&prev.Status!="cancelled"{return ErrConflict}
    repo,branch=prev.RepositoryURL,prev.Branch
    if prev.ResolvedCommit!=nil{commit=*prev.ResolvedCommit}else if prev.RequestedCommit!=nil{commit=*prev.RequestedCommit}
@@ -95,7 +100,7 @@ func(s *Store)submit(ctx context.Context,owner,project,request string,retry *str
   out.Scan=models.Scan{ProjectID:project,Status:"pending",ExecutionMode:"isolated",CommitSHA:pin}
   if e:=tx.Create(&out.Scan).Error;e!=nil{return e}
   for _,kind:=range kinds{if e:=tx.Create(&models.ScanTask{ScanID:out.Scan.ID,ScannerType:kind,Status:"pending"}).Error;e!=nil{return e}}
-  out.Job=Job{ScanID:out.Scan.ID,OwnerID:owner,RequestID:request,RepositoryURL:repo,Branch:branch,RequestedCommit:pin,Status:"queued",RetryOf:retry}
+  out.Job=Job{ScanID:out.Scan.ID,OwnerID:owner,RequestID:request,RepositoryURL:repo,Branch:branch,RequestedCommit:pin,Status:"queued",SourceKind:"github",RetryOf:retry}
   if e:=tx.Table("phase5_jobs").Create(&out.Job).Error;e!=nil{return e}
   return nil
  })
@@ -105,6 +110,7 @@ func terminal(status string)bool{return status=="completed"||status=="partial"||
 // finishJob always runs with the job row locked; the scan and tasks share the transaction.
 func finishJob(tx *gorm.DB,j Job,code string,cancelled bool)error{
  now:=time.Now().UTC()
+ if j.SourceKind=="zip"{if e:=tx.Exec("DELETE FROM phase5_zip_inputs WHERE scan_id=?",j.ScanID).Error;e!=nil{return e}}
  taskStatus:="failed";if cancelled{taskStatus="cancelled"}
  if e:=tx.Exec("UPDATE scan_tasks SET status=?,error_code=?,error_message='Scanner did not complete',finished_at=?,updated_at=? WHERE scan_id=? AND status IN ('pending','running')",taskStatus,code,now,now,j.ScanID).Error;e!=nil{return e}
  var tasks []models.ScanTask
@@ -132,8 +138,8 @@ func(s *Store)Cancel(ctx context.Context,owner,id string)(Job,error){
 func(s *Store)Reap(ctx context.Context)error{
  return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{
   var jobs []Job
-  if e:=tx.Raw("SELECT * FROM phase5_jobs WHERE status='running' AND lease_until<=now() ORDER BY lease_until LIMIT 32 FOR UPDATE SKIP LOCKED").Scan(&jobs).Error;e!=nil{return e}
-  for _,j:=range jobs{if e:=finishJob(tx,j,"WORKER_INTERRUPTED",j.CancelRequestedAt!=nil);e!=nil{return e}}
+  if e:=tx.Raw("SELECT * FROM phase5_jobs WHERE (status='running' AND lease_until<=now()) OR (source_kind='zip' AND status='queued' AND created_at<now()-interval '1 hour') ORDER BY created_at LIMIT 32 FOR UPDATE SKIP LOCKED").Scan(&jobs).Error;e!=nil{return e}
+  for _,j:=range jobs{code:="WORKER_INTERRUPTED";if j.Status=="queued"{code="ZIP_EXPIRED"};if e:=finishJob(tx,j,code,j.CancelRequestedAt!=nil);e!=nil{return e}}
   return nil
  })
 }
@@ -171,7 +177,7 @@ func(s *Store)Pin(ctx context.Context,j Job,commit string)error{
 }
 func(s *Store)BeginTask(ctx context.Context,j Job,kind string)error{
  return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{
-  cur,e:=leased(tx,j);if e!=nil{return e};if cur.CancelRequestedAt!=nil{return ErrCancelled};if cur.ResolvedCommit==nil{return ErrConflict}
+  cur,e:=leased(tx,j);if e!=nil{return e};if cur.CancelRequestedAt!=nil{return ErrCancelled};if (cur.SourceKind=="zip"&&!cur.ArchiveVerified)||(cur.SourceKind!="zip"&&cur.ResolvedCommit==nil){return ErrConflict}
   q:=tx.Exec("UPDATE scan_tasks SET status='running',attempt=attempt+1,started_at=now(),updated_at=now() WHERE scan_id=? AND scanner_type=? AND status='pending'",j.ScanID,kind)
   if q.Error!=nil{return q.Error};if q.RowsAffected!=1{return ErrConflict};return nil
  })

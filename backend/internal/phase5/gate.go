@@ -37,6 +37,7 @@ func evaluateGate(j Job,commit string,tasks []models.ScanTask,critical,high,unkn
 }
 func(s *Store)securityGate(c *gin.Context){
  ctx:=c.Request.Context();j,e:=s.Get(ctx,identity(c).UserID,c.Param("scan_id"));if e!=nil{respond(c,e);return}
+ if j.SourceKind=="zip"{respond(c,ErrConflict);return}
  commit:=c.Query("commit");if len(commit)!=40||!commitSHAValid(commit){respond(c,ErrInvalid);return}
  if j.RequestedCommit!=nil&&*j.RequestedCommit!=commit||j.ResolvedCommit!=nil&&*j.ResolvedCommit!=commit{respond(c,ErrConflict);return}
  if !terminal(j.Status){c.JSON(200,evaluateGate(j,commit,nil,0,0,0,nil));return}

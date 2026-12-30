@@ -20,6 +20,7 @@ import(
 )
 func(s *Store)CheckSchema(ctx context.Context)error{
  var n int64
+ if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_zip_inputs WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_jobs WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM phase5_credentials WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM sbom_graph_reports WHERE false").Scan(&n).Error;e!=nil{return e}
@@ -55,6 +56,7 @@ func request(c *gin.Context,dst any)error{
 type submitBody struct{Authorized bool `json:"authorized"`;RequestID string `json:"request_id"`;Branch string `json:"branch,omitempty"`;Commit string `json:"commit,omitempty"`}
 func jobAdvice(j Job)gin.H{
  code:="";if j.ErrorCode!=nil{code=*j.ErrorCode}
+ if j.SourceKind=="zip"{switch code{case "SOURCE_ACQUISITION_FAILED","ZIP_EXPIRED":return gin.H{"cause":"ZIP expired, was invalid or could not be extracted safely.","action":"Create a new ZIP without .git or generated files and upload again."};default:if j.Status=="partial"{return gin.H{"cause":"ZIP contains only the uploaded snapshot; Git history and built image are not available.","action":"Review task coverage; upload a revised ZIP or scan an authorized GitHub repository."}}}}
  switch code{
  case "SOURCE_ACQUISITION_FAILED":return gin.H{"cause":"Repository or selected branch could not be downloaded, or archive exceeded safe limits.","action":"Verify access, URL and branch; retry after the issue is resolved."}
  case "WORKER_INTERRUPTED","RESULT_PERSISTENCE_FAILED":return gin.H{"cause":"Worker or storage interrupted before all results were saved.","action":"Check service availability and retry as a new scan."}
@@ -87,6 +89,7 @@ func Register(v1 *gin.RouterGroup,s *Store,repo store.Repository,rate int){
  p.GET("/scans/:scan_id/secret-analysis",func(c *gin.Context){s.secretAnalysis(c)})
  p.GET("/scans/:scan_id/sbom-graph",func(c *gin.Context){s.graph(c)})
  p.GET("/scans/:scan_id/risk-summary",bind((*handlers.Handler).GetRisk))
+ p.POST("/phase5/zip-scans",s.uploadZIP)
  p.POST("/projects/:project_id/isolated-scans",func(c *gin.Context){
   var b submitBody;if request(c,&b)!=nil||!b.Authorized||!validation.UUID(b.RequestID){respond(c,ErrInvalid);return}
   if b.Branch!=""&&b.Commit!=""{respond(c,ErrInvalid);return}

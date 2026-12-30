@@ -2,6 +2,7 @@ package phase5
 
 import(
  "context"
+ "bytes"
  "errors"
  "encoding/json"
  "scanova/backend/internal/m6phase5"
@@ -63,15 +64,17 @@ func(w *Worker)execute(parent context.Context,j Job){
  if e:=w.Store.Pulse(ctx,j);e!=nil{return}
  req:=sourceprep.Request{Repository:j.RepositoryURL,Branch:j.Branch,Authorized:true}
  if j.RequestedCommit!=nil{req.Branch="";req.Commit=*j.RequestedCommit}
- src,e:=w.Acquire(ctx,j,req);if e!=nil{code="SOURCE_ACQUISITION_FAILED";return}
+ var src *sourceprep.Workspace;var e error
+ if j.SourceKind=="zip"{var raw []byte;raw,e=w.Store.ReadZIP(ctx,j);if e==nil{src,e=sourceprep.ZIP(ctx,bytes.NewReader(raw),true)}}else{src,e=w.Acquire(ctx,j,req)}
+ if e!=nil{code="SOURCE_ACQUISITION_FAILED";return}
  defer func(){if src.Close()!=nil{code="SOURCE_CLEANUP_FAILED"}}()
- if e=w.Store.Pin(ctx,j,strings.ToLower(src.Summary.Commit));e!=nil{return}
+ if j.SourceKind=="zip"{if src.Summary.Source!="zip"||j.ArchiveSHA256==nil||src.Summary.ArchiveSHA256!=*j.ArchiveSHA256{code="SOURCE_ACQUISITION_FAILED";return};if e=w.Store.VerifyZIP(ctx,j,src.Summary.ArchiveSHA256);e!=nil{return}}else if e=w.Store.Pin(ctx,j,strings.ToLower(src.Summary.Commit));e!=nil{return}
  for _,kind:=range kinds{
   if ctx.Err()!=nil{return}
   if e=w.Store.BeginTask(ctx,j,kind);e!=nil{return}
   result,e:=w.Scanner.ScanContract(ctx,src,scannercontract.ScannerType(kind),j.ScanID,w.Artifacts)
-  if e==nil&&kind=="secret"&&result.SecretAnalysis!=nil&&w.History!=nil{w.scanHistory(ctx,j,req,src.Summary.Commit,j.ScanID,&result)}
-  if e==nil&&kind=="container"&&result.ContainerAnalysis!=nil&&w.ImageScan!=nil{w.ImageScan(ctx,j,src.Summary.Commit,&result)}
+  if e==nil&&kind=="secret"&&result.SecretAnalysis!=nil{if j.SourceKind=="zip"{result.SecretAnalysis.HistoryStatus="unavailable";result.Status=scannercontract.Partial}else if w.History!=nil{w.scanHistory(ctx,j,req,src.Summary.Commit,j.ScanID,&result)}}
+  if e==nil&&kind=="container"&&result.ContainerAnalysis!=nil&&w.ImageScan!=nil&&j.SourceKind!="zip"{w.ImageScan(ctx,j,src.Summary.Commit,&result)}
   if e==nil&&kind=="sbom"&&w.PackageReview!=nil{if report,err:=w.PackageReview(ctx,j,src,result.Components);err==nil{if b,err:=json.Marshal(report);err==nil&&len(b)<=4<<20{result.PackageReview=b}}}
   if ctx.Err()!=nil{if kind=="sbom"{_ = os.Remove(filepath.Join(w.Artifacts,j.ScanID,"bom.cdx.json"))};return}
   var r *scannercontract.Result;taskCode:="SCANNER_FAILED"
