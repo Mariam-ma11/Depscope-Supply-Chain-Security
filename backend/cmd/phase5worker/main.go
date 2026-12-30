@@ -77,6 +77,7 @@ func run(ctx context.Context,logger *slog.Logger)error{
   }
  }
  monitorCtx,stopMonitor:=context.WithCancel(ctx);done:=make(chan struct{});go func(){defer close(done);s.RunMonitor(monitorCtx,phase5.NewOSVMonitor(),func(code string){logger.Warn(code)})}();defer func(){stopMonitor();<-done}()
+ intelDone:=make(chan struct{});go func(){defer close(intelDone);s.RunIntelligence(monitorCtx,func(code string){logger.Warn(code)})}();defer func(){stopMonitor();<-intelDone}()
  smtpSender,e:=phase5.SMTPFromEnv();if e!=nil{return e}
  if smtpSender!=nil{emailDone:=make(chan struct{});go func(){defer close(emailDone);s.RunNotifier(monitorCtx,smtpSender,func(code string){logger.Warn(code)})}();defer func(){stopMonitor();<-emailDone}()}
  retention:=0;if raw:=os.Getenv("DEPSCOPE_RETENTION_DAYS");raw!=""{retention,e=strconv.Atoi(raw);if e!=nil||retention<30||retention>365{return errors.New("retention must be 30 to 365 days")}}

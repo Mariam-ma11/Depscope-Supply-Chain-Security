@@ -63,6 +63,14 @@ func TestPostgresUXValidation(t *testing.T){
  check(call(tokenA,"POST","/phase5/zip-scans?authorized=yes&request_id=99999999-1111-2222-3333-444444444444","application/zip",b.Bytes()),400,"ZIP_UNSAFE_PATH")
  var count int64;if e=db.Raw("SELECT count(*) FROM projects WHERE owner_id=? AND repository_url LIKE 'zip://%'",a).Scan(&count).Error;e!=nil||count!=0{t.Fatal("rejected archive created project",e)}
  if e=db.Raw("SELECT count(*) FROM phase5_jobs WHERE owner_id=?",a).Scan(&count).Error;e!=nil||count!=0{t.Fatal("rejected archive created job",e)}
+ // New report routes must remain tenant-scoped, even in historical fallback.
+ sub,e:=svc.Submit(ctx,a,x.project,"88888888-1111-2222-3333-444444444444",nil);if e!=nil{t.Fatal(e)}
+ for _,endpoint:=range []string{"actions","components?with_findings=true","report-summary"}{
+  path:="/scans/"+sub.Scan.ID+"/"+endpoint;check(call(tokenA,"GET",path,"application/json",nil),409,"CONFLICT");check(call(tokenB,"GET",path,"application/json",nil),404,"NOT_FOUND")
+ }
+ if e=db.Exec("UPDATE phase5_jobs SET status='failed' WHERE scan_id=?",sub.Scan.ID).Error;e!=nil{t.Fatal(e)}
+ if e=db.Exec("UPDATE scans SET status='failed' WHERE id=?",sub.Scan.ID).Error;e!=nil{t.Fatal(e)}
+ for _,endpoint:=range []string{"actions","components?with_findings=true","report-summary"}{path:="/scans/"+sub.Scan.ID+"/"+endpoint;check(call(tokenA,"GET",path,"application/json",nil),200,"");check(call(tokenB,"GET",path,"application/json",nil),404,"NOT_FOUND")}
  // Verify migration behavior against a temporary table with duplicate historical IDs.
  tx:=db.Begin();if tx.Error!=nil{t.Fatal(tx.Error)};defer tx.Rollback()
  if e=tx.Exec("CREATE TEMP TABLE projects (id uuid PRIMARY KEY, owner_id uuid NOT NULL, repository_url text NOT NULL, default_branch text NOT NULL, created_at timestamptz NOT NULL) ON COMMIT DROP").Error;e!=nil{t.Fatal(e)}

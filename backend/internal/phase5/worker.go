@@ -61,7 +61,7 @@ func(w *Worker)execute(parent context.Context,j Job){
  defer func(){
   cancel();<-stopped
   clean,stop:=context.WithTimeout(context.Background(),15*time.Second);defer stop()
-  if e:=w.Store.Finish(clean,j,code);e!=nil{w.Logger.Warn("phase5_job_finish_deferred","code","LEASE_OR_DB_UNAVAILABLE")}
+  if e:=w.Store.Finish(clean,j,code);e!=nil{w.Logger.Warn("phase5_job_finish_deferred","code","LEASE_OR_DB_UNAVAILABLE")}else{reportCtx,end:=context.WithTimeout(context.Background(),30*time.Second);defer end();if e:=w.Store.saveSupplyReport(reportCtx,j);e!=nil{w.Logger.Warn("supply_chain_projection_unavailable")}}
  }()
  if e:=w.Store.Pulse(ctx,j);e!=nil{return}
  req:=sourceprep.Request{Repository:j.RepositoryURL,Branch:j.Branch,Authorized:true}
@@ -71,9 +71,14 @@ func(w *Worker)execute(parent context.Context,j Job){
  if e!=nil{code="SOURCE_ACQUISITION_FAILED";return}
  defer func(){if src.Close()!=nil{code="SOURCE_CLEANUP_FAILED"}}()
  if j.SourceKind=="zip"{if src.Summary.Source!="zip"||j.ArchiveSHA256==nil||src.Summary.ArchiveSHA256!=*j.ArchiveSHA256{code="SOURCE_ACQUISITION_FAILED";return};if e=w.Store.VerifyZIP(ctx,j,src.Summary.ArchiveSHA256);e!=nil{return}}else if e=w.Store.Pin(ctx,j,strings.ToLower(src.Summary.Commit));e!=nil{return}
+ if root,err:=src.OwnedRoot();err==nil{pctx,stop:=context.WithTimeout(ctx,10*time.Second);paths:=collectPaths(pctx,root);stop();if b,err:=json.Marshal(paths);err==nil&&len(b)<=8<<20{if err=w.Store.persistPaths(ctx,j,string(b));err!=nil{w.Logger.Warn("dependency_paths_unavailable")}}}
  for _,kind:=range kinds{
   if ctx.Err()!=nil{return}
   if e=w.Store.BeginTask(ctx,j,kind);e!=nil{return}
+  var version string
+  if probe,ok:=w.Scanner.(interface{ToolVersion(context.Context,string)string});ok{version=probe.ToolVersion(ctx,kind)}
+  if e=w.Store.recordTool(ctx,j,kind,version);e!=nil{return}
+  started:=time.Now()
   result,e:=w.Scanner.ScanContract(ctx,src,scannercontract.ScannerType(kind),j.ScanID,w.Artifacts)
   if e==nil&&kind=="secret"&&result.SecretAnalysis!=nil{if j.SourceKind=="zip"{result.SecretAnalysis.HistoryStatus="unavailable";result.Status=scannercontract.Partial}else if w.History!=nil{w.scanHistory(ctx,j,req,src.Summary.Commit,j.ScanID,&result)}}
   if e==nil&&kind=="container"&&result.ContainerAnalysis!=nil&&w.ImageScan!=nil&&j.SourceKind!="zip"{w.ImageScan(ctx,j,src.Summary.Commit,&result)}
@@ -81,7 +86,7 @@ func(w *Worker)execute(parent context.Context,j Job){
   if ctx.Err()!=nil{if kind=="sbom"{_ = os.Remove(filepath.Join(w.Artifacts,j.ScanID,"bom.cdx.json"))};return}
   var r *scannercontract.Result;taskCode:="SCANNER_FAILED"
   if e==nil{r=&result;taskCode="";if result.Status==scannercontract.Partial{taskCode="COVERAGE_INCOMPLETE"}}
-  if e=w.Store.FinishTask(ctx,j,kind,r,taskCode,w.Artifacts);e!=nil{
+  if e=w.Store.finishTaskWithMetadata(ctx,j,kind,r,taskCode,w.Artifacts,time.Since(started).Milliseconds());e!=nil{
    // A database commit may be ambiguous after a network interruption.
    // Do not delete an artifact that might already be referenced by committed rows.
    code="RESULT_PERSISTENCE_FAILED";return

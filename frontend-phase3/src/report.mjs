@@ -104,6 +104,10 @@ export function securityPDF(snapshot) {
   label(38,573,'Package review',15,ink,true);
   label(38,597,`Assessments: ${reviews.length}      Eligible: ${risk?.eligible_packages??'Unknown'}      Unassessed: ${risk?.unassessed??'Unknown'}`,11);
   label(38,619,'Package heuristics and scanner severity are separate measures.',10,muted);
+  const supply=snapshot.supply_chain_summary;
+  const dates=Array.isArray(supply?.threat_intel)?supply.threat_intel:[];
+  const shown=kind=>{const d=dates.find(x=>x.source===kind);return /^\d{4}-\d{2}-\d{2}$/.test(d?.data_date??'')?d.data_date+(d.fresh?'':' (stale)'):'unavailable';};
+  label(38,643,'KEV '+shown('kev')+'   |   EPSS '+shown('epss'),10,muted,true);
   label(38,660,'Recommended follow-up',15,ink,true);
   label(38,685,full?'01    Verify the highest severity results with package owners.':'01    Run missing checks on the approved target and verify their status.',10);
   label(38,707,'02    Rotate exposed credentials and verify reported dependency fixes before upgrading.',10);

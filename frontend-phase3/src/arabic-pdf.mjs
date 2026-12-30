@@ -27,6 +27,8 @@ export function arabicReportModel(s){
   if(row.scan_id!==s.scan.id||!row.id||ids.has(row.id))throw Error('Invalid finding scope');ids.add(row.id);
   const f=safeFinding(row);counts[f.severity.toLowerCase()]++;return f;
  });
+ const threatDates=Array.isArray(s.supply_chain_summary?.threat_intel)?s.supply_chain_summary.threat_intel:[];
+ const dateFor=(source)=>{const v=threatDates.find(x=>x.source===source);return /^\d{4}-\d{2}-\d{2}$/.test(v?.data_date??'')?v.data_date+(v.fresh?'':' (stale)'):'unavailable'};
  const rows=prioritize(normalized,null,intel).slice(0,maxRows).map(f=>{
   const kind=Object.hasOwn(scanner,f.scanner_type)?f.scanner_type:'unknown',secret=kind==='secret';
   const msg=explanation[kind]??['أبلغت الأداة عن نتيجة تحتاج إلى مراجعة.','راجع النتيجة وأعد الفحص بعد التحقق من الإصلاح.'];
@@ -45,7 +47,7 @@ export function arabicReportModel(s){
   status:local(s.scan.status,statuses),mode,full,completed,policy,total:s.findings.length,components:s.components.length,reviewCount:s.package_reviews.length,
   score:Number.isFinite(s.risk?.scanner_score)?s.risk.scanner_score:'غير مُقيّم',counts,
   tasks:kinds.map(k=>({scanner:scanner[k],status:local(t.get(k),statuses),complete:t.get(k)==='completed'})),
-  intel:intel?.status==='available'?{kev:intel.kev_date,epss:intel.epss_date}:null,rows};
+  intel:threatDates.length?{kev:dateFor('kev'),epss:dateFor('epss')}:intel?.status==='available'?{kev:intel.kev_date,epss:intel.epss_date}:null,rows};
 }
 
 // Binary PDF writer: byte offsets and binary JPEG streams, no third-party

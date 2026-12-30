@@ -13,6 +13,7 @@ type ContainerObservation struct{
  Installed string `json:"installed,omitempty"`
  Fixed string `json:"fixed,omitempty"`
  Line int `json:"line"`
+ CVSSScore *float64 `json:"cvss_score,omitempty"`
 }
 type ContainerReport struct{
  Schema string `json:"schema"`
@@ -30,6 +31,7 @@ func validateM5(r Result)error{
  for i,x:=range p.Findings{
   f:=r.Findings[i]
   if !containerDigest.MatchString(x.ID)||ids[x.ID]||!validSet(x.Scope,"source","image")||(x.Scope=="image"&&p.ImageStatus!="scanned")||!x.Severity.Valid()||!containerToken.MatchString(x.Rule)||x.Line<0||x.Line>100000000||!validSet(x.Kind,"package-vulnerability","root-user","base-image","privilege","healthcheck","configuration")||f.ID!=x.ID||f.Severity!=x.Severity||f.VulnerabilityID!=x.Rule||f.LineNumber!=x.Line||f.PackageName!=x.Package||f.InstalledVersion!=x.Installed||f.FixedVersion!=x.Fixed||f.FilePath!=""||f.EvidenceRedacted!=""{return bad}
+  if x.CVSSScore!=nil&&(x.Kind!="package-vulnerability"||!(*x.CVSSScore>=0&&*x.CVSSScore<=10)){return bad}
   if x.Kind=="package-vulnerability"{if x.Scope!="image"||!containerToken.MatchString(x.Package)||!containerToken.MatchString(x.Installed)||(x.Fixed!=""&&!containerToken.MatchString(x.Fixed))||f.Category!="container"||f.Title!="Container package vulnerability: "+x.Rule{return bad}}else if x.Package!=""||x.Installed!=""||x.Fixed!=""||f.Category!="container-misconfig"||f.Title!="Container configuration: "+x.Rule{return bad}
   ids[x.ID]=true
  }

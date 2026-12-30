@@ -13,7 +13,7 @@ func classify(id,title string)string{
 }
 func severity(s string)scannercontract.Severity{v:=scannercontract.Severity(strings.ToUpper(s));if v.Valid(){return v};return scannercontract.Unknown}
 type row struct{ID,AVDID,Title,Severity string; CauseMetadata struct{StartLine int}}
-type vuln struct{VulnerabilityID,PkgName,InstalledVersion,FixedVersion,Severity string}
+type vuln struct{VulnerabilityID,PkgName,InstalledVersion,FixedVersion,Severity string;CVSS map[string]struct{V3Score *float64}}
 func parse(raw []byte,scope string)([]scannercontract.ContainerObservation,int,error){
  bad:=errors.New("invalid bounded Trivy report")
  var envelope struct{SchemaVersion int;ArtifactType string;Results json.RawMessage}
@@ -35,7 +35,9 @@ func parse(raw []byte,scope string)([]scannercontract.ContainerObservation,int,e
   for _,v:=range s.Vulnerabilities{
    if scope!="image"||!token.MatchString(v.PkgName)||!token.MatchString(v.InstalledVersion){dropped++;continue}
    fixed:=v.FixedVersion;if !token.MatchString(fixed){fixed=""}
-   add(scannercontract.ContainerObservation{Kind:"package-vulnerability",Rule:v.VulnerabilityID,Severity:severity(v.Severity),Package:v.PkgName,Installed:v.InstalledVersion,Fixed:fixed},s.Target)
+   var cvss *float64;for _,score:=range v.CVSS{if score.V3Score!=nil&&*score.V3Score>=0&&*score.V3Score<=10&&(cvss==nil||*score.V3Score>*cvss){cvss=score.V3Score}}
+   sev:=severity(v.Severity);if sev==scannercontract.Unknown&&cvss!=nil{switch{case *cvss>=9:sev=scannercontract.Critical;case *cvss>=7:sev=scannercontract.High;case *cvss>=4:sev=scannercontract.Medium;case *cvss>0:sev=scannercontract.Low}}
+   add(scannercontract.ContainerObservation{Kind:"package-vulnerability",Rule:v.VulnerabilityID,Severity:sev,Package:v.PkgName,Installed:v.InstalledVersion,Fixed:fixed,CVSSScore:cvss},s.Target)
   }
  }
  return out,dropped,nil

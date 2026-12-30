@@ -20,6 +20,8 @@ import(
 )
 func(s *Store)CheckSchema(ctx context.Context)error{
  var n int64
+ if e:=s.DB.WithContext(ctx).Raw("SELECT count(tool_version) FROM scan_tasks WHERE false").Scan(&n).Error;e!=nil{return e}
+ if e:=s.DB.WithContext(ctx).Raw("SELECT count(*) FROM scan_supply_chain_reports WHERE false").Scan(&n).Error;e!=nil{return e}
  if e:=s.DB.WithContext(ctx).Raw("SELECT count(legacy_duplicate) FROM projects WHERE false").Scan(&n).Error;e!=nil{return e}
  var indexReady bool
  if e:=s.DB.WithContext(ctx).Raw("SELECT EXISTS (SELECT 1 FROM pg_index WHERE indexrelid=to_regclass('uq_projects_active_repository_branch') AND indisvalid AND indisunique)").Scan(&indexReady).Error;e!=nil{return e};if !indexReady{return errors.New("project repository identity migration required")}
@@ -101,6 +103,9 @@ func Register(v1 *gin.RouterGroup,s *Store,repo store.Repository,rate int){
   if b.Branch!=""&&b.Commit!=""{respond(c,ErrInvalid);return}
   out,e:=s.SubmitSelected(c.Request.Context(),identity(c).UserID,c.Param("project_id"),b.RequestID,Selection{Branch:b.Branch,Commit:b.Commit});if e!=nil{respond(c,e);return};c.JSON(202,out)
  })
+ p.GET("/scans/:scan_id/actions",func(c *gin.Context){s.supplyEndpoint(c,"actions")})
+ p.GET("/scans/:scan_id/components",func(c *gin.Context){s.supplyEndpoint(c,"components")})
+ p.GET("/scans/:scan_id/report-summary",func(c *gin.Context){s.supplyEndpoint(c,"summary")})
  p.GET("/scans/:scan_id/threat-intel",func(c *gin.Context){s.threatIntel(c,feed.get())})
  p.GET("/scans/:scan_id/security-gate",func(c *gin.Context){s.securityGate(c)})
  p.GET("/scans/:scan_id/job",func(c *gin.Context){j,e:=s.Get(c.Request.Context(),identity(c).UserID,c.Param("scan_id"));if e!=nil{respond(c,e);return};c.JSON(200,gin.H{"job":j,"advice":jobAdvice(j)})})

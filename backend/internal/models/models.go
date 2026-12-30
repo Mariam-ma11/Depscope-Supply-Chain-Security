@@ -49,6 +49,11 @@ type ScanTask struct {
 	ScannerType  string     `gorm:"not null" json:"scanner_type"`
 	Status       string     `gorm:"not null" json:"status"`
 	Attempt      int        `gorm:"not null;default:0" json:"attempt"`
+ ToolName *string `json:"tool_name,omitempty"`
+ ToolVersion *string `json:"tool_version,omitempty"`
+ DurationMS *int64 `json:"duration_ms,omitempty" gorm:"column:duration_ms"`
+ ExecutionStatus *string `json:"execution_status,omitempty"`
+ StatusReason *string `json:"status_reason,omitempty"`
 	ErrorCode    *string    `json:"error_code,omitempty"`
 	ErrorMessage *string    `json:"error_message,omitempty"`
 	StartedAt    *time.Time `json:"started_at,omitempty"`

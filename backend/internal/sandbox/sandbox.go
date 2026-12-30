@@ -16,6 +16,7 @@ import (
  "regexp"
  "strings"
  "time"
+ "sync"
 
  "scanova/backend/internal/m3sbomcheck"
  "scanova/backend/internal/sourceprep"
@@ -48,6 +49,8 @@ type Result struct {
 }
 type Runner struct {
  config Config
+ versionMu sync.Mutex
+ versions map[string]string
  command func(context.Context,io.Writer,...string)error
 }
 func New(c Config)(*Runner,error){

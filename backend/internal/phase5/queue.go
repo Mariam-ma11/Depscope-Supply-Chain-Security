@@ -112,7 +112,7 @@ func finishJob(tx *gorm.DB,j Job,code string,cancelled bool)error{
  now:=time.Now().UTC()
  if j.SourceKind=="zip"{if e:=tx.Exec("DELETE FROM phase5_zip_inputs WHERE scan_id=?",j.ScanID).Error;e!=nil{return e}}
  taskStatus:="failed";if cancelled{taskStatus="cancelled"}
- if e:=tx.Exec("UPDATE scan_tasks SET status=?,error_code=?,error_message='Scanner did not complete',finished_at=?,updated_at=? WHERE scan_id=? AND status IN ('pending','running')",taskStatus,code,now,now,j.ScanID).Error;e!=nil{return e}
+ if e:=tx.Exec("UPDATE scan_tasks SET execution_status=CASE WHEN status='pending' THEN 'not_run' ELSE 'failed' END,status_reason=CASE WHEN status='pending' THEN 'Scanner was not started' ELSE 'Scanner interrupted before results were saved' END,status=?,error_code=?,error_message='Scanner did not complete',finished_at=?,updated_at=? WHERE scan_id=? AND status IN ('pending','running')",taskStatus,code,now,now,j.ScanID).Error;e!=nil{return e}
  var tasks []models.ScanTask
  if e:=tx.Where("scan_id=?",j.ScanID).Find(&tasks).Error;e!=nil{return e}
  done,partial:=0,0;for _,t:=range tasks{if t.Status=="completed"{done++};if t.Status=="partial"{partial++}}
@@ -182,7 +182,8 @@ func(s *Store)BeginTask(ctx context.Context,j Job,kind string)error{
   if q.Error!=nil{return q.Error};if q.RowsAffected!=1{return ErrConflict};return nil
  })
 }
-func(s *Store)FinishTask(ctx context.Context,j Job,kind string,r *scannercontract.Result,code,artifacts string)error{
+func(s *Store)FinishTask(ctx context.Context,j Job,kind string,r *scannercontract.Result,code,artifacts string)error{return s.finishTaskWithMetadata(ctx,j,kind,r,code,artifacts,-1)}
+func(s *Store)finishTaskWithMetadata(ctx context.Context,j Job,kind string,r *scannercontract.Result,code,artifacts string,elapsed int64)error{
  return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{
   cur,e:=leased(tx,j);if e!=nil{return e};if cur.CancelRequestedAt!=nil{return ErrCancelled}
   var task models.ScanTask
@@ -196,7 +197,11 @@ func(s *Store)FinishTask(ctx context.Context,j Job,kind string,r *scannercontrac
   if len(code)>80||strings.ContainsAny(code," \r\n"){return fmt.Errorf("invalid task code")}
   var errorCode *string;var msg *string
   if code!=""{errorCode=&code;m:="Scanner coverage incomplete; review scan task status";msg=&m}
-  return tx.Exec("UPDATE scan_tasks SET status=?,error_code=?,error_message=?,finished_at=now(),updated_at=now() WHERE id=?",status,errorCode,msg,task.ID).Error
+  execution,reason:="failed","Scanner failed before valid results"
+  if status=="completed"{execution="finished";reason="Scanner completed within declared coverage"}else if status=="partial"{execution="partial";reason="Some evidence or coverage is incomplete"}
+  if r!=nil&&r.ContainerAnalysis!=nil&&r.ContainerAnalysis.ImageStatus=="not-provided"{reason="Static checks ran; image CVEs not scanned: no approved image archive"}
+  var duration *int64;if elapsed>=0{duration=&elapsed}
+  return tx.Exec("UPDATE scan_tasks SET status=?,error_code=?,error_message=?,execution_status=?,status_reason=?,duration_ms=?,finished_at=now(),updated_at=now() WHERE id=?",status,errorCode,msg,execution,reason,duration,task.ID).Error
  })
 }
 func(s *Store)Finish(ctx context.Context,j Job,code string)error{
