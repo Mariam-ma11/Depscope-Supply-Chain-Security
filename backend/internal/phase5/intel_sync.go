@@ -16,14 +16,18 @@ import(
  "strconv"
  "math"
  "strings"
+ "gorm.io/gorm"
+ "scanova/backend/internal/m6phase5"
 )
 func(s *Store) storeIntel(ctx context.Context,source,date,version string,data any,synced time.Time)error{
  raw,e:=json.Marshal(data);if e!=nil||len(raw)>intelMax{return ErrInvalid}
  h:=sha256.Sum256(raw);version+=":"+hex.EncodeToString(h[:])
- return s.DB.WithContext(ctx).Exec(`INSERT INTO threat_intel_metadata(source,data_date,version,payload,synced_at)
+ count:=0;switch v:=data.(type){case map[string]bool:count=len(v);case map[string][]float64:count=len(v);default:return ErrInvalid}
+ return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{if e:=tx.Exec(`INSERT INTO threat_intel_metadata(source,data_date,version,payload,synced_at)
  VALUES (?,CAST(? AS date),?,CAST(? AS jsonb),?)
  ON CONFLICT(source) DO UPDATE SET data_date=EXCLUDED.data_date,version=EXCLUDED.version,payload=EXCLUDED.payload,synced_at=EXCLUDED.synced_at
- WHERE threat_intel_metadata.data_date<=EXCLUDED.data_date AND threat_intel_metadata.synced_at<EXCLUDED.synced_at`,source,date,version,string(raw),synced).Error
+ WHERE threat_intel_metadata.data_date<=EXCLUDED.data_date AND threat_intel_metadata.synced_at<EXCLUDED.synced_at`,source,date,version,string(raw),synced).Error;e!=nil{return e}
+ return tx.Exec("INSERT INTO threat_intel_snapshots(source,version,version_date,synced_at,record_count) VALUES (?,?,CAST(? AS date),?,?) ON CONFLICT(source,version) DO UPDATE SET synced_at=GREATEST(threat_intel_snapshots.synced_at,EXCLUDED.synced_at)",source,version,date,synced,count).Error})
 }
 func (s *Store) seedIntelligence(ctx context.Context, feed *feedIntel) error {
  v:=feed.get()
@@ -87,7 +91,15 @@ func(s *Store) RunIntelligence(ctx context.Context,warn func(string)){
  timer:=time.NewTicker(12*time.Hour);defer timer.Stop()
  for{
   seed,stop:=context.WithTimeout(ctx,90*time.Second);if e:=s.seedIntelligence(seed,f);e!=nil{warn("verified_intel_seed_unavailable")};stop()
+  if e:=s.recordMALGeneration(ctx);e!=nil{warn("mal_snapshot_unavailable")}
   s.fetchIntelligence(ctx,c,warn)
   select{case <-ctx.Done():return;case <-timer.C:}
  }
+}
+
+func(s *Store) recordMALGeneration(ctx context.Context)error{
+ m,e:=ReadFeedManifest(os.Getenv("DEPSCOPE_FEED_MANIFEST"));if e!=nil{return e}
+ cat,e:=m6phase5.LoadCatalog(m.CatalogPath,m.CatalogSHA);if e!=nil{return e}
+ when,e:=time.Parse(time.RFC3339,m.Created);if e!=nil{return e}
+ return s.DB.WithContext(ctx).Exec("INSERT INTO threat_intel_snapshots(source,version,version_date,synced_at,record_count) VALUES ('mal',?,CAST(? AS date),?,?) ON CONFLICT(source,version) DO NOTHING",cat.Digest,when.UTC().Format("2006-01-02"),when,cat.Count).Error
 }

@@ -7,7 +7,6 @@ import(
  "os"
  "path"
  "path/filepath"
- "sort"
  "strings"
  "regexp"
  "scanova/backend/internal/m3graph"
@@ -20,13 +19,9 @@ type DependencyPath struct{
 }
 var coordToken=regexp.MustCompile(`^[A-Za-z0-9@_./:+~-]{1,250}$`)
 func safeCoord(s string)bool{return coordToken.MatchString(s)&&!strings.HasPrefix(s,"-")&&!strings.Contains(s,"..")}
-func coord(eco,name,version string)string{return strings.ToLower(eco)+"\x00"+name+"\x00"+version}
-func shortest(roots []string,edges map[string][]string)map[string]string{
- sort.Strings(roots);q:=append([]string{},roots...);prev:=map[string]string{}
- for _,r:=range roots{prev[r]=""}
- for h:=0;h<len(q);h++{u:=q[h];sort.Strings(edges[u]);for _,v:=range edges[u]{if _,ok:=prev[v];!ok{prev[v]=u;q=append(q,v)}}}
- return prev
-}
+var pypiSeparator=regexp.MustCompile("[-_.]+")
+func coord(eco,name,version string)string{eco=ecoName(eco);if eco=="pypi"{name=pypiSeparator.ReplaceAllString(strings.ToLower(name),"-")};if eco=="go"{version=strings.TrimPrefix(version,"v")};if eco=="npm"{name=strings.ToLower(name)};return eco+"\x00"+name+"\x00"+version}
+func shortest(roots []string,edges map[string][]string)map[string]string{return m3graph.ShortestPaths(roots,edges)}
 func chain(prev map[string]string,k string,labels map[string]string)[]string{
  if _,ok:=prev[k];!ok{return nil};p:=[]string{}
  for k!=""{if len(p)>=64{return nil};p=append(p,labels[k]);k=prev[k]}
@@ -114,14 +109,14 @@ func collectPaths(ctx context.Context,root string)map[string]DependencyPath{
  err:=filepath.WalkDir(root,func(p string,d os.DirEntry,e error)error{
   if e!=nil{return e};visited++;if ctx.Err()!=nil||visited>40000||files>=100{return ErrInvalid}
   if d.IsDir(){if d.Name()=="node_modules"||d.Name()==".git"||d.Name()=="vendor"{return filepath.SkipDir};return nil}
-  if d.Name()!="package-lock.json"&&d.Name()!="npm-shrinkwrap.json"&&d.Name()!="go.mod"&&d.Name()!="pom.xml"{return nil}
+  if d.Name()!="package-lock.json"&&d.Name()!="npm-shrinkwrap.json"&&d.Name()!="go.mod"&&d.Name()!="pom.xml"&&d.Name()!="pnpm-lock.yaml"&&d.Name()!="requirements.txt"{return nil}
   info,e:=d.Info();if e!=nil||!info.Mode().IsRegular()||info.Size()>8<<20||total+info.Size()>32<<20{incomplete=true;return nil}
   f,e:=os.Open(p);if e!=nil{incomplete=true;return nil};defer f.Close()
   st,e:=f.Stat();if e!=nil||!os.SameFile(info,st){incomplete=true;return nil}
   raw,e:=io.ReadAll(io.LimitReader(f,8<<20+1));if e!=nil||len(raw)>8<<20{incomplete=true;return nil}
   total+=int64(len(raw));files++
   // Use only basename, not user-controlled filesystem paths.
-  var parsed map[string]DependencyPath;switch d.Name(){case "go.mod":parsed=goManifestPaths(raw);case "pom.xml":parsed=mavenManifestPaths(raw);default:parsed=npmPaths(raw,d.Name())}
+  var parsed map[string]DependencyPath;switch d.Name(){case "go.mod":parsed=goManifestPaths(raw);case "pom.xml":parsed=mavenManifestPaths(raw);case "pnpm-lock.yaml":parsed=pnpmPaths(raw);case "requirements.txt":parsed=requirementsPaths(raw);default:parsed=npmPaths(raw,d.Name())}
   if len(parsed)==0{incomplete=true}
   for k,v:=range parsed{if old,ok:=out[k];ok{v=mergePath(old,v)};out[k]=v}
   if len(out)>30000{return ErrInvalid};return nil

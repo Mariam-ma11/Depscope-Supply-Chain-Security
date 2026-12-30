@@ -1,7 +1,7 @@
 name: Phase 5 closeout, multi-ecosystem benchmark and HTTPS
 on:
   push:
-    branches: ['feat/phase5-supply-chain-intelligence','fix/phase5-ux-validation','feat/phase5-closeout','feat/phase5-original-workspace']
+    branches: ['feat/phase5-accuracy-actions','feat/phase5-supply-chain-intelligence','fix/phase5-ux-validation','feat/phase5-closeout','feat/phase5-original-workspace']
   workflow_dispatch:
 permissions:
   contents: read
@@ -55,6 +55,7 @@ jobs:
           DEPSCOPE_PHASE5_TEST_DB="$DATABASE_URL" go test -race -count=1 -v ./internal/phase5
           # Established tests load their own local auth configuration.
           env -u DEPSCOPE_PHASE5_ENABLED -u DATABASE_URL -u APP_ENV -u ALLOWED_ORIGINS -u HTTP_PORT -u DEPSCOPE_RATE_LIMIT_PER_MINUTE go test -race -count=1 ./internal/sourceprep ./internal/sandbox ./internal/router ./internal/handlers ./internal/config ./internal/m1risk ./internal/orchestrator ./internal/scanners ./internal/vulnerabilityprocessing ./internal/m3graph ./internal/m3sbomcheck ./internal/m4secret ./internal/m5container ./internal/maliciouspackage ./internal/m6review ./internal/m6phase5 ./pkg/scannercontract
+          go test -race -count=1 ./internal/remediation ./cmd/evalbench
           go vet ./internal/phase5 ./internal/sandbox ./cmd/phase5worker ./cmd/phase5invite
           go build -o "$RUNNER_TEMP/phase5-api" ./cmd/api
           go build -o "$RUNNER_TEMP/phase5-worker" ./cmd/phase5worker
@@ -135,7 +136,7 @@ jobs:
               z.writestr('README.md','Harmless isolated CI fixture')
           PYZIP
           (cd frontend-phase3 && node tests/phase5-zip-browser.mjs && node tests/phase5-monitor-browser.mjs && node tests/phase5-load.mjs)
-          python3 backend/scripts/phase5_benchmark.py
+          (cd backend && go run ./cmd/evalbench --persist)
           docker run --rm -d --name depscope-ci-proxy --network host -e DEPSCOPE_HOST=localhost:8443 -v "$PWD/release/phase5-deploy/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/frontend-phase3/dist:/opt/depscope/web:ro" caddy:2.10.2-alpine
           export P5_PROXY_CA="$RUNNER_TEMP/depscope-proxy-ca.crt"
           for i in $(seq 1 30); do

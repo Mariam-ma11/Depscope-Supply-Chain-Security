@@ -14,6 +14,7 @@ import (
  "github.com/gin-gonic/gin"
  "gorm.io/gorm"
  "scanova/backend/internal/m3graph"
+ "scanova/backend/internal/remediation"
  "scanova/backend/internal/m6phase5"
  "scanova/backend/internal/models"
  "scanova/backend/internal/vulnerabilityprocessing"
@@ -27,6 +28,7 @@ type IntelFinding struct {
  AdvisoryIDs []string `json:"advisory_ids"`
  InstalledVersion string `json:"installed_version"`
  Severity string `json:"severity"`
+ NormalizedSeverity string `json:"normalized_severity"`
  CVSS *float64 `json:"cvss_score"`
  IsKEV *bool `json:"is_cisa_kev"`
  EPSS *float64 `json:"epss_score"`
@@ -34,6 +36,8 @@ type IntelFinding struct {
  EPSSCVE string `json:"epss_cve,omitempty"`
  Malicious bool `json:"confirmed_malicious"`
  DependencyPath
+ IsDirect *bool `json:"is_direct"`
+ IsDevOnly *bool `json:"is_dev_only"`
 }
 type RemediationAction struct {
  ID string `json:"id"`
@@ -46,6 +50,12 @@ type RemediationAction struct {
  Command string `json:"fix_command,omitempty"`
  Count int `json:"findings_count"`
  Findings []IntelFinding `json:"technical_details"`
+ ReasonAR string `json:"priority_reason_ar"`
+ ImpactAR string `json:"impact_summary_ar"`
+ RootParents []string `json:"root_parent_hint"`
+ Blast remediation.BlastRadius `json:"upgrade_blast_radius"`
+ DevOnly *bool `json:"dev_only"`
+ score int
  rank int
 }
 type SupplyComponent struct {
@@ -55,6 +65,8 @@ type SupplyComponent struct {
  Ecosystem string `json:"ecosystem"`
  DependencyPath
  FindingsCount int `json:"findings_count"`
+ IsDirect *bool `json:"is_direct"`
+ IsDevOnly *bool `json:"is_dev_only"`
 }
 type ExecutionRow struct{
  ToolName string `json:"tool_name"`
@@ -68,6 +80,8 @@ type SupplySummary struct{
  TotalComponents int `json:"total_components"`
  TotalActions int `json:"total_actions"`
  DevFindings int `json:"dev_only_findings"`
+ EnrichedSeverity map[string]int `json:"enriched_advisory_severity"`
+ AdvisoryCount int `json:"advisory_record_count"`
  ThreatDates []ThreatDate `json:"threat_intel"`
  Tasks []ExecutionRow `json:"scanner_execution"`
  Status string `json:"scan_status"`
@@ -98,14 +112,8 @@ func(v intelJoin)enrich(f *IntelFinding){
  }
 }
 func severityRank2(s string)int{switch s{case "critical":return 4;case "high":return 3;case "medium":return 2;case "low":return 1;case "none":return 0};return -1}
-func fixPriority(f IntelFinding)(int,string){
- if f.Malicious{return 0,"Exact package version matches published OSV MAL advisory"}
- if f.IsKEV!=nil&&*f.IsKEV{return 1,"CISA KEV: known exploitation"}
- if f.Severity=="critical"||f.EPSS!=nil&&*f.EPSS>=.1{return 2,"Critical severity or EPSS probability at least 10%"}
- if f.Severity=="high"||f.Severity=="unknown"{if f.Dev!=nil&&*f.Dev{return 4,"Development-only evidence; verify build exposure"};return 3,"High severity or severity needs review"}
- if f.Dev!=nil&&*f.Dev{return 5,"Development-only evidence; verify build exposure"}
- return 4,"Review remaining advisory impact"
-}
+func evidence(f IntelFinding,fix bool) remediation.Evidence{return remediation.Evidence{Malicious:f.Malicious,KEV:f.IsKEV!=nil&&*f.IsKEV,Critical:f.Severity=="critical",HighEPSS:f.EPSS!=nil&&*f.EPSS>=.1,HighSeverity:f.Severity=="high"||f.Severity=="unknown",Dev:f.Dev,Fix:fix}}
+func fixPriority(f IntelFinding)(int,string){p:=remediation.Prioritize(evidence(f,false));return p.Rank,p.Reason}
 func actionID(s string)string{h:=sha256.Sum256([]byte(s));return hex.EncodeToString(h[:])}
 var advisoryToken=regexp.MustCompile(`^(CVE|GHSA|GO|OSV|RUSTSEC|PYSEC|MAL|GMS|DSA|DLA|ALAS|SNYK|USN|RHSA|OSVDB|BIT|GSD|GITLAB)-[A-Za-z0-9.-]{1,100}$`)
 func verifiedIDs(ids []string)[]string{out:=[]string{};seen:=map[string]bool{};for _,x:=range ids{if advisoryToken.MatchString(x)&&!seen[x]{seen[x]=true;out=append(out,x)}};sort.Strings(out);return out}
@@ -114,6 +122,7 @@ func ecoName(s string)string{switch strings.ToLower(s){case "golang","go":return
 func componentEco(c models.Component)string{
  eco:=ecoName(supplyPtr(c.Ecosystem));if v:=supplyPtr(c.PURL);strings.HasPrefix(v,"pkg:"){if kind,_,ok:=strings.Cut(strings.TrimPrefix(v,"pkg:"),"/");ok{switch kind{case "npm","golang","maven","pypi","cargo","nuget","gem","composer":return ecoName(kind)}}};return eco
 }
+func directFlag(p DependencyPath)*bool{if p.Relationship!="direct"&&p.Relationship!="transitive"{return nil};b:=p.Relationship=="direct";return &b}
 func pathFor(p map[string]DependencyPath,key string)DependencyPath{if v,ok:=p[key];ok{return v};return DependencyPath{Path:[]string{},Relationship:"unresolved",Evidence:"No verified root path"}}
 func payload(tx *gorm.DB,query,id string,dst any)error{
  var raw string
@@ -122,11 +131,11 @@ func payload(tx *gorm.DB,query,id string,dst any)error{
 }
 func addAction(actions map[string]*RemediationAction,scan,eco,name,fix string,f IntelFinding){
  // No fixed endpoint: separate installed releases; no false combined upgrade.
- key:=eco+"\x00"+name+"\x00"+fix;if fix==""{key+="\x00"+f.InstalledVersion}
+ key:=coord(eco,name,fix);if fix==""{key+="\x00"+f.InstalledVersion}
  a:=actions[key];if a==nil{a=&RemediationAction{ID:actionID(scan+"\x00"+key),Ecosystem:eco,Package:name,FixedVersion:fix,rank:100,Findings:[]IntelFinding{}};actions[key]=a}
  // Already normalized advisory IDs from the stored report. Deduplicate overlapping
  // aliases within the same installed version (not unrelated package versions).
- for i:=0;i<len(a.Findings);{x:=a.Findings[i];if x.InstalledVersion!=f.InstalledVersion||x.Malicious!=f.Malicious{i++;continue}
+ for i:=0;i<len(a.Findings);{x:=a.Findings[i];if coord(eco,name,x.InstalledVersion)!=coord(eco,name,f.InstalledVersion)||x.Malicious!=f.Malicious{i++;continue}
   match:=false;for _,id:=range x.AdvisoryIDs{for _,other:=range f.AdvisoryIDs{if id==other{match=true}}}
   if match{f.AdvisoryIDs=verifiedIDs(append(f.AdvisoryIDs,x.AdvisoryIDs...));if severityRank2(x.Severity)>severityRank2(f.Severity){f.Severity=x.Severity};if x.CVSS!=nil&&(f.CVSS==nil||*x.CVSS>*f.CVSS){f.CVSS=x.CVSS};if x.IsKEV!=nil&&*x.IsKEV{f.IsKEV=x.IsKEV};if x.EPSS!=nil&&(f.EPSS==nil||*x.EPSS>*f.EPSS){f.EPSS=x.EPSS;f.Percentile=x.Percentile;f.EPSSCVE=x.EPSSCVE};if len(x.Path)>0&&len(f.Path)>0{f.DependencyPath=mergePath(x.DependencyPath,f.DependencyPath)}else{f.Dev=nil};a.Findings=append(a.Findings[:i],a.Findings[i+1:]...);i=0;continue}
   i++
@@ -136,21 +145,24 @@ func addAction(actions map[string]*RemediationAction,scan,eco,name,fix string,f 
 var commandName=regexp.MustCompile(`^[A-Za-z0-9@][A-Za-z0-9@._/-]{0,199}$`)
 var commandVersion=regexp.MustCompile(`^[vV]?[0-9][A-Za-z0-9.+_-]{0,99}$`)
 func finishAction(a *RemediationAction){
- direct:=true;mal:=false;goDirect:=true
- for _,f:=range a.Findings{rank,reason:=fixPriority(f);if rank<a.rank{a.rank=rank;a.Reason=reason};direct=direct&&f.Relationship=="direct"&&f.Evidence=="npm lockfile resolved path";mal=mal||f.Malicious;goDirect=goDirect&&f.Relationship=="direct"&&f.Evidence=="go.mod direct requirement"}
+ direct:=true;mal:=false;goDirect:=true;versions:=[]string{};parents:=map[string]bool{};allDev,allProd:=true,true;anyProd:=false;pipDirect:=true;a.RootParents=[]string{};a.score=0;a.Reason="";a.Command=""
+ for i:=range a.Findings{f:=a.Findings[i];a.Findings[i].NormalizedSeverity=f.Severity;a.Findings[i].IsDirect=directFlag(f.DependencyPath);a.Findings[i].IsDevOnly=f.Dev;p:=remediation.Prioritize(evidence(f,a.FixedVersion!=""));if p.Score>a.score||a.Reason==""{a.rank=p.Rank;a.score=p.Score;a.Reason=p.Reason;a.ReasonAR=p.Arabic};versions=append(versions,f.InstalledVersion);if f.Relationship=="transitive"&&len(f.Path)>2{parents[f.Path[1]]=true};allDev=allDev&&f.Dev!=nil&&*f.Dev;allProd=allProd&&f.Dev!=nil&&!*f.Dev;anyProd=anyProd||f.Dev!=nil&&!*f.Dev;pipDirect=pipDirect&&f.Evidence=="pinned requirements declaration";direct=direct&&f.Relationship=="direct"&&f.Evidence=="npm lockfile resolved path";mal=mal||f.Malicious;goDirect=goDirect&&f.Relationship=="direct"&&f.Evidence=="go.mod direct requirement"}
  a.Priority="P3 / Backlog";if a.rank<=2{a.Priority="P1 / Today"}else if a.rank<=4{a.Priority="P2 / This week"}
  sort.Slice(a.Findings,func(i,j int)bool{return a.Findings[i].ID<a.Findings[j].ID});a.Count=len(a.Findings)
+ for parent:=range parents{a.RootParents=append(a.RootParents,parent)};sort.Strings(a.RootParents);if allDev||anyProd{b:=allDev;a.DevOnly=&b};a.Blast=remediation.Estimate(a.Ecosystem,a.FixedVersion,versions,a.Count)
+ a.ImpactAR="راجع الإصدارات المتأثرة والأدلة؛ قابلية الوصول غير مثبتة."
  a.Impact="Review the affected installed versions and advisory evidence; reachability is not established."
- if mal{a.Impact="Remove or replace the advisory-matched package, investigate exposure and rotate credentials if execution occurred. No automatic install.";return}
- if a.FixedVersion==""{a.Impact+=" No single reported fixed version; select a supported replacement or mitigation.";return}
- a.Impact+=" The reported fixed endpoint is a candidate, not a verified safe upgrade. Test and rescan."
- devOnly:=true;prod:=true;for _,f:=range a.Findings{devOnly=devOnly&&f.Dev!=nil&&*f.Dev;prod=prod&&f.Dev!=nil&&!*f.Dev}
+ if mal{a.Impact="Remove or replace the advisory-matched package, investigate exposure and rotate credentials if execution occurred. No automatic install.";a.ImpactAR="أزل الحزمة أو استبدلها وراجع التعرض وغيّر بيانات الاعتماد إذا تم تنفيذها.";return}
+ if a.FixedVersion==""{a.Impact+=" No single reported fixed version; select a supported replacement or mitigation.";a.ImpactAR+=" لا يوجد إصدار إصلاح محدد؛ اختر بديلًا مدعومًا أو إجراءً تخفيفيًا.";return}
+ a.Impact+=" The reported fixed endpoint is a candidate, not a verified safe upgrade. Test and rescan.";a.ImpactAR+=" إصدار الإصلاح مقترح وليس ضمانًا؛ اختبره وأعد الفحص."
+ devOnly:=allDev;prod:=allProd
  if direct&&(devOnly||prod)&&a.Ecosystem=="npm"&&commandName.MatchString(a.Package)&&!strings.Contains(a.Package,"..")&&commandVersion.MatchString(a.FixedVersion){a.Command="npm install --ignore-scripts --save-exact ";if devOnly{a.Command+="--save-dev "};a.Command+=a.Package+"@"+a.FixedVersion}
  if goDirect&&a.Ecosystem=="go"&&commandName.MatchString(a.Package)&&!strings.Contains(a.Package,"..")&&commandVersion.MatchString(a.FixedVersion){a.Command="go get "+a.Package+"@"+a.FixedVersion}
+ if pipDirect&&a.Ecosystem=="pypi"&&regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$").MatchString(a.Package)&&commandVersion.MatchString(a.FixedVersion){a.Command="python -m pip install --only-binary=:all: --no-deps "+a.Package+"=="+a.FixedVersion}
 }
 func taskName(kind string)string{switch kind{case "dependency":return "OSV-Scanner";case "sbom":return "Syft";case "secret":return "Gitleaks";case "container":return "Trivy"};return kind}
 func buildSupplyReport(tx *gorm.DB,j Job)(SupplyReport,error){
- out:=SupplyReport{ScanID:j.ScanID,Actions:[]RemediationAction{},Components:[]SupplyComponent{},Summary:SupplySummary{Severity:map[string]int{},Tasks:[]ExecutionRow{},Status:j.Status,Coverage:"Only stored scanner evidence. Missing paths, severity or threat scores are unassessed; missing results do not indicate safety."}}
+ out:=SupplyReport{ScanID:j.ScanID,Actions:[]RemediationAction{},Components:[]SupplyComponent{},Summary:SupplySummary{Severity:map[string]int{},EnrichedSeverity:map[string]int{},Tasks:[]ExecutionRow{},Status:j.Status,Coverage:"Only stored scanner evidence. Missing paths, severity or threat scores are unassessed; missing results do not indicate safety."}}
  intel,e:=loadJoin(tx);if e!=nil{return out,e};out.Summary.ThreatDates=intel.dates
  var d vulnerabilityprocessing.Report;var g m3graph.Graph;var mal m6phase5.Report;var container scannercontract.ContainerReport
  paths:=map[string]DependencyPath{}
@@ -177,8 +189,8 @@ func buildSupplyReport(tx *gorm.DB,j Job)(SupplyReport,error){
   key:=coord(eco,r.PackageName,r.InstalledVersion);p:=pathFor(by,key);if len(p.Path)==0{p=pathFor(paths,key)}
   f:=IntelFinding{ID:r.ID,AdvisoryIDs:ids,InstalledVersion:r.InstalledVersion,Severity:strings.ToLower(string(r.Severity)),DependencyPath:p}
   for _,vector:=range r.CVSSVectors{if n:=vulnerabilityprocessing.CVSSBase(vector);n!=nil&&(f.CVSS==nil||*n>*f.CVSS){f.CVSS=n}}
-  if f.Severity=="unknown"&&f.CVSS!=nil{f.Severity=vulnerabilityprocessing.CVSSSeverity(*f.CVSS)}
-  intel.enrich(&f);fix:=r.FixedVersion;if !safeCoord(fix){fix=""}
+  if f.CVSS!=nil{f.Severity=vulnerabilityprocessing.CVSSSeverity(*f.CVSS)}
+  for _,id:=range ids{if strings.HasPrefix(id,"MAL-"){f.Malicious=true;break}};intel.enrich(&f);fix:=r.FixedVersion;if f.Malicious{fix=""};if !safeCoord(fix){fix=""}
   addAction(actions,j.ScanID,eco,r.PackageName,fix,f)
  }
  // Container CVEs use separate ecosystem namespace: never merge OS package
@@ -188,21 +200,21 @@ func buildSupplyReport(tx *gorm.DB,j Job)(SupplyReport,error){
  for _,r:=range image{if !intelCVE.MatchString(supplyPtr(r.VulnerabilityID))||!safeCoord(supplyPtr(r.PackageName)){continue}
   f:=IntelFinding{ID:r.ID,AdvisoryIDs:[]string{supplyPtr(r.VulnerabilityID)},InstalledVersion:supplyPtr(r.InstalledVersion),Severity:strings.ToLower(r.Severity),DependencyPath:pathFor(nil,"")}
   for _,obs:=range container.Findings{if obs.Scope=="image"&&obs.Rule==supplyPtr(r.VulnerabilityID)&&obs.Package==supplyPtr(r.PackageName)&&obs.Installed==supplyPtr(r.InstalledVersion)&&obs.CVSSScore!=nil&&(f.CVSS==nil||*obs.CVSSScore>*f.CVSS){f.CVSS=obs.CVSSScore}}
+  if severityRank2(f.Severity)<0&&f.CVSS!=nil{f.Severity=vulnerabilityprocessing.CVSSSeverity(*f.CVSS)}
   intel.enrich(&f)
   addAction(actions,j.ScanID,"container-image",supplyPtr(r.PackageName),supplyPtr(r.FixedVersion),f)
  }
  // Exact MAL advisory evidence only; heuristics stay in malicious review.
- if mal.Validate()==nil {for _,r:=range mal.Rows{
+ if mal.Validate()==nil {if intelSHA.MatchString(mal.CatalogDigest){var date ThreatDate;if e:=tx.Raw("SELECT source,version_date::text AS data_date,version,synced_at FROM threat_intel_snapshots WHERE source='mal' AND version=?",mal.CatalogDigest).Scan(&date).Error;e!=nil{return out,e};if date.Source!=""{date.Fresh=mal.CatalogStatus=="exact-versions"&&time.Since(date.SyncedAt)<=7*24*time.Hour;out.Summary.ThreatDates=append(out.Summary.ThreatDates,date)}};for _,r:=range mal.Rows{
   ids:=[]string{};for _,sig:=range r.Signals{if sig.Rule=="published-mal-advisory"{ids=append(ids,sig.Reference)}}
   if len(ids)==0{continue};k:=coord(ecoName(r.Ecosystem),r.Name,r.Version)
-  f:=IntelFinding{ID:actionID(k+"\x00mal"),AdvisoryIDs:verifiedIDs(ids),InstalledVersion:r.Version,Severity:"unknown",Malicious:true,DependencyPath:pathFor(by,k)}
-  addAction(actions,j.ScanID,ecoName(r.Ecosystem),r.Name,"",f)
+  for _,id:=range verifiedIDs(ids){f:=IntelFinding{ID:actionID(k+"\x00"+id),AdvisoryIDs:[]string{id},InstalledVersion:r.Version,Severity:"unknown",Malicious:true,DependencyPath:pathFor(by,k)};addAction(actions,j.ScanID,ecoName(r.Ecosystem),r.Name,"",f)}
  }}
  for _,a:=range actions{finishAction(a);out.Actions=append(out.Actions,*a)
-  for _,f:=range a.Findings{if a.Ecosystem!="container-image"{counts[coord(a.Ecosystem,a.Package,f.InstalledVersion)]++};if f.Dev!=nil&&*f.Dev{out.Summary.DevFindings++}}
+  for _,f:=range a.Findings{out.Summary.AdvisoryCount++;out.Summary.EnrichedSeverity[f.Severity]++;if a.Ecosystem!="container-image"{counts[coord(a.Ecosystem,a.Package,f.InstalledVersion)]++};if f.Dev!=nil&&*f.Dev{out.Summary.DevFindings++}}
  }
- sort.Slice(out.Actions,func(i,k int)bool{a,b:=out.Actions[i],out.Actions[k];if a.rank!=b.rank{return a.rank<b.rank};return a.ID<b.ID})
- for _,c:=range cs{eco:=componentEco(c);key:=coord(eco,c.Name,c.Version);out.Components=append(out.Components,SupplyComponent{c.ID,c.Name,c.Version,eco,pathFor(by,key),counts[key]})}
+ sort.Slice(out.Actions,func(i,k int)bool{a,b:=out.Actions[i],out.Actions[k];if a.score!=b.score{return a.score>b.score};return a.ID<b.ID})
+ for _,c:=range cs{eco:=componentEco(c);key:=coord(eco,c.Name,c.Version);out.Components=append(out.Components,SupplyComponent{ID:c.ID,Name:c.Name,Version:c.Version,Ecosystem:eco,DependencyPath:pathFor(by,key),FindingsCount:counts[key],IsDirect:directFlag(pathFor(by,key)),IsDevOnly:pathFor(by,key).Dev})}
  out.Summary.TotalComponents=len(cs);out.Summary.TotalActions=len(out.Actions)
  // Severity breakdown is raw persisted scanner findings, not action counts.
  type sevRow struct{Severity string;Count int}
@@ -237,8 +249,10 @@ func(s *Store) supplyEndpoint(c *gin.Context,kind string){
  if raw:=c.Query("page");raw!=""{page,e=strconv.Atoi(raw);if e!=nil||page<1||page>10000{respond(c,ErrInvalid);return}}
  if raw:=c.Query("limit");raw!=""{limit,e=strconv.Atoi(raw);if e!=nil||limit<1||limit>100{respond(c,ErrInvalid);return}}
  start:=(page-1)*limit
- if kind=="actions"{n:=len(p.Actions);if start>n{start=n};end:=start+limit;if end>n{end=n};out["actions"]=p.Actions[start:end];out["total"]=n}else{
+ scope:=c.Query("scope");if scope!=""&&scope!="all"&&scope!="production"&&scope!="dev"&&scope!="unknown"{respond(c,ErrInvalid);return};matchScope:=func(dev *bool)bool{return scope==""||scope=="all"||scope=="dev"&&dev!=nil&&*dev||scope=="production"&&dev!=nil&&!*dev||scope=="unknown"&&dev==nil}
+ if kind=="actions"{filtered:=[]RemediationAction{};for _,a:=range p.Actions{if a.Blast.ChangeRisk==""{a.rank=100;finishAction(&a)};if matchScope(a.DevOnly){filtered=append(filtered,a)}};p.Actions=filtered;n:=len(p.Actions);if start>n{start=n};end:=start+limit;if end>n{end=n};out["actions"]=p.Actions[start:end];out["total"]=n}else{
   rows:=p.Components;switch c.Query("with_findings"){case "true":filtered:=[]SupplyComponent{};for _,x:=range rows{if x.FindingsCount>0{filtered=append(filtered,x)}};rows=filtered;case "","false":default:respond(c,ErrInvalid);return}
+  filtered:=[]SupplyComponent{};for _,x:=range rows{if matchScope(x.Dev){filtered=append(filtered,x)}};rows=filtered
   n:=len(rows);if start>n{start=n};end:=start+limit;if end>n{end=n};out["components"]=rows[start:end];out["total"]=n
  }
  out["page"]=page;out["limit"]=limit;c.JSON(200,out)
