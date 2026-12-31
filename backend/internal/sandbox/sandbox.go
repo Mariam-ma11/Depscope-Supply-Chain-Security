@@ -32,7 +32,8 @@ const maxBytes = 250 << 20
 const maxFile = 25 << 20
 const maxEntries = 40000
 var imageID = regexp.MustCompile(`^sha256:[a-f0-9]{64}$`)
-var slots = make(chan struct{},2)
+// Four independent scanners may run concurrently; per-container isolation and limits are unchanged.
+var slots = make(chan struct{},4)
 
 type Config struct {
  Image string // immutable local image ID, selected by operator, never by requester

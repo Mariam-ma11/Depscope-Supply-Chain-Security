@@ -1,7 +1,7 @@
 name: Phase 5 closeout, multi-ecosystem benchmark and HTTPS
 on:
   push:
-    branches: ['feat/phase5-coverage-closeout','feat/phase5-scan-evidence','feat/phase5-coverage-guidance','feat/phase5-deep-evidence','feat/phase5-accuracy-actions','feat/phase5-supply-chain-intelligence','fix/phase5-ux-validation','feat/phase5-closeout','feat/phase5-original-workspace']
+    branches: ['feat/phase5-parallel-scanners','feat/phase5-coverage-closeout','feat/phase5-scan-evidence','feat/phase5-coverage-guidance','feat/phase5-deep-evidence','feat/phase5-accuracy-actions','feat/phase5-supply-chain-intelligence','fix/phase5-ux-validation','feat/phase5-closeout','feat/phase5-original-workspace']
   workflow_dispatch:
 permissions:
   contents: read

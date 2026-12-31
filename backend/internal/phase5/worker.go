@@ -75,25 +75,38 @@ func(w *Worker)execute(parent context.Context,j Job){
  defer func(){if src.Close()!=nil{code="SOURCE_CLEANUP_FAILED"}}()
  if j.SourceKind=="zip"{if src.Summary.Source!="zip"||j.ArchiveSHA256==nil||src.Summary.ArchiveSHA256!=*j.ArchiveSHA256{code="SOURCE_ACQUISITION_FAILED";return};if e=w.Store.VerifyZIP(ctx,j,src.Summary.ArchiveSHA256);e!=nil{return}}else if e=w.Store.Pin(ctx,j,strings.ToLower(src.Summary.Commit));e!=nil{return}
  if root,err:=src.OwnedRoot();err==nil{pctx,stop:=context.WithTimeout(ctx,10*time.Second);paths:=collectPaths(pctx,root);stop();if b,err:=json.Marshal(paths);err==nil&&len(b)<=8<<20{if err=w.Store.persistPaths(ctx,j,string(b));err!=nil{w.Logger.Warn("dependency_paths_unavailable")}}}
+ // Begin every task under the existing lease before dispatching any scanner.
  for _,kind:=range kinds{
   if ctx.Err()!=nil{return}
   if e=w.Store.BeginTask(ctx,j,kind);e!=nil{return}
+ }
+ // Each scanner owns its result and isolated temporary snapshot. Only this
+ // coordinator writes results to PostgreSQL in the established SBOM-first order.
+ sbomAttempted:=false
+ defer func(){
+  // Workers have joined before source cleanup. Keep artifacts if a database
+  // commit may have succeeded; otherwise discard an unpublished SBOM.
+  if !sbomAttempted{_ = os.Remove(filepath.Join(w.Artifacts,j.ScanID,"bom.cdx.json"))}
+ }()
+ e=runParallelTasks(ctx,kinds,func(c context.Context,kind string)parallelTaskResult{
   var version string
-  if probe,ok:=w.Scanner.(interface{ToolVersion(context.Context,string)string});ok{version=probe.ToolVersion(ctx,kind)}
-  if e=w.Store.recordTool(ctx,j,kind,version);e!=nil{return}
+  if probe,ok:=w.Scanner.(interface{ToolVersion(context.Context,string)string});ok{version=probe.ToolVersion(c,kind)}
   started:=time.Now()
-  result,e:=w.Scanner.ScanContract(ctx,src,scannercontract.ScannerType(kind),j.ScanID,w.Artifacts)
-  if e==nil&&kind=="secret"&&result.SecretAnalysis!=nil{if j.SourceKind=="zip"{result.SecretAnalysis.HistoryStatus="unavailable";result.Status=scannercontract.Partial}else if w.History!=nil{w.scanHistory(ctx,j,req,src.Summary.Commit,j.ScanID,&result)}}
-  if e==nil&&kind=="container"&&result.ContainerAnalysis!=nil&&w.ImageScan!=nil&&j.SourceKind!="zip"{w.ImageScan(ctx,j,src.Summary.Commit,&result)}
-  if e==nil&&kind=="sbom"&&w.PackageReview!=nil{if report,err:=w.PackageReview(ctx,j,src,result.Components);err==nil{if b,err:=json.Marshal(report);err==nil&&len(b)<=4<<20{result.PackageReview=b}}}
-  if ctx.Err()!=nil{if kind=="sbom"{_ = os.Remove(filepath.Join(w.Artifacts,j.ScanID,"bom.cdx.json"))};return}
+  result,err:=w.Scanner.ScanContract(c,src,scannercontract.ScannerType(kind),j.ScanID,w.Artifacts)
+  if err==nil&&kind=="secret"&&result.SecretAnalysis!=nil{if j.SourceKind=="zip"{result.SecretAnalysis.HistoryStatus="unavailable";result.Status=scannercontract.Partial}else if w.History!=nil{w.scanHistory(c,j,req,src.Summary.Commit,j.ScanID,&result)}}
+  if err==nil&&kind=="container"&&result.ContainerAnalysis!=nil&&w.ImageScan!=nil&&j.SourceKind!="zip"{w.ImageScan(c,j,src.Summary.Commit,&result)}
+  if err==nil&&kind=="sbom"&&w.PackageReview!=nil{if report,err:=w.PackageReview(c,j,src,result.Components);err==nil{if b,err:=json.Marshal(report);err==nil&&len(b)<=4<<20{result.PackageReview=b}}}
   var r *scannercontract.Result;taskCode:="SCANNER_FAILED"
-  if e==nil{r=&result;taskCode="";if result.Status==scannercontract.Partial{taskCode="COVERAGE_INCOMPLETE"}}
-  if e=w.Store.finishTaskWithMetadata(ctx,j,kind,r,taskCode,w.Artifacts,time.Since(started).Milliseconds());e!=nil{
-   // A database commit may be ambiguous after a network interruption.
-   // Do not delete an artifact that might already be referenced by committed rows.
-   code="RESULT_PERSISTENCE_FAILED";return
-  }
+  if err==nil{r=&result;taskCode="";if result.Status==scannercontract.Partial{taskCode="COVERAGE_INCOMPLETE"}}
+  return parallelTaskResult{kind:kind,version:version,result:r,code:taskCode,durationMS:time.Since(started).Milliseconds()}
+ },func(item parallelTaskResult)error{
+  if err:=w.Store.recordTool(ctx,j,item.kind,item.version);err!=nil{return err}
+  if item.kind=="sbom"{sbomAttempted=true}
+  return w.Store.finishTaskWithMetadata(ctx,j,item.kind,item.result,item.code,w.Artifacts,item.durationMS)
+ })
+ if e!=nil{
+  if ctx.Err()==nil{code="RESULT_PERSISTENCE_FAILED"}
+  return
  }
  code=""
 }
