@@ -49,8 +49,11 @@ test('dedicated review pages, loading states and honest progress colors',async({
  await expect(page.locator('table tbody tr').nth(1)).toContainText('Needs review');
  await expect(page.locator('details.m8-fix').first()).toContainText('Critical fixture');
  await page.locator('details.m8-fix summary').first().click();
- await expect(page.getByText('How to fix',{exact:true})).toBeVisible();
- await expect(page.getByText('Why this matters',{exact:true})).toBeVisible();
+ const expanded=page.locator('details.m8-fix').first();
+ await expect(expanded).toHaveAttribute('open','');
+ await expect(expanded.getByText('How to fix',{exact:true})).toBeVisible();
+ await expect(expanded.getByText('Why this matters',{exact:true})).toBeVisible();
+ await expect(page.locator('details.m8-fix[open]')).toHaveCount(1);
  for(const [name,heading] of [['Secret Findings','Secret review'],['Container Findings','Container security review'],['Malicious Packages','Malicious package review'],['Reports',null],['Risk Assessment',null],['SBOM Explorer',null],['Projects',null],['Risk Dashboard',null],['Scan Details',null]]){
   await nav(name);await check(heading);
  }

@@ -20,7 +20,8 @@ type DependencyPath struct{
 var coordToken=regexp.MustCompile(`^[A-Za-z0-9@_./:+~-]{1,250}$`)
 func safeCoord(s string)bool{return coordToken.MatchString(s)&&!strings.HasPrefix(s,"-")&&!strings.Contains(s,"..")}
 var pypiSeparator=regexp.MustCompile("[-_.]+")
-func coord(eco,name,version string)string{eco=ecoName(eco);if eco=="pypi"{name=pypiSeparator.ReplaceAllString(strings.ToLower(name),"-")};if eco=="go"{version=strings.TrimPrefix(version,"v")};if eco=="npm"{name=strings.ToLower(name)};return eco+"\x00"+name+"\x00"+version}
+func coord(eco,name,version string)string{eco=ecoName(eco);if eco=="pypi"{name=pypiSeparator.ReplaceAllString(strings.ToLower(name),"-")};if eco=="go"{version=strings.TrimPrefix(version,"v")};if eco=="npm"{name=strings.ToLower(name)};// JSON tuple is unambiguous and contains no literal NUL, unlike the legacy delimiter.
+ encoded,_:=json.Marshal([3]string{eco,name,version});return string(encoded)}
 func shortest(roots []string,edges map[string][]string)map[string]string{return m3graph.ShortestPaths(roots,edges)}
 func chain(prev map[string]string,k string,labels map[string]string)[]string{
  if _,ok:=prev[k];!ok{return nil};p:=[]string{}
