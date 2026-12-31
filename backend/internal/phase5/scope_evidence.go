@@ -20,6 +20,10 @@ type InventoryEvidence struct {
  Missing int `json:"sbom_rows_without_evidence"`
  Truncated bool `json:"list_truncated"`
  RefreshFailures int `json:"refresh_failures"`
+ Mode string `json:"source_mode,omitempty"`
+ OnlineChecked int `json:"online_checked"`
+ OnlineAdded int `json:"online_added"`
+ OnlineUnavailable int `json:"online_unavailable"`
 }
 func scopeEvidence(d *vulnerabilityprocessing.IsolatedCoverage, rows []SupplyComponent, s scannercontract.SecretReport, c scannercontract.ContainerReport)*ScopeEvidence{
  out:=&ScopeEvidence{}
@@ -28,7 +32,7 @@ func scopeEvidence(d *vulnerabilityprocessing.IsolatedCoverage, rows []SupplyCom
   for _,x:=range d.CheckedCoordinates{
    if x.Name!=""&&x.Ecosystem!=""&&x.Version!="" {seen[coord(x.Ecosystem,x.Name,x.Version)]=true}
   }
-  v:=&InventoryEvidence{Coordinates:d.PackageCoordinates,Truncated:d.CoordinateListTruncated||len(d.CheckedCoordinates)<d.PackageCoordinates,RefreshFailures:d.AdvisoryRefreshFailures}
+  v:=&InventoryEvidence{Coordinates:d.PackageCoordinates,Truncated:d.CoordinateListTruncated||len(d.CheckedCoordinates)<d.PackageCoordinates,RefreshFailures:d.AdvisoryRefreshFailures,Mode:d.SourceMode,OnlineChecked:d.OnlineCoordinatesChecked,OnlineAdded:d.OnlineAdvisoriesAdded,OnlineUnavailable:d.OnlineUnavailable}
   for i,r:=range rows{
    matched:=seen[coord(r.Ecosystem,r.Name,r.Version)]
    rows[i].OSVObserved=&matched

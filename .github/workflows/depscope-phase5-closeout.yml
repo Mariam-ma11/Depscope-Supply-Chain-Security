@@ -1,7 +1,7 @@
 name: Phase 5 closeout, multi-ecosystem benchmark and HTTPS
 on:
   push:
-    branches: ['feat/phase5-parallel-scanners','feat/phase5-coverage-closeout','feat/phase5-scan-evidence','feat/phase5-coverage-guidance','feat/phase5-deep-evidence','feat/phase5-accuracy-actions','feat/phase5-supply-chain-intelligence','fix/phase5-ux-validation','feat/phase5-closeout','feat/phase5-original-workspace']
+    branches: ['feat/phase5-delivery-performance','feat/phase5-parallel-scanners','feat/phase5-coverage-closeout','feat/phase5-scan-evidence','feat/phase5-coverage-guidance','feat/phase5-deep-evidence','feat/phase5-accuracy-actions','feat/phase5-supply-chain-intelligence','fix/phase5-ux-validation','feat/phase5-closeout','feat/phase5-original-workspace']
   workflow_dispatch:
 permissions:
   contents: read
@@ -64,6 +64,7 @@ jobs:
         run: |
           set -eu
           python3 release/test_m6_catalog.py
+          python3 release/phase5-deploy/test_registry_approval.py
           root="$RUNNER_TEMP/depscope-feeds"
           bash release/phase5-deploy/refresh-advisories.sh "$root"
           manifest="$root/manifest.json"
@@ -88,7 +89,8 @@ jobs:
       - name: Real public advisory online lookup
         working-directory: backend
         run: |
-          DEPSCOPE_M2_LIVE_ONLINE=yes go test -count=1 -v ./internal/vulnerabilityprocessing -run TestLivePublicAdvisoryRefresh
+          DEPSCOPE_M2_LIVE_ONLINE=yes go test -count=1 -v ./internal/vulnerabilityprocessing -run 'TestLivePublicAdvisoryRefresh|TestLiveHybridCoordinateQuery'
+          DEPSCOPE_M2_LIVE_ONLINE=yes go test -count=1 -v ./internal/sourceprep -run TestLiveHistoryPack
           DEPSCOPE_M2_LIVE_ONLINE=yes go test -count=1 -v ./internal/phase5 -run TestLiveMonitorOSV
       - name: Build the existing dashboard and install browser
         working-directory: frontend-phase3

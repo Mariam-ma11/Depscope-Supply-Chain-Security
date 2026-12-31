@@ -10,6 +10,7 @@ import(
  "os"
  "path/filepath"
  "strings"
+ "sync"
  "time"
 
  "scanova/backend/internal/sourceprep"
@@ -23,7 +24,11 @@ type Scanner interface{
 }
 type Worker struct{
  Store *Store
+ // ConcurrentJobs bounds jobs in the sole daemon-owning worker process.
+ ConcurrentJobs int
  Scanner Scanner
+ ScannerForJob func(Job) Scanner
+ HistorySnapshots func(context.Context,Job,sourceprep.Request,int)([]string,bool,func(context.Context,string)(*sourceprep.Workspace,error),func()error,error)
  Artifacts string
  Acquire func(context.Context,Job,sourceprep.Request)(*sourceprep.Workspace,error)
  IncludeMergeParents bool
@@ -39,16 +44,39 @@ type Worker struct{
 }
 func(w *Worker)Run(ctx context.Context)error{
  if w.Store==nil||w.Scanner==nil||w.Acquire==nil||w.Logger==nil||w.Health==nil||!filepath.IsAbs(w.Artifacts){return ErrInvalid}
+ limit:=w.ConcurrentJobs;if limit==0{limit=2};if limit<1||limit>4{return ErrInvalid}
  for{
   if ctx.Err()!=nil{return nil}
   if e:=w.Health(ctx);e!=nil{return e}
   if e:=w.Store.Reap(ctx);e!=nil{return e}
   if w.Refresh!=nil{if e:=w.Refresh(ctx);e!=nil{w.Logger.Warn("advisory_refresh_unavailable")}}
-  j,e:=w.Store.Claim(ctx)
-  if e==nil{w.execute(ctx,j);continue}
-  if !errors.Is(e,ErrNotFound){return e}
+  // Refresh is exclusively between batches: runner, catalog and feed generation
+  // cannot change while any scanner or report projection is active.
+  jobs:=make([]Job,0,limit);var claimErr error
+  for len(jobs)<limit&&ctx.Err()==nil{
+   j,e:=w.Store.Claim(ctx)
+   if errors.Is(e,ErrNotFound){break}
+   if e!=nil{claimErr=e;break}
+   jobs=append(jobs,j)
+  }
+  if len(jobs)>0{
+   runJobBatch(ctx,jobs,func(c context.Context,j Job){
+    jobWorker:=*w
+    if w.ScannerForJob!=nil{if s:=w.ScannerForJob(j);s!=nil{jobWorker.Scanner=s}}
+    jobWorker.execute(c,j)
+   })
+  }
+  if claimErr!=nil{return claimErr}
+  if len(jobs)>0{continue}
   timer:=time.NewTimer(time.Second);select{case <-ctx.Done():timer.Stop();return nil;case <-timer.C:}
  }
+}
+// Each job has a distinct lease and artifact directory. Never run a second
+// daemon owner or startup janitor; join every job before refreshing feeds.
+func runJobBatch(ctx context.Context,jobs []Job,execute func(context.Context,Job)){
+ var wg sync.WaitGroup
+ for _,j:=range jobs{wg.Add(1);go func(j Job){defer wg.Done();execute(ctx,j)}(j)}
+ wg.Wait()
 }
 func(w *Worker)execute(parent context.Context,j Job){
  ctx,cancel:=context.WithTimeout(parent,18*time.Minute);defer cancel()
@@ -117,19 +145,30 @@ func(w *Worker)scanHistory(ctx context.Context,j Job,req sourceprep.Request,comm
  req.Branch="";req.Commit=commit
  limit:=8
  if w.IncludeMergeParents{limit=scannercontract.MaxSecretSnapshots-1}
- commits,complete,e:=w.History(c,j,req,limit);p:=r.SecretAnalysis;p.HistoryStatus="bounded"
+ var commits []string;var complete bool;var e error
+ var snapshot func(context.Context,string)(*sourceprep.Workspace,error)
+ var closePack func()error
+ if w.IncludeMergeParents&&w.HistorySnapshots!=nil{
+  commits,complete,snapshot,closePack,e=w.HistorySnapshots(c,j,req,limit)
+ }
+ if snapshot==nil{commits,complete,e=w.History(c,j,req,limit)}
+ p:=r.SecretAnalysis;p.HistoryStatus="bounded"
  if w.IncludeMergeParents{p.HistoryStatus="ancestry-bounded"}
  if e!=nil{p.HistoryStatus="unavailable"}
  all:=e==nil
  for _,sha:=range commits{
   req.Commit=sha
   var a *scannercontract.Result
-  if c.Err()==nil{if src,err:=w.Acquire(c,j,req);err==nil{
+  if c.Err()==nil{
+   var src *sourceprep.Workspace;var err error
+   if snapshot!=nil{src,err=snapshot(c,sha)}else{src,err=w.Acquire(c,j,req)}
+   if err==nil{
     if src.Summary.Commit==sha{if v,err:=w.Scanner.ScanContract(c,src,scannercontract.Secret,scan,w.Artifacts);err==nil{a=&v}}
     if src.Close()!=nil{a=nil}
   }}
   if !m4secret.Append(r,sha,a){all=false}
  }
+ if closePack!=nil&&closePack()!=nil{all=false}
  if complete&&all&&c.Err()==nil{
   p.HistoryStatus="first-parent-complete"
   if w.IncludeMergeParents{p.HistoryStatus="ancestry-complete"}

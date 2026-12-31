@@ -13,7 +13,7 @@ export function intelText(r){
  if(!r)return 'Not assessed (no exact CVE or fresh KEV/EPSS snapshot)';
  return 'KEV: '+(r.kev==='listed'?'Known exploited':'Not listed; not proof of safety')+' · EPSS: '+(r.epss===null?'Unassessed':(r.epss*100).toFixed(2)+'% estimated 30-day probability');
 }
-export function coverageAdvice(tasks,secret,container){
+export function coverageAdvice(tasks,secret,container,dependency){
  const history=secret?.history_status;
  const scanned=secret?.snapshots?.filter(s=>s.status==='scanned').length??0;
  const archives={
@@ -23,7 +23,7 @@ export function coverageAdvice(tasks,secret,container){
  };
  const ancestry=history==='ancestry-complete'?'All ancestors of the selected commit were checked.':history==='ancestry-interrupted'?'History traversal was interrupted.':'History budget reached.';
  const advice={
- dependency:['Offline OSV advisory snapshot covers supported package coordinates only.','Check feed dates and unmatched components in Reports. Supply complete lockfiles and rescan after refresh.'],
+ dependency:[dependency?.mode==='hybrid-offline-online'?'Offline and online OSV evidence covers supported extracted package versions only.':'Offline OSV advisory snapshot covers supported package coordinates only.','Check feed dates and unmatched components in Reports. Supply complete lockfiles and rescan after refresh.'],
  secret:[history?.startsWith('ancestry-')?scanned+' snapshots scanned. '+ancestry+' Separate branch tips require their own scans.':history==='unavailable'?'Git history unavailable. Only snapshot evidence is available.':'First-parent history ('+(secret?.snapshots?.length??'unknown')+' snapshots). Other history may be unassessed.','Review Branch coverage for other authorized branches. Rotate confirmed credentials.'],
  container:Object.hasOwn(archives,container?.image_status)?archives[container.image_status]:['No verified container evidence.','Check the task and reload the scan.'],
  sbom:['Inventory or graph evidence incomplete.','Provide supported manifests and lockfiles. Review missing dependency relationships.']

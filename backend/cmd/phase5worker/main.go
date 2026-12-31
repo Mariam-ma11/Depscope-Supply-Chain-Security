@@ -24,23 +24,47 @@ func run(ctx context.Context,logger *slog.Logger)error{
  if artifacts==work||strings.HasPrefix(artifacts,work+string(filepath.Separator))||strings.HasPrefix(work,artifacts+string(filepath.Separator)){return errors.New("worker and artifact roots must be distinct")}
  socket:=os.Getenv("DEPSCOPE_DOCKER_SOCKET");if socket==""{socket="/var/run/docker.sock"}
  var provider vulnerabilityprocessing.Provider
- switch os.Getenv("DEPSCOPE_PHASE5_ADVISORY_MODE"){case "","offline":case "online":provider=vulnerabilityprocessing.NewOSVClient();default:return errors.New("invalid advisory mode")}
+ var hybrid *vulnerabilityprocessing.HybridOSV
+ hybridOwner,hybridRepo:=os.Getenv("DEPSCOPE_HYBRID_OWNER"),os.Getenv("DEPSCOPE_HYBRID_REPOSITORY")
+ switch os.Getenv("DEPSCOPE_PHASE5_ADVISORY_MODE"){
+ case "","offline":
+ case "online":provider=vulnerabilityprocessing.NewCachedOSV(vulnerabilityprocessing.NewOSVClient())
+ case "hybrid":
+  if !validation.UUID(hybridOwner)||sourceprep.Validate(sourceprep.Request{Repository:hybridRepo,Authorized:true})!=nil{return errors.New("hybrid mode requires a single operator-approved owner and repository")}
+  hybrid=vulnerabilityprocessing.NewHybridOSV(vulnerabilityprocessing.NewOSVClient())
+ default:return errors.New("invalid advisory mode")
+ }
+ jobs:=2
+ if raw:=os.Getenv("DEPSCOPE_PHASE5_CONCURRENT_JOBS");raw!=""{jobs,e=strconv.Atoi(raw);if e!=nil||jobs<1||jobs>4{return errors.New("concurrent jobs must be 1 to 4")}}
  image:=os.Getenv("DEPSCOPE_ISOLATED_IMAGE")
  feedPath:=os.Getenv("DEPSCOPE_FEED_MANIFEST");var feed phase5.FeedManifest
  if feedPath!=""{feed,e=phase5.ReadFeedManifest(feedPath);if e!=nil{return e};image=feed.Image}
  runner,e:=sandbox.New(sandbox.Config{Image:image,Socket:socket,Timeout:3*time.Minute,AdvisoryProvider:provider});if e!=nil{return e}
+ var hybridRunner *sandbox.Runner
+ if hybrid!=nil{hybridRunner,e=sandbox.New(sandbox.Config{Image:image,Socket:socket,Timeout:3*time.Minute,AdvisoryProvider:hybrid});if e!=nil{return e}}
  clean,stop:=context.WithTimeout(ctx,30*time.Second);e=runner.CleanupOrphans(clean);stop();if e!=nil{return e}
  temp:=filepath.Join(work,"runtime-tmp");if e=os.RemoveAll(temp);e!=nil{return e};if e=os.Mkdir(temp,0700);e!=nil{return e}
  if e=os.Setenv("TMPDIR",temp);e!=nil{return e};defer os.RemoveAll(temp)
  // Shared credentials are never tried on arbitrary repositories. An operator
  // may supply a CI/public-read credential scoped to exactly one approved repo.
+ acquirer:=sourceprep.New()
  acquire:=func(c context.Context,j phase5.Job,r sourceprep.Request)(*sourceprep.Workspace,error){
   token:="";if j.OwnerID==os.Getenv("DEPSCOPE_SOURCE_TOKEN_OWNER")&&r.Repository==os.Getenv("DEPSCOPE_SOURCE_TOKEN_REPOSITORY"){token=os.Getenv("DEPSCOPE_SOURCE_GITHUB_TOKEN")}
-  return sourceprep.New().GitHub(c,r,token)
+  return acquirer.GitHub(c,r,token)
  }
  history:=func(c context.Context,j phase5.Job,r sourceprep.Request,limit int)([]string,bool,error){
   token:="";if j.OwnerID==os.Getenv("DEPSCOPE_SOURCE_TOKEN_OWNER")&&r.Repository==os.Getenv("DEPSCOPE_SOURCE_TOKEN_REPOSITORY"){token=os.Getenv("DEPSCOPE_SOURCE_GITHUB_TOKEN")}
-  return sourceprep.New().Ancestry(c,r,token,limit)
+  return acquirer.Ancestry(c,r,token,limit)
+ }
+ historySnapshots:=func(c context.Context,j phase5.Job,r sourceprep.Request,limit int)([]string,bool,func(context.Context,string)(*sourceprep.Workspace,error),func()error,error){
+  if j.OwnerID==os.Getenv("DEPSCOPE_SOURCE_TOKEN_OWNER")&&r.Repository==os.Getenv("DEPSCOPE_SOURCE_TOKEN_REPOSITORY")&&os.Getenv("DEPSCOPE_SOURCE_GITHUB_TOKEN")!=""{return nil,false,nil,nil,errors.New("token-scoped archive acquisition")}
+  pack,commits,complete,err:=sourceprep.OpenHistoryPack(c,r,limit)
+  if err!=nil{return nil,false,nil,nil,err}
+  return commits,complete,func(c context.Context,sha string)(*sourceprep.Workspace,error){
+   src,err:=pack.Snapshot(c,sha)
+   if err!=nil{request:=r;request.Commit=sha;return acquire(c,j,request)}
+   return src,nil
+  },pack.Close,nil
  }
  archive,sha,owner,repository,commit:=os.Getenv("DEPSCOPE_PHASE5_IMAGE_ARCHIVE"),os.Getenv("DEPSCOPE_PHASE5_IMAGE_SHA256"),os.Getenv("DEPSCOPE_PHASE5_IMAGE_OWNER"),os.Getenv("DEPSCOPE_PHASE5_IMAGE_REPOSITORY"),os.Getenv("DEPSCOPE_PHASE5_IMAGE_COMMIT")
  var scanImage func(context.Context,phase5.Job,string,*scannercontract.Result)
@@ -75,7 +99,7 @@ func run(ctx context.Context,logger *slog.Logger)error{
   p:=m6phase5.Policy{};if j.OwnerID==policyOwner&&j.RepositoryURL==policyRepo{p=policy}
   root,e:=src.OwnedRoot();if e!=nil{return m6phase5.Report{},e};return m6phase5.Analyze(c,root,cs,catalog,p)
  }
- w:=phase5.Worker{IncludeMergeParents:true,FeedCreated:feed.Created,TrivyUpdated:feed.TrivyUpdated,PackageReview:packageReview,ImageScan:scanImage,History:history,Store:s,Scanner:runner,Artifacts:artifacts,Acquire:acquire,Logger:logger,Health:func(c context.Context)error{var one int;return conn.QueryRowContext(c,"SELECT 1").Scan(&one)}}
+ w:=phase5.Worker{ConcurrentJobs:jobs,HistorySnapshots:historySnapshots,ScannerForJob:func(j phase5.Job)phase5.Scanner{if hybridRunner!=nil&&j.SourceKind!="zip"&&j.OwnerID==hybridOwner&&j.RepositoryURL==hybridRepo{return hybridRunner};return runner},IncludeMergeParents:true,FeedCreated:feed.Created,TrivyUpdated:feed.TrivyUpdated,PackageReview:packageReview,ImageScan:scanImage,History:history,Store:s,Scanner:runner,Artifacts:artifacts,Acquire:acquire,Logger:logger,Health:func(c context.Context)error{var one int;return conn.QueryRowContext(c,"SELECT 1").Scan(&one)}}
  if feedPath!=""{
   next:=time.Time{}
   w.Refresh=func(c context.Context)error{
@@ -83,9 +107,10 @@ func run(ctx context.Context,logger *slog.Logger)error{
    m,e:=phase5.ReadFeedManifest(feedPath);if e!=nil{return e};if m==feed{return nil}
    nr,e:=sandbox.New(sandbox.Config{Image:m.Image,Socket:socket,Timeout:3*time.Minute,AdvisoryProvider:provider});if e!=nil{return e}
    nc,e:=m6phase5.LoadCatalog(m.CatalogPath,m.CatalogSHA);if e!=nil{return e}
-   // Only this serial worker goroutine updates the runner/catalog, before
-   // claiming a scan. All tasks within that scan use the same generation.
-   runner=nr;catalog=nc;w.Scanner=nr;w.FeedCreated=m.Created;w.TrivyUpdated=m.TrivyUpdated;feed=m;logger.Info("advisory_generation_activated","created",m.Created);return nil
+   var nh *sandbox.Runner
+   if hybrid!=nil{nh,e=sandbox.New(sandbox.Config{Image:m.Image,Socket:socket,Timeout:3*time.Minute,AdvisoryProvider:hybrid});if e!=nil{return e}}
+   // Generation swaps occur only after the entire concurrent batch joins.
+   runner=nr;hybridRunner=nh;catalog=nc;w.Scanner=nr;w.FeedCreated=m.Created;w.TrivyUpdated=m.TrivyUpdated;feed=m;logger.Info("advisory_generation_activated","created",m.Created);return nil
   }
  }
  monitorCtx,stopMonitor:=context.WithCancel(ctx);done:=make(chan struct{});go func(){defer close(done);s.RunMonitor(monitorCtx,phase5.NewOSVMonitor(),func(code string){logger.Warn(code)})}();defer func(){stopMonitor();<-done}()

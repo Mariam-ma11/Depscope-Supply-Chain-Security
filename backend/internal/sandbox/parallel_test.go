@@ -40,5 +40,5 @@ func TestFourIsolatedSandboxesRunTogether(t *testing.T) {
  close(release)
  for i:=0;i<4;i++{if err:=<-done;err!=nil{t.Fatal(err)}}
  if len(seen)!=4{t.Fatal("sandbox names were not unique")}
- if len(slots)!=0||cap(slots)!=4{t.Fatal("sandbox slots leaked or cap changed")}
+ if len(slots)!=0||cap(slots)!=8{t.Fatal("sandbox slots leaked or cap changed")}
 }

@@ -44,6 +44,8 @@ func NormalizeIsolatedDependency(ctx context.Context,scanID,workspace string,raw
  if e!=nil{return scannercontract.Result{},e}
  vulnerabilityprocessing.EnrichIsolatedInventory(&report,workspace)
  data,e:=json.Marshal(report);if e!=nil||len(data)>4<<20{return scannercontract.Result{},errors.New("dependency analysis exceeds limit")}
- r:=scannercontract.Result{ContractVersion:scannercontract.ContractVersion,ScanID:scanID,ScannerType:scannercontract.Dependency,Status:scannercontract.Partial,Findings:findings,DependencyAnalysis:data,Errors:[]scannercontract.ScanError{{Code:"OFFLINE_ADVISORY_COVERAGE",Message:"Offline advisory snapshot; incomplete dependency resolution"}}}
+ code,msg:="OFFLINE_ADVISORY_COVERAGE","Offline advisory snapshot; incomplete dependency resolution"
+ if report.MetadataMode=="hybrid-offline-online"{code="HYBRID_DEPENDENCY_COVERAGE";msg="Offline and online exact-version evidence; unresolved dependency resolution or advisory limits remain"}
+ r:=scannercontract.Result{ContractVersion:scannercontract.ContractVersion,ScanID:scanID,ScannerType:scannercontract.Dependency,Status:scannercontract.Partial,Findings:findings,DependencyAnalysis:data,Errors:[]scannercontract.ScanError{{Code:code,Message:msg}}}
  return r,r.Validate()
 }
