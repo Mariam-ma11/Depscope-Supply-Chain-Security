@@ -104,6 +104,7 @@ func Register(v1 *gin.RouterGroup,s *Store,repo store.Repository,rate int){
   out,e:=s.SubmitSelected(c.Request.Context(),identity(c).UserID,c.Param("project_id"),b.RequestID,Selection{Branch:b.Branch,Commit:b.Commit});if e!=nil{respond(c,e);return};c.JSON(202,out)
  })
  p.GET("/scans/:scan_id/actions",func(c *gin.Context){s.supplyEndpoint(c,"actions")})
+ p.GET("/scans/:scan_id/actions/:action_id/verify",s.verifyUpgradeEndpoint)
  p.GET("/scans/:scan_id/components",func(c *gin.Context){s.supplyEndpoint(c,"components")})
  p.GET("/scans/:scan_id/report-summary",func(c *gin.Context){s.supplyEndpoint(c,"summary")})
  p.GET("/scans/:scan_id/threat-intel",func(c *gin.Context){s.threatIntel(c,feed.get())})

@@ -1,7 +1,7 @@
 name: Phase 5 closeout, multi-ecosystem benchmark and HTTPS
 on:
   push:
-    branches: ['feat/phase5-accuracy-actions','feat/phase5-supply-chain-intelligence','fix/phase5-ux-validation','feat/phase5-closeout','feat/phase5-original-workspace']
+    branches: ['feat/phase5-deep-evidence','feat/phase5-accuracy-actions','feat/phase5-supply-chain-intelligence','fix/phase5-ux-validation','feat/phase5-closeout','feat/phase5-original-workspace']
   workflow_dispatch:
 permissions:
   contents: read
@@ -63,6 +63,7 @@ jobs:
       - name: Build verified daily advisory generation using production refresh script
         run: |
           set -eu
+          python3 release/test_m6_catalog.py
           root="$RUNNER_TEMP/depscope-feeds"
           bash release/phase5-deploy/refresh-advisories.sh "$root"
           manifest="$root/manifest.json"
@@ -137,6 +138,8 @@ jobs:
           PYZIP
           (cd frontend-phase3 && node tests/phase5-zip-browser.mjs && node tests/phase5-monitor-browser.mjs && node tests/phase5-load.mjs)
           (cd backend && go run ./cmd/evalbench --persist)
+          python3 backend/scripts/test_real_project_benchmark.py
+          python3 backend/scripts/real_project_benchmark.py --out "$RUNNER_TEMP/real-project-benchmark.json"
           docker run --rm -d --name depscope-ci-proxy --network host -e DEPSCOPE_HOST=localhost:8443 -v "$PWD/release/phase5-deploy/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/frontend-phase3/dist:/opt/depscope/web:ro" caddy:2.10.2-alpine
           export P5_PROXY_CA="$RUNNER_TEMP/depscope-proxy-ca.crt"
           for i in $(seq 1 30); do

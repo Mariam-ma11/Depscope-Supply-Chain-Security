@@ -47,10 +47,15 @@ func Inventory(cs []Component) ([]Package, int) {
 			continue
 		}
 		pn, e := url.PathUnescape(rest[:at])
-		if e != nil || pn != n {
+		if e != nil {
 			excluded++
 			continue
 		}
+		if t == "maven" {
+			group, artifact, ok := strings.Cut(pn, "/")
+			if !ok || group == "" || artifact == "" || strings.Contains(artifact, "/") || (n != artifact && n != group+":"+artifact && n != pn) { excluded++; continue }
+			n = group+":"+artifact
+		} else if pn != n { excluded++; continue }
 		switch t {
 		case "golang":
 			t = "go"

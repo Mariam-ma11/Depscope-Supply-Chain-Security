@@ -16,8 +16,9 @@ BASE = "http://127.0.0.1:8090/api/v1"
 # Original small manifests, matched to explicit vulnerable/fixed labels in the supplied reference dataset (known-versions).
 DATASET = Path(__file__).resolve().parents[2] / "dataset" / "expected.json"
 LABELS = json.loads(DATASET.read_text())["labels"]
-def archive(fixed,large=False):
+def archive(fixed,large=False,override=None):
     deps={p:f if fixed else o for eco,p,o,f,_ in LABELS if eco=="npm"}
+    if override:deps[override[0]]=override[1]
     root={"name":"depscope-eval-fixture","version":"1.0.0","dependencies":deps}
     lock={**root,"lockfileVersion":2,"requires":True,
           "packages":{"":root,**{"node_modules/"+p:{"version":v,"resolved":f"https://registry.npmjs.org/{p}/-/{p}-{v}.tgz"} for p,v in deps.items()}},
@@ -89,7 +90,36 @@ def scan(i,token,barrier):
         assert key(eco,p,version) in observed,("missing extracted coordinate",eco,p,version)
         found=any(key(r["ecosystem"],r["package_name"],r["installed_version"])==key(eco,p,version) and cve in r["advisory_ids"] for r in rows)
         pairs.append({"ecosystem":eco,"package":p,"version":version,"advisory":cve,"expected":not fixed,"detected":found})
-    return {"fixture":"fixed" if fixed else "vulnerable","large_tree":i==0,"terminal":v["status"],"tasks":states,"queue_seconds":round(stamp(v["started_at"])-stamp(v["created_at"]),2),"run_seconds":round(stamp(v["completed_at"])-stamp(v["started_at"]),2),"wall_seconds":round(time.monotonic()-t,2),"labels":pairs}
+    return {"scan_id":id,"fixture":"fixed" if fixed else "vulnerable","large_tree":i==0,"terminal":v["status"],"tasks":states,"queue_seconds":round(stamp(v["started_at"])-stamp(v["created_at"]),2),"run_seconds":round(stamp(v["completed_at"])-stamp(v["started_at"]),2),"wall_seconds":round(time.monotonic()-t,2),"labels":pairs}
+
+def verify_live_upgrade(token,before_id):
+    # Use a scanner-reported exact target, not a guessed "latest" version.
+    base="/scans/"+before_id
+    actions=[]
+    for page in range(1,101):
+        response=get(token,base+"/actions?page="+str(page)+"&limit=100")
+        actions.extend(response["actions"])
+        if len(actions)>=response["total"]:break
+    npm_names={p for eco,p,_,_,_ in LABELS if eco=="npm"}
+    candidates=[a for a in actions if a["ecosystem"]=="npm" and a["package_name"] in npm_names and a.get("fixed_version") and all(not x.get("confirmed_malicious") for x in a["technical_details"])]
+    if not candidates:raise RuntimeError("no exact target action for upgrade verification")
+    selected=candidates[0]
+    # These are trusted synthetic inert manifests, not edits to untrusted projects.
+    raw=archive(False,override=(selected["package_name"],selected["fixed_version"]))
+    code,created=call(token,"/phase5/zip-scans?authorized=yes&request_id="+str(uuid.uuid4()),raw)
+    assert code==202,code
+    candidate=created["scan"]["id"]
+    for _ in range(300):
+        status=get(token,"/scans/"+candidate)["scan"]["status"]
+        if status in ("completed","partial","failed","cancelled"):break
+        time.sleep(3)
+    else:raise RuntimeError("upgrade scan timeout")
+    assert status in ("completed","partial"),status
+    route=base+"/actions/"+selected["id"]+"/verify?candidate_scan_id="+candidate
+    obs=get(token,route)["observation"]
+    assert obs["not_reported"]+obs["remaining"]+obs["unassessed"]==selected["findings_count"],obs
+    assert obs["not_reported"]+obs["remaining"]>0,obs
+    return {"baseline_scan_id":before_id,"candidate_scan_id":candidate,"package":selected["package_name"],"fixed_version":selected["fixed_version"],"observation":obs}
 
 def sample(stop,out):
     prev=None
@@ -137,6 +167,7 @@ def main():
             "tp":tp,"fp":fp,"fn":fn,"tn":tn,"unstable_pairs":unstable,"precision":precision,"recall":recall,"f1":f1,
             "host_peak_cpu_percent":max((x[0] for x in samples),default=None),"host_peak_ram_mib":max((x[1] for x in samples),default=None),
             "runs":runs}
+    result["real_upgrade_observation"]=verify_live_upgrade(tokens[0],runs[0]["scan_id"])
     print("BENCHMARK "+json.dumps(result),flush=True)
     assert not unstable,"inconsistent detection"
     # Regression threshold on the explicitly labelled pairs, not a general guarantee.

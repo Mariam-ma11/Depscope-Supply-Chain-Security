@@ -17,6 +17,8 @@ test('isolated workspace: scoped cards, duplicates, coverage, and safe ZIP error
   const base='/api/v1/scans/'+scan;
   if(p===base)return reply({scan:scanRow});
   if(p===base+'/tasks')return reply({scan_id:scan,tasks});
+  if(p===base+'/actions')return reply({scan_id:scan,total:1,actions:[{id:'a'.repeat(64),package_name:'fixture-child',ecosystem:'npm',priority_tier:'P1 / Today',fixed_version:'2.0.0',findings_count:1,technical_details:[{advisory_ids:['CVE-2020-1234'],installed_version:'1.0.0',severity:'high',relationship:'transitive',dependency_path:['package-lock.json','fixture-parent@1.0.0','fixture-child@1.0.0']}]}]});
+  if(p===base+'/actions/'+'a'.repeat(64)+'/verify')return reply({scan_id:scan,action_id:'a'.repeat(64),candidate_scan_id:duplicate,observation:{status:'not_reported_on_candidate',not_reported:1,remaining:0,unassessed:0,candidate_package_findings:0,reason:'Mock evidence'}});
   if(p===base+'/findings')return reply({scan_id:scan,total:0,findings:[]});
   if(p===base+'/sbom')return reply({scan_id:scan,components:[],documents:[]});
   if(p===base+'/package-risks')return reply({scan_id:scan,total:0,risks:[]});
@@ -47,6 +49,16 @@ test('isolated workspace: scoped cards, duplicates, coverage, and safe ZIP error
  await expect(page.getByRole('progressbar')).toContainText('4/4');
  await expect(page.getByRole('progressbar')).not.toContainText('100%');
  await expect(page.getByText(/1 complete · 3 partial/)).toBeVisible();
+ await nav('Vulnerabilities');
+ const action=page.getByRole('article').filter({hasText:'fixture-child'});
+ await action.getByText('Technical advisory evidence',{exact:true}).click();
+ await action.getByText('How it got here',{exact:true}).click();
+ await action.getByRole('button',{name:'fixture-parent@1.0.0',exact:true}).click();
+ await expect(action.getByRole('button',{name:'fixture-parent@1.0.0',exact:true})).toHaveAttribute('aria-pressed','true');
+ await action.getByText('Compare with a real upgrade scan',{exact:true}).click();
+ await action.getByLabel('Candidate scan UUID').fill(duplicate);
+ await action.getByRole('button',{name:'Compare scans',exact:true}).click();
+ await expect(action.getByText('Advisories not reported on checked target')).toBeVisible();
  await nav('Container Findings');
  await expect(page.getByRole('heading',{name:'Container security review',exact:true})).toHaveCount(1);
  const coverage=page.getByLabel('Container coverage');

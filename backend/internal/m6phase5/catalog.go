@@ -10,11 +10,11 @@ type catalogFile struct{Schema string `json:"schema"`;Truncated bool `json:"trun
 type Catalog struct{Digest string;Truncated bool;Count int;entries map[string][]string}
 var pypiNormalize=regexp.MustCompile("[-_.]+")
 func canonical(ec,name string)string{
- if ec=="npm"||ec=="pypi"{name=strings.ToLower(name)}
+ if ec=="npm"||ec=="pypi"||ec=="nuget"||ec=="composer"{name=strings.ToLower(name)}
  if ec=="pypi"{name=pypiNormalize.ReplaceAllString(name,"-")}
  return name
 }
-func key(ec,name,version string)string{return ec+"\x00"+canonical(ec,name)+"\x00"+version}
+func key(ec,name,version string)string{if ec=="go"{version=strings.TrimPrefix(version,"v")};return ec+"\x00"+canonical(ec,name)+"\x00"+version}
 func LoadCatalog(path,sha string)(*Catalog,error){
  bad:=errors.New("invalid approved malware advisory catalog")
  if !filepath.IsAbs(path)||!hex64.MatchString(sha){return nil,bad}
@@ -26,6 +26,8 @@ func LoadCatalog(path,sha string)(*Catalog,error){
  var doc catalogFile;if json.Unmarshal(b,&doc)!=nil||doc.Schema!="m6-osv-mal-exact-v1"||len(doc.Entries)>100000||len(doc.Entries)==0{return nil,bad}
  cat:=&Catalog{Digest:sha,Truncated:doc.Truncated,Count:len(doc.Entries),entries:map[string][]string{}}
  seen:=map[CatalogEntry]bool{}
- for _,v:=range doc.Entries{if (v.Ecosystem!="npm"&&v.Ecosystem!="pypi")||!nameRE.MatchString(v.Name)||!versionRE.MatchString(v.Version)||!malID.MatchString(v.Advisory)||seen[v]{return nil,bad};seen[v]=true;k:=key(v.Ecosystem,v.Name,v.Version);if len(cat.entries[k])>=20{return nil,bad};cat.entries[k]=append(cat.entries[k],v.Advisory)}
+ for _,v:=range doc.Entries{if !supportedCatalogEco(v.Ecosystem)||!nameRE.MatchString(v.Name)||!versionRE.MatchString(v.Version)||!malID.MatchString(v.Advisory)||seen[v]{return nil,bad};seen[v]=true;k:=key(v.Ecosystem,v.Name,v.Version);if len(cat.entries[k])>=20{return nil,bad};cat.entries[k]=append(cat.entries[k],v.Advisory)}
  return cat,nil
 }
+
+func supportedCatalogEco(ec string)bool{switch ec{case "npm","pypi","go","maven","nuget","gem","cargo","composer":return true};return false}

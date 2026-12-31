@@ -11,6 +11,7 @@ import (
  "time"
  "strconv"
  "regexp"
+ "net/url"
  "github.com/gin-gonic/gin"
  "gorm.io/gorm"
  "scanova/backend/internal/m3graph"
@@ -118,9 +119,15 @@ func actionID(s string)string{h:=sha256.Sum256([]byte(s));return hex.EncodeToStr
 var advisoryToken=regexp.MustCompile(`^(CVE|GHSA|GO|OSV|RUSTSEC|PYSEC|MAL|GMS|DSA|DLA|ALAS|SNYK|USN|RHSA|OSVDB|BIT|GSD|GITLAB)-[A-Za-z0-9.-]{1,100}$`)
 func verifiedIDs(ids []string)[]string{out:=[]string{};seen:=map[string]bool{};for _,x:=range ids{if advisoryToken.MatchString(x)&&!seen[x]{seen[x]=true;out=append(out,x)}};sort.Strings(out);return out}
 func supplyPtr(s *string)string{if s==nil{return ""};return *s}
-func ecoName(s string)string{switch strings.ToLower(s){case "golang","go":return "go";case "python","pypi":return "pypi";default:return strings.ToLower(s)}}
+func ecoName(s string)string{switch strings.ToLower(s){case "golang","go":return "go";case "python","pypi":return "pypi";case "rubygems","gem":return "gem";case "crates.io","cargo":return "cargo";case "packagist","composer":return "composer";default:return strings.ToLower(s)}}
 func componentEco(c models.Component)string{
  eco:=ecoName(supplyPtr(c.Ecosystem));if v:=supplyPtr(c.PURL);strings.HasPrefix(v,"pkg:"){if kind,_,ok:=strings.Cut(strings.TrimPrefix(v,"pkg:"),"/");ok{switch kind{case "npm","golang","maven","pypi","cargo","nuget","gem","composer":return ecoName(kind)}}};return eco
+}
+func componentName(c models.Component)string{
+ if componentEco(c)!="maven"{return c.Name};p:=supplyPtr(c.PURL);if !strings.HasPrefix(p,"pkg:maven/"){return c.Name}
+ p=strings.SplitN(strings.SplitN(strings.TrimPrefix(p,"pkg:maven/"),"?",2)[0],"#",2)[0]
+ i:=strings.LastIndex(p,"@");if i<1{return c.Name};n,e:=url.PathUnescape(p[:i]);if e!=nil{return c.Name};v,e:=url.PathUnescape(p[i+1:]);if e!=nil||v!=c.Version{return c.Name}
+ g,a,ok:=strings.Cut(n,"/");if ok&&safeCoord(g)&&safeCoord(a)&&!strings.Contains(a,"/")&&(c.Name==a||c.Name==g+":"+a||c.Name==n){return g+":"+a};return c.Name
 }
 func directFlag(p DependencyPath)*bool{if p.Relationship!="direct"&&p.Relationship!="transitive"{return nil};b:=p.Relationship=="direct";return &b}
 func pathFor(p map[string]DependencyPath,key string)DependencyPath{if v,ok:=p[key];ok{return v};return DependencyPath{Path:[]string{},Relationship:"unresolved",Evidence:"No verified root path"}}
@@ -177,7 +184,7 @@ func buildSupplyReport(tx *gorm.DB,j Job)(SupplyReport,error){
  var cs []models.Component
  if e=tx.Where("scan_id=?",j.ScanID).Order("id").Limit(30001).Find(&cs).Error;e!=nil{return out,e};if len(cs)>30000{return out,ErrInvalid}
  by:=map[string]DependencyPath{};counts:=map[string]int{}
- for _,c:=range cs{eco:=componentEco(c);k:=coord(eco,c.Name,c.Version);v:=pathFor(paths,k)
+ for _,c:=range cs{eco:=componentEco(c);k:=coord(eco,componentName(c),c.Version);v:=pathFor(paths,k)
   if len(v.Path)==0{v=pathFor(graph,strings.SplitN(strings.SplitN(supplyPtr(c.PURL),"?",2)[0],"#",2)[0])}
   if old,ok:=by[k];ok&&len(old.Path)>0&&len(v.Path)>0{v=mergePath(old,v)}
   by[k]=v
@@ -214,7 +221,7 @@ func buildSupplyReport(tx *gorm.DB,j Job)(SupplyReport,error){
   for _,f:=range a.Findings{out.Summary.AdvisoryCount++;out.Summary.EnrichedSeverity[f.Severity]++;if a.Ecosystem!="container-image"{counts[coord(a.Ecosystem,a.Package,f.InstalledVersion)]++};if f.Dev!=nil&&*f.Dev{out.Summary.DevFindings++}}
  }
  sort.Slice(out.Actions,func(i,k int)bool{a,b:=out.Actions[i],out.Actions[k];if a.score!=b.score{return a.score>b.score};return a.ID<b.ID})
- for _,c:=range cs{eco:=componentEco(c);key:=coord(eco,c.Name,c.Version);out.Components=append(out.Components,SupplyComponent{ID:c.ID,Name:c.Name,Version:c.Version,Ecosystem:eco,DependencyPath:pathFor(by,key),FindingsCount:counts[key],IsDirect:directFlag(pathFor(by,key)),IsDevOnly:pathFor(by,key).Dev})}
+ for _,c:=range cs{eco:=componentEco(c);key:=coord(eco,componentName(c),c.Version);out.Components=append(out.Components,SupplyComponent{ID:c.ID,Name:c.Name,Version:c.Version,Ecosystem:eco,DependencyPath:pathFor(by,key),FindingsCount:counts[key],IsDirect:directFlag(pathFor(by,key)),IsDevOnly:pathFor(by,key).Dev})}
  out.Summary.TotalComponents=len(cs);out.Summary.TotalActions=len(out.Actions)
  // Severity breakdown is raw persisted scanner findings, not action counts.
  type sevRow struct{Severity string;Count int}
