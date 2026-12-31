@@ -61,6 +61,7 @@ type RemediationAction struct {
  rank int
 }
 type SupplyComponent struct {
+ OSVObserved *bool `json:"osv_coordinate_observed,omitempty"`
  ID string `json:"id"`
  Name string `json:"name"`
  Version string `json:"version"`
@@ -78,6 +79,8 @@ type ExecutionRow struct{
  Reason string `json:"status_reason"`
 }
 type SupplySummary struct{
+ CoverageEvidence *ScopeEvidence `json:"coverage_evidence,omitempty"`
+ FeedCreated string `json:"scanner_feed_created_at,omitempty"`
  Severity map[string]int `json:"severity_breakdown"`
  TotalComponents int `json:"total_components"`
  TotalActions int `json:"total_actions"`
@@ -172,9 +175,10 @@ func taskName(kind string)string{switch kind{case "dependency":return "OSV-Scann
 func buildSupplyReport(tx *gorm.DB,j Job)(SupplyReport,error){
  out:=SupplyReport{ScanID:j.ScanID,Actions:[]RemediationAction{},Components:[]SupplyComponent{},Summary:SupplySummary{Severity:map[string]int{},EnrichedSeverity:map[string]int{},Tasks:[]ExecutionRow{},Status:j.Status,Coverage:"Only stored scanner evidence. Missing paths, severity or threat scores are unassessed; missing results do not indicate safety."}}
  intel,e:=loadJoin(tx);if e!=nil{return out,e};out.Summary.ThreatDates=intel.dates
- var d vulnerabilityprocessing.Report;var g m3graph.Graph;var mal m6phase5.Report;var container scannercontract.ContainerReport
+ var secrets scannercontract.SecretReport;var d vulnerabilityprocessing.Report;var g m3graph.Graph;var mal m6phase5.Report;var container scannercontract.ContainerReport
  paths:=map[string]DependencyPath{}
  for _,q:=range []struct{sql string;dst any}{
+  {"SELECT payload::text FROM secret_analysis_reports WHERE scan_id=?",&secrets},
   {"SELECT payload::text FROM dependency_analysis_reports WHERE scan_id=?",&d},
   {"SELECT payload::text FROM sbom_graph_reports WHERE scan_id=?",&g},
   {"SELECT payload::text FROM malicious_package_reports WHERE scan_id=?",&mal},
@@ -223,6 +227,7 @@ func buildSupplyReport(tx *gorm.DB,j Job)(SupplyReport,error){
  }
  sort.Slice(out.Actions,func(i,k int)bool{a,b:=out.Actions[i],out.Actions[k];if a.score!=b.score{return a.score>b.score};return a.ID<b.ID})
  for _,c:=range cs{eco:=componentEco(c);key:=coord(eco,componentName(c),c.Version);out.Components=append(out.Components,SupplyComponent{ID:c.ID,Name:c.Name,Version:c.Version,Ecosystem:eco,DependencyPath:pathFor(by,key),FindingsCount:counts[key],IsDirect:directFlag(pathFor(by,key)),IsDevOnly:pathFor(by,key).Dev})}
+ out.Summary.CoverageEvidence=scopeEvidence(d.Coverage,out.Components,secrets,container)
  out.Summary.TotalComponents=len(cs);out.Summary.TotalActions=len(out.Actions)
  // Severity breakdown is raw persisted scanner findings, not action counts.
  type sevRow struct{Severity string;Count int}
@@ -237,10 +242,11 @@ func buildSupplyReport(tx *gorm.DB,j Job)(SupplyReport,error){
  }
  return out,nil
 }
-func(s *Store) saveSupplyReport(ctx context.Context,j Job)error{
+func(s *Store) saveSupplyReport(ctx context.Context,j Job)error{return s.saveSupplyReportWithFeed(ctx,j,"")}
+func(s *Store) saveSupplyReportWithFeed(ctx context.Context,j Job,created string)error{
  return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{
   actual,e:=dbJob(tx,j.OwnerID,j.ScanID,false);if e!=nil{return e};if !terminal(actual.Status){return ErrConflict}
-  p,e:=buildSupplyReport(tx,actual);if e!=nil{return e};b,e:=json.Marshal(p);if e!=nil||len(b)>supplyReportLimit{return ErrInvalid}
+  p,e:=buildSupplyReport(tx,actual);if e!=nil{return e};p.Summary.FeedCreated=created;b,e:=json.Marshal(p);if e!=nil||len(b)>supplyReportLimit{return ErrInvalid}
   return tx.Exec("INSERT INTO scan_supply_chain_reports(scan_id,payload) VALUES (?,CAST(? AS jsonb)) ON CONFLICT(scan_id) DO NOTHING",j.ScanID,string(b)).Error
  })
 }

@@ -16,7 +16,7 @@ export function intelText(r){
 export function coverageAdvice(tasks,secret,container){
  const advice={
  dependency:['Offline OSV advisory snapshot; supported package coordinates only.','Refresh advisory data, supply complete lockfiles, and review unresolved dependencies.'],
- secret:['First-parent history is bounded ('+(secret?.snapshots?.length??'unknown')+' snapshots); other history may be unassessed.','Rotate confirmed credentials, scan remaining history on trusted infrastructure.'],
+ secret:[secret?.history_status?.startsWith('ancestry-')?'Selected commit history, including merges: '+secret.snapshots.filter(s=>s.status==='scanned').length+' snapshots scanned. '+(secret.history_status==='ancestry-interrupted'?'At least one history step was interrupted.':'History budget reached.')+' Unmerged branches excluded.':secret?.history_status==='unavailable'?'Git history unavailable. Only snapshot evidence is available.':'First-parent history is bounded ('+(secret?.snapshots?.length??'unknown')+' snapshots); other history may be unassessed.','Rotate confirmed credentials, scan remaining history on trusted infrastructure.'],
  container:['Static source review'+(container?.image_status==='scanned'?' and approved image archive':'; no verified image archive')+'. Runtime and unsupported packages are not assessed.','Supply an independently built approved archive, refresh Trivy data, and assess runtime separately.'],
  sbom:['Inventory or graph evidence incomplete.','Provide supported manifests and lockfiles; review missing dependency relationships.']
  };

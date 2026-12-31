@@ -26,6 +26,8 @@ type Worker struct{
  Scanner Scanner
  Artifacts string
  Acquire func(context.Context,Job,sourceprep.Request)(*sourceprep.Workspace,error)
+ IncludeMergeParents bool
+ FeedCreated string
  History func(context.Context,Job,sourceprep.Request,int)([]string,bool,error)
  ImageScan func(context.Context,Job,string,*scannercontract.Result)
  PackageReview func(context.Context,Job,*sourceprep.Workspace,[]scannercontract.Component)(m6phase5.Report,error)
@@ -61,7 +63,7 @@ func(w *Worker)execute(parent context.Context,j Job){
  defer func(){
   cancel();<-stopped
   clean,stop:=context.WithTimeout(context.Background(),15*time.Second);defer stop()
-  if e:=w.Store.Finish(clean,j,code);e!=nil{w.Logger.Warn("phase5_job_finish_deferred","code","LEASE_OR_DB_UNAVAILABLE")}else{reportCtx,end:=context.WithTimeout(context.Background(),30*time.Second);defer end();if e:=w.Store.saveSupplyReport(reportCtx,j);e!=nil{w.Logger.Warn("supply_chain_projection_unavailable")}}
+  if e:=w.Store.Finish(clean,j,code);e!=nil{w.Logger.Warn("phase5_job_finish_deferred","code","LEASE_OR_DB_UNAVAILABLE")}else{reportCtx,end:=context.WithTimeout(context.Background(),30*time.Second);defer end();if e:=w.Store.saveSupplyReportWithFeed(reportCtx,j,w.FeedCreated);e!=nil{w.Logger.Warn("supply_chain_projection_unavailable")}}
  }()
  if e:=w.Store.Pulse(ctx,j);e!=nil{return}
  req:=sourceprep.Request{Repository:j.RepositoryURL,Branch:j.Branch,Authorized:true}
@@ -99,7 +101,10 @@ func(w *Worker)execute(parent context.Context,j Job){
 func(w *Worker)scanHistory(ctx context.Context,j Job,req sourceprep.Request,commit,scan string,r *scannercontract.Result){
  c,cancel:=context.WithTimeout(ctx,3*time.Minute);defer cancel()
  req.Branch="";req.Commit=commit
- commits,complete,e:=w.History(c,j,req,8);p:=r.SecretAnalysis;p.HistoryStatus="bounded"
+ limit:=8
+ if w.IncludeMergeParents{limit=scannercontract.MaxSecretSnapshots-1}
+ commits,complete,e:=w.History(c,j,req,limit);p:=r.SecretAnalysis;p.HistoryStatus="bounded"
+ if w.IncludeMergeParents{p.HistoryStatus="ancestry-bounded"}
  if e!=nil{p.HistoryStatus="unavailable"}
  all:=e==nil
  for _,sha:=range commits{
@@ -111,5 +116,11 @@ func(w *Worker)scanHistory(ctx context.Context,j Job,req sourceprep.Request,comm
   }}
   if !m4secret.Append(r,sha,a){all=false}
  }
- if complete&&all{p.HistoryStatus="first-parent-complete"}else{r.Status=scannercontract.Partial}
+ if complete&&all&&c.Err()==nil{
+  p.HistoryStatus="first-parent-complete"
+  if w.IncludeMergeParents{p.HistoryStatus="ancestry-complete"}
+ }else{
+  if w.IncludeMergeParents&&(!all||c.Err()!=nil){p.HistoryStatus="ancestry-interrupted"}
+  r.Status=scannercontract.Partial
+ }
 }

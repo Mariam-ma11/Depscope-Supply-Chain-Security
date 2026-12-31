@@ -2,6 +2,7 @@ package scannercontract
 
 import("errors";"regexp")
 
+const MaxSecretSnapshots = 33
 const SecretSchema="m4.5-v1"
 type SecretSnapshot struct {
  Commit string `json:"commit"`
@@ -32,11 +33,12 @@ func validSet(v string, allowed ...string)bool{for _,a:=range allowed{if v==a{re
 func validateM4(r Result)error{
  p:=r.SecretAnalysis;if p==nil{return nil}
  bad:=errors.New("invalid redacted secret report")
- if r.ScannerType!=Secret||p.Schema!=SecretSchema||!validSet(p.HistoryStatus,"not-requested","bounded","first-parent-complete","unavailable")||len(p.Snapshots)<1||len(p.Snapshots)>9||len(p.Findings)>10000||len(p.Findings)!=len(r.Findings){return bad}
- if (p.HistoryStatus=="bounded"||p.HistoryStatus=="unavailable")&&r.Status!=Partial{return bad}
+ if r.ScannerType!=Secret||p.Schema!=SecretSchema||!validSet(p.HistoryStatus,"not-requested","bounded","first-parent-complete","unavailable","ancestry-bounded","ancestry-complete","ancestry-interrupted")||len(p.Snapshots)<1||len(p.Snapshots)>MaxSecretSnapshots||len(p.Findings)>10000||len(p.Findings)!=len(r.Findings){return bad}
+ if (p.HistoryStatus=="bounded"||p.HistoryStatus=="unavailable"||p.HistoryStatus=="ancestry-bounded"||p.HistoryStatus=="ancestry-interrupted")&&r.Status!=Partial{return bad}
  counts:=map[string]int{};snaps:=map[string]SecretSnapshot{}
  for i,s:=range p.Snapshots{
   if (i==0&&(s.Scope!="current"||s.Status!="scanned"))||(i>0&&(s.Scope!="ancestor"||!secretSHA.MatchString(s.Commit)))||(s.Commit!=""&&!secretSHA.MatchString(s.Commit))||!validSet(s.Status,"scanned","failed")||s.Count<0||s.Count>10000||(s.Status=="failed"&&s.Count!=0){return bad}
+  if p.HistoryStatus=="ancestry-complete"&&(s.Status!="scanned"||s.Commit==""||r.Status!=Completed){return bad}
   if _,ok:=snaps[s.Commit];ok{return bad};snaps[s.Commit]=s
  }
  if p.HistoryStatus=="not-requested"&&len(p.Snapshots)!=1{return bad}

@@ -16,6 +16,7 @@ test('isolated workspace: scoped cards, duplicates, coverage, and safe ZIP error
   if(p==='/api/v1/projects/'+project+'/scans')return reply({project_id:project,total:1,scans:[scanRow]});
   const base='/api/v1/scans/'+scan;
   if(p===base)return reply({scan:scanRow});
+  if(p===base+'/report-summary')return reply({scan_id:scan,summary:{total_components:3,coverage_evidence:{osv:{reported_coordinates:2,sbom_rows_matched:2,sbom_rows_without_evidence:1},history:'ancestry-bounded',snapshots_scanned:33,snapshots_failed:0,static:'scanned',image:'not-provided'}}});
   if(p===base+'/tasks')return reply({scan_id:scan,tasks});
   if(p===base+'/actions')return reply({scan_id:scan,total:1,actions:[{id:'a'.repeat(64),package_name:'fixture-child',ecosystem:'npm',priority_tier:'P1 / Today',fixed_version:'2.0.0',findings_count:1,fix_guidance:{kind:'override',value:'{"overrides":{"fixture-child":"2.0.0"}}',note:'Transitive upgrade candidate; test and rescan.'},technical_details:[{advisory_ids:['CVE-2020-1234'],installed_version:'1.0.0',severity:'high',relationship:'transitive',dependency_path:['package-lock.json','fixture-parent@1.0.0','fixture-child@1.0.0']}]}]});
   if(p===base+'/actions/'+'a'.repeat(64)+'/verify')return reply({scan_id:scan,action_id:'a'.repeat(64),candidate_scan_id:duplicate,observation:{status:'not_reported_on_candidate',not_reported:1,remaining:0,unassessed:0,candidate_package_findings:0,reason:'Mock evidence'}});
@@ -79,5 +80,10 @@ test('isolated workspace: scoped cards, duplicates, coverage, and safe ZIP error
  await nav('Risk Assessment');await expect(page.getByText('Unassessed (package risk scoring)',{exact:true})).toBeVisible();await noCards();
  await nav('Malicious Packages');await expect(page.getByText('Unassessed (malware review)',{exact:true})).toBeVisible();await noCards();
  for(const n of ['Operations','Monitoring','Projects','Add Repository','Risk Dashboard']){await nav(n);await noCards()}
- await nav('Reports');await expect(page.getByRole('heading',{name:'Module evidence and exports'})).toBeVisible();await noCards();
+ await nav('Reports');
+ const evidence=page.getByLabel('Recorded scan coverage');
+ await expect(evidence).toContainText('2 of 3 SBOM rows matched');
+ await expect(evidence).toContainText('33 snapshots scanned');
+ await expect(evidence).toContainText('Not run · no approved image');
+ await expect(page.getByRole('heading',{name:'Module evidence and exports'})).toBeVisible();await noCards();
 });

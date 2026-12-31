@@ -40,7 +40,7 @@ func run(ctx context.Context,logger *slog.Logger)error{
  }
  history:=func(c context.Context,j phase5.Job,r sourceprep.Request,limit int)([]string,bool,error){
   token:="";if j.OwnerID==os.Getenv("DEPSCOPE_SOURCE_TOKEN_OWNER")&&r.Repository==os.Getenv("DEPSCOPE_SOURCE_TOKEN_REPOSITORY"){token=os.Getenv("DEPSCOPE_SOURCE_GITHUB_TOKEN")}
-  return sourceprep.New().FirstParentHistory(c,r,token,limit)
+  return sourceprep.New().Ancestry(c,r,token,limit)
  }
  archive,sha,owner,repository,commit:=os.Getenv("DEPSCOPE_PHASE5_IMAGE_ARCHIVE"),os.Getenv("DEPSCOPE_PHASE5_IMAGE_SHA256"),os.Getenv("DEPSCOPE_PHASE5_IMAGE_OWNER"),os.Getenv("DEPSCOPE_PHASE5_IMAGE_REPOSITORY"),os.Getenv("DEPSCOPE_PHASE5_IMAGE_COMMIT")
  var scanImage func(context.Context,phase5.Job,string,*scannercontract.Result)
@@ -49,6 +49,18 @@ func run(ctx context.Context,logger *slog.Logger)error{
   scanImage=func(c context.Context,j phase5.Job,pinned string,r *scannercontract.Result){
    if j.OwnerID!=owner||j.RepositoryURL!=repository||pinned!=commit{return}
    if runner.ScanApprovedImage(c,archive,sha,r)!=nil{r.ContainerAnalysis.ImageStatus="failed"}
+  }
+ }
+ // Operator-managed approvals are independent of uploaded/scanned content.
+ if dir:=os.Getenv("DEPSCOPE_APPROVED_IMAGE_DIR");dir!=""{
+  trusted,err:=privateRoot(dir);if err!=nil{return err}
+  if trusted==work||trusted==artifacts||strings.HasPrefix(trusted,work+"/")||strings.HasPrefix(trusted,artifacts+"/"){return errors.New("image approvals require a separate private directory")}
+  single:=scanImage
+  scanImage=func(c context.Context,j phase5.Job,pinned string,r *scannercontract.Result){
+   if single!=nil&&j.OwnerID==owner&&j.RepositoryURL==repository&&pinned==commit{single(c,j,pinned,r);return}
+   path,digest,err:=approvedImage(trusted,j.OwnerID,j.RepositoryURL,pinned)
+   if err!=nil{r.ContainerAnalysis.ImageStatus="failed";logger.Warn("image_approval_invalid");return}
+   if path!=""&&runner.ScanApprovedImage(c,path,digest,r)!=nil{r.ContainerAnalysis.ImageStatus="failed"}
   }
  }
  var catalog *m6phase5.Catalog
@@ -63,7 +75,7 @@ func run(ctx context.Context,logger *slog.Logger)error{
   p:=m6phase5.Policy{};if j.OwnerID==policyOwner&&j.RepositoryURL==policyRepo{p=policy}
   root,e:=src.OwnedRoot();if e!=nil{return m6phase5.Report{},e};return m6phase5.Analyze(c,root,cs,catalog,p)
  }
- w:=phase5.Worker{PackageReview:packageReview,ImageScan:scanImage,History:history,Store:s,Scanner:runner,Artifacts:artifacts,Acquire:acquire,Logger:logger,Health:func(c context.Context)error{var one int;return conn.QueryRowContext(c,"SELECT 1").Scan(&one)}}
+ w:=phase5.Worker{IncludeMergeParents:true,FeedCreated:feed.Created,PackageReview:packageReview,ImageScan:scanImage,History:history,Store:s,Scanner:runner,Artifacts:artifacts,Acquire:acquire,Logger:logger,Health:func(c context.Context)error{var one int;return conn.QueryRowContext(c,"SELECT 1").Scan(&one)}}
  if feedPath!=""{
   next:=time.Time{}
   w.Refresh=func(c context.Context)error{
@@ -73,7 +85,7 @@ func run(ctx context.Context,logger *slog.Logger)error{
    nc,e:=m6phase5.LoadCatalog(m.CatalogPath,m.CatalogSHA);if e!=nil{return e}
    // Only this serial worker goroutine updates the runner/catalog, before
    // claiming a scan. All tasks within that scan use the same generation.
-   runner=nr;catalog=nc;w.Scanner=nr;feed=m;logger.Info("advisory_generation_activated","created",m.Created);return nil
+   runner=nr;catalog=nc;w.Scanner=nr;w.FeedCreated=m.Created;feed=m;logger.Info("advisory_generation_activated","created",m.Created);return nil
   }
  }
  monitorCtx,stopMonitor:=context.WithCancel(ctx);done:=make(chan struct{});go func(){defer close(done);s.RunMonitor(monitorCtx,phase5.NewOSVMonitor(),func(code string){logger.Warn(code)})}();defer func(){stopMonitor();<-done}()

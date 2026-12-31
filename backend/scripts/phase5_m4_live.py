@@ -71,12 +71,12 @@ print("PASS second real scan for inventory comparison")
 for sid in (scan,second):
     secret=call("GET",f"/scans/{sid}/secret-analysis")
     assert secret["project_id"]==p and secret["scan_id"]==sid
-    a=secret["analysis"];assert a["schema"]=="m4.5-v1" and a["history_status"] in ("bounded","first-parent-complete")
-    snaps=a["snapshots"];assert 2<=len(snaps)<=9 and snaps[0]["commit"]==job["resolved_commit"] and snaps[0]["scope"]=="current"
+    a=secret["analysis"];assert a["schema"]=="m4.5-v1" and a["history_status"] in ("ancestry-bounded","ancestry-complete")
+    snaps=a["snapshots"];assert 2<=len(snaps)<=33 and len({s["commit"] for s in snaps})==len(snaps) and snaps[0]["commit"]==job["resolved_commit"] and snaps[0]["scope"]=="current"
     assert any(s["scope"]=="ancestor" and s["status"]=="scanned" for s in snaps)
     assert sum(s["count"] for s in snaps)==len(a["findings"])
     for f in a["findings"]:
         assert set(f)=={"id","commit","scope","kind","file_alias","file_type","line","severity"}
     call("GET",f"/scans/{sid}/secret-analysis",bearer=other,expected=404)
     call("GET",f"/scans/{sid}/secret-analysis",bearer="",expected=401)
-    print("PASS real pinned first-parent history, redacted report, authentication and owner scope:",len(snaps),"snapshots",len(a["findings"]),"occurrences")
+    print("PASS real pinned commit ancestry, redacted report, authentication and owner scope:",len(snaps),"snapshots",len(a["findings"]),"occurrences")

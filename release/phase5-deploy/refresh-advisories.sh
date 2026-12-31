@@ -32,7 +32,13 @@ for eco in npm Go PyPI Maven NuGet RubyGems crates.io Packagist; do
   python3 - "$ctx/osv-db/osv-scalibr/$eco/all.zip" <<'PY'
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
-    assert len(z.infolist())>0
+    entries=z.infolist()
+    if not entries or not any(i.filename.endswith(".json") for i in entries):
+        raise ValueError("Empty advisory snapshot")
+    if sum(i.file_size for i in entries)>4*1024**3 or any(i.file_size>64*1024**2 for i in entries):
+        raise ValueError("Advisory snapshot exceeds integrity check limits")
+    if z.testzip() is not None:
+        raise ValueError("Corrupted advisory snapshot")
 PY
 done
 mkdir -p "$ctx/trivy-db"

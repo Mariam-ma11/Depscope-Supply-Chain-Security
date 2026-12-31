@@ -1,7 +1,7 @@
 name: Phase 5 closeout, multi-ecosystem benchmark and HTTPS
 on:
   push:
-    branches: ['feat/phase5-coverage-guidance','feat/phase5-deep-evidence','feat/phase5-accuracy-actions','feat/phase5-supply-chain-intelligence','fix/phase5-ux-validation','feat/phase5-closeout','feat/phase5-original-workspace']
+    branches: ['feat/phase5-scan-evidence','feat/phase5-coverage-guidance','feat/phase5-deep-evidence','feat/phase5-accuracy-actions','feat/phase5-supply-chain-intelligence','fix/phase5-ux-validation','feat/phase5-closeout','feat/phase5-original-workspace']
   workflow_dispatch:
 permissions:
   contents: read
@@ -55,7 +55,7 @@ jobs:
           DEPSCOPE_PHASE5_TEST_DB="$DATABASE_URL" go test -race -count=1 -v ./internal/phase5
           # Established tests load their own local auth configuration.
           env -u DEPSCOPE_PHASE5_ENABLED -u DATABASE_URL -u APP_ENV -u ALLOWED_ORIGINS -u HTTP_PORT -u DEPSCOPE_RATE_LIMIT_PER_MINUTE go test -race -count=1 ./internal/sourceprep ./internal/sandbox ./internal/router ./internal/handlers ./internal/config ./internal/m1risk ./internal/orchestrator ./internal/scanners ./internal/vulnerabilityprocessing ./internal/m3graph ./internal/m3sbomcheck ./internal/m4secret ./internal/m5container ./internal/maliciouspackage ./internal/m6review ./internal/m6phase5 ./pkg/scannercontract
-          go test -race -count=1 ./internal/remediation ./cmd/evalbench
+          go test -race -count=1 ./internal/remediation ./cmd/evalbench ./cmd/phase5worker
           go vet ./internal/phase5 ./internal/sandbox ./cmd/phase5worker ./cmd/phase5invite
           go build -o "$RUNNER_TEMP/phase5-api" ./cmd/api
           go build -o "$RUNNER_TEMP/phase5-worker" ./cmd/phase5worker
@@ -114,10 +114,13 @@ jobs:
           export DEPSCOPE_PHASE5_IMAGE_REPOSITORY="$P5_TEST_REPO"
           export DEPSCOPE_PHASE5_IMAGE_COMMIT="$GITHUB_SHA"
           export P5_OTHER_TOKEN="$("$RUNNER_TEMP/phase5-invite" --email phase5-other@example.invalid 2>/dev/null)"
+          export DEPSCOPE_APPROVED_IMAGE_DIR="$(mktemp -d)"
+          python3 release/phase5-deploy/approve-image.py --folder "$DEPSCOPE_APPROVED_IMAGE_DIR" --owner "$DEPSCOPE_PHASE5_IMAGE_OWNER" --repository "$P5_TEST_REPO" --commit "$GITHUB_SHA" --archive "$DEPSCOPE_PHASE5_IMAGE_ARCHIVE" --digest "$DEPSCOPE_PHASE5_IMAGE_SHA256"
+          # Exercise the registry in the worker without the single-archive fallback.
           echo "::add-mask::$P5_TEST_TOKEN"
           echo "::add-mask::$P5_OTHER_TOKEN"
           env -u DEPSCOPE_SOURCE_GITHUB_TOKEN -u DEPSCOPE_SOURCE_TOKEN_REPOSITORY "$RUNNER_TEMP/phase5-api" > "$RUNNER_TEMP/p5-api.log" 2>&1 & api=$!
-          "$RUNNER_TEMP/phase5-worker" > "$RUNNER_TEMP/p5-worker.log" 2>&1 & worker=$!
+          env -u DEPSCOPE_PHASE5_IMAGE_OWNER -u DEPSCOPE_PHASE5_IMAGE_REPOSITORY -u DEPSCOPE_PHASE5_IMAGE_COMMIT -u DEPSCOPE_PHASE5_IMAGE_ARCHIVE -u DEPSCOPE_PHASE5_IMAGE_SHA256 "$RUNNER_TEMP/phase5-worker" > "$RUNNER_TEMP/p5-worker.log" 2>&1 & worker=$!
           (cd frontend-phase3 && npm run preview > "$RUNNER_TEMP/p5-web.log" 2>&1) & web=$!
           trap 'docker rm -f depscope-ci-proxy >/dev/null 2>&1 || true; kill "$api" "$worker" "$web" 2>/dev/null || true; wait "$worker" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8090/ready >/dev/null && curl -fsS http://127.0.0.1:5178/ >/dev/null; then break; fi; sleep 1; done
