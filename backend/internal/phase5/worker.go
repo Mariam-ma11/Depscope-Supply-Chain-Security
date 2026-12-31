@@ -28,6 +28,7 @@ type Worker struct{
  Acquire func(context.Context,Job,sourceprep.Request)(*sourceprep.Workspace,error)
  IncludeMergeParents bool
  FeedCreated string
+ TrivyUpdated string
  History func(context.Context,Job,sourceprep.Request,int)([]string,bool,error)
  ImageScan func(context.Context,Job,string,*scannercontract.Result)
  PackageReview func(context.Context,Job,*sourceprep.Workspace,[]scannercontract.Component)(m6phase5.Report,error)
@@ -63,7 +64,7 @@ func(w *Worker)execute(parent context.Context,j Job){
  defer func(){
   cancel();<-stopped
   clean,stop:=context.WithTimeout(context.Background(),15*time.Second);defer stop()
-  if e:=w.Store.Finish(clean,j,code);e!=nil{w.Logger.Warn("phase5_job_finish_deferred","code","LEASE_OR_DB_UNAVAILABLE")}else{reportCtx,end:=context.WithTimeout(context.Background(),30*time.Second);defer end();if e:=w.Store.saveSupplyReportWithFeed(reportCtx,j,w.FeedCreated);e!=nil{w.Logger.Warn("supply_chain_projection_unavailable")}}
+  if e:=w.Store.Finish(clean,j,code);e!=nil{w.Logger.Warn("phase5_job_finish_deferred","code","LEASE_OR_DB_UNAVAILABLE")}else{reportCtx,end:=context.WithTimeout(context.Background(),30*time.Second);defer end();if e:=w.Store.saveSupplyReportWithFeed(reportCtx,j,w.FeedCreated,w.TrivyUpdated);e!=nil{w.Logger.Warn("supply_chain_projection_unavailable")}}
  }()
  if e:=w.Store.Pulse(ctx,j);e!=nil{return}
  req:=sourceprep.Request{Repository:j.RepositoryURL,Branch:j.Branch,Authorized:true}

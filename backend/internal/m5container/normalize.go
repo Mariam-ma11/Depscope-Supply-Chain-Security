@@ -58,6 +58,11 @@ func Image(r *scannercontract.Result,raw []byte,sha string)error{
  if r.ContainerAnalysis==nil||r.ContainerAnalysis.ImageStatus!="not-provided"||!digest.MatchString(sha){return errors.New("invalid image analysis context")}
  o,d,e:=parse(raw,"image");if e!=nil{return e};p:=r.ContainerAnalysis
  if len(o)+len(p.Findings)>10000{return errors.New("image finding limit")}
+ for i:=range r.Errors{
+  if r.Errors[i].Code=="CONTAINER_COVERAGE_LIMITED"{
+   r.Errors[i].Message="Static checks and approved image packages assessed offline. Runtime and unsupported packages not assessed"
+  }
+ }
  p.ImageStatus="scanned";p.ArchiveSHA256=sha;p.Dropped+=d;p.Findings=append(p.Findings,o...)
  for _,x:=range o{r.Findings=append(r.Findings,finding(x))}
  return r.Validate()

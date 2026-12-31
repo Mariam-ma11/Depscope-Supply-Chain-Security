@@ -21,6 +21,14 @@ p = call("POST", "/projects", {"name":"Phase 5 isolated acceptance","repository_
 req = {"authorized":True,"request_id":str(uuid.uuid4()),**({"commit":os.environ["GITHUB_SHA"]} if os.environ.get("GITHUB_SHA") else {})}
 result = call("POST",f"/projects/{p}/isolated-scans",req, expected=202)
 scan = result["scan"]["id"]
+coverage_path = f"/projects/{p}/branch-coverage"
+call("GET", coverage_path, bearer=other, expected=404)
+observed = call("GET", coverage_path)
+assert observed["project_id"] == p and not observed["truncated"]
+if "commit" in req:
+    assert observed["branches"] == [], "pin incorrectly attributed to branch"
+else:
+    assert observed["branches"][0]["scan_id"] == scan
 assert call("POST",f"/projects/{p}/isolated-scans",req, expected=202)["scan"]["id"] == scan
 call("GET",f"/scans/{scan}/job",bearer=other,expected=404)
 deadline = time.monotonic()+480

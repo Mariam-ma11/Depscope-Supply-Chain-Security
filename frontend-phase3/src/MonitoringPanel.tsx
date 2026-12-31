@@ -1,3 +1,4 @@
+import {coverageLabel} from './coverage-label.mjs';
 import React,{useEffect,useState} from 'react';
 import {request,idPath,type Obj} from './api';
 export function MonitoringPanel({token,scan,tasks}:{token:string,scan:Obj,tasks:Obj[]}){
@@ -9,7 +10,7 @@ export function MonitoringPanel({token,scan,tasks}:{token:string,scan:Obj,tasks:
  async function change(enabled:boolean){if(busy||enabled&&!consent)return;B(true);E('');try{await request(token,path,'POST',{enabled,consent:enabled&&consent});C(false);R(x=>x+1)}catch(e){E((e as Error).message)}finally{B(false)}}
  return <section className="panel"><h2>Continuous vulnerability monitoring</h2><p>Check this saved dependency inventory against current OSV advisories every 12 hours. New matches appear here after the initial baseline. Historical scan scores and evidence stay unchanged.</p>
  {error&&<p role="alert">{error}</p>}
- {value&&<><p>Status: <strong>{value.state}</strong> · Last successful check: {value.last_success??'Not yet checked'}</p>
+ {value&&<><p>Status: <strong>{coverageLabel(value.state)}</strong> · Last successful check: {value.last_success??'Not yet checked'}</p>
  {value.enabled?<button disabled={busy} onClick={()=>change(false)}>Disable monitoring</button>:<><label><input type="checkbox" checked={consent} disabled={!eligible||busy} onChange={e=>C(e.target.checked)}/> I authorize sending package identifiers and versions from this snapshot to the public OSV service.</label> <button disabled={!eligible||busy||!consent} onClick={()=>change(true)}>Enable monitoring</button></>}
  {value.enabled&&<div><p>Email alerts: {value.email_enabled?'Enabled':'Disabled'}. Latest delivery: {value.email_delivery??'not recorded'}. New matches are sent to your invited account email when the operator has configured email delivery. “Sent” means accepted by SMTP, not confirmed inbox delivery.</p><button disabled={busy} onClick={()=>email(!value.email_enabled)}>{value.email_enabled?'Disable email alerts':'Enable email alerts to my account email'}</button></div>}
  {!eligible&&<p className="muted">A terminal scan with completed SBOM inventory is required.</p>}

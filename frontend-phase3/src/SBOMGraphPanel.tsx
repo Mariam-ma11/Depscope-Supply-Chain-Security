@@ -1,3 +1,4 @@
+import {coverageLabel} from './coverage-label.mjs';
 import React,{useEffect,useMemo,useState} from 'react';
 import {request,idPath,getScan} from './api';
 import {terminal} from './contracts.mjs';
@@ -39,7 +40,7 @@ export function SBOMGraphPanel({graph,analysis,token,project,scans,completedAt}:
  <h4>Reported dependency path</h4>{path.length?<div className="m3-path">{path.slice(0,30).map((id:string,i:number)=><React.Fragment key={id}>{i>0&&<span aria-hidden="true">↓</span>}<button onClick={()=>SEL(id)}>{by.get(id)?.name||'Unknown'}</button></React.Fragment>)}{path.length>30&&<p>Path longer than 30 nodes; full graph available in JSON.</p>}</div>:<p>No reported path from selected root.</p>}
  <h4>Direct outgoing links ({outgoing.length})</h4><div className="m3-neighbors">{outgoing.slice(0,30).map((id:string)=><button key={id} onClick={()=>SEL(id)}>{by.get(id)?.name}</button>)}</div><h4>Incoming links ({incoming.length})</h4><div className="m3-neighbors">{incoming.slice(0,30).map((id:string)=><button key={id} onClick={()=>SEL(id)}>{by.get(id)?.name}</button>)}</div><p className="muted">Neighbor display capped at 30 per direction.</p>
  <h4>Dependency vulnerability correlation</h4>{matches.has(active.id)?matches.get(active.id).map((f:any,i:number)=><p key={i}>{f.severity} · {f.advisory}</p>):<p>No verified coordinate match; not evidence of safety.</p>}</>:<p>No component selected.</p>}</div></div>
- <h3>Compare scan inventory</h3><select aria-label="Compare previous SBOM" value={base} onChange={e=>B(e.target.value)}><option value="">Select previous scan</option>{scans.filter(s=>s.id!==graph.scan_id&&terminal(s.status)).map(s=><option key={s.id} value={s.id}>{s.id.slice(0,8)} · {s.status}</option>)}</select>
+ <h3>Compare scan inventory</h3><select aria-label="Compare previous SBOM" value={base} onChange={e=>B(e.target.value)}><option value="">Select previous scan</option>{scans.filter(s=>s.id!==graph.scan_id&&terminal(s.status)).map(s=><option key={s.id} value={s.id}>{s.id.slice(0,8)} · {coverageLabel(s.status)}</option>)}</select>
  {message&&<p role="status">{message}</p>}{comparison&&<><p>{comparison.notice}</p><p>{comparison.added.length} added/increased coordinates · {comparison.removed.length} removed/decreased coordinates · Unknown identity rows: {comparison.previous_unknown} → {comparison.current_unknown}</p><div className="m3-compare"><div><h4>Added / increased</h4>{comparison.added.slice(0,100).map((n:any)=><p key={n.purl}>{n.purl} ×{n.count}</p>)}</div><div><h4>Removed / decreased</h4>{comparison.removed.slice(0,100).map((n:any)=><p key={n.purl}>{n.purl} ×{n.count}</p>)}</div></div><p className="muted">First 100 differences in each direction.</p></>}
  </section>
 }

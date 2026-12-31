@@ -1,3 +1,4 @@
+import {coverageLabel} from './coverage-label.mjs';
 import {UUID,terminal,safeFinding} from './contracts.mjs';
 
 // PDF 1.4 with built-in fonts. Keep every byte ASCII so offsets are byte offsets.
@@ -93,9 +94,9 @@ export function securityPDF(snapshot) {
   kinds.forEach((k,i)=>{
     const state=byType.get(k);
     label(335,315+26*i,['OSV / Libraries','Syft / SBOM','Gitleaks / Secrets','Trivy / Containers'][i],10);
-    label(462,315+26*i,state??'Missing',10,state==='completed'?teal:red,true,14);
+    label(462,315+26*i,coverageLabel(state)??'Missing',10,state==='completed'?teal:red,true,14);
   });
-  label(335,430,'Scan status   /   '+scan.status,10,ink,true);
+  label(335,430,'Scan status   /   '+coverageLabel(scan.status),10,ink,true);
   label(38,448,scan.source_kind==='zip'?'ZIP SHA-256: '+(/^[a-f0-9]{64}$/.test(scan.archive_sha256??'')?scan.archive_sha256:'Unavailable'):'Commit: '+(/^[a-f0-9]{40}$/.test(scan.commit_sha??'')?scan.commit_sha:'Unavailable'),9,muted);
   label(335,448,'Policy: '+(snapshot.security_gate?.scan_id===scan.id?snapshot.security_gate.decision:'Unavailable'),9,muted);
   rect(38,467,519,69,full?pale:'1 0.94 0.9');

@@ -14,11 +14,19 @@ export function intelText(r){
  return 'KEV: '+(r.kev==='listed'?'Known exploited':'Not listed; not proof of safety')+' · EPSS: '+(r.epss===null?'Unassessed':(r.epss*100).toFixed(2)+'% estimated 30-day probability');
 }
 export function coverageAdvice(tasks,secret,container){
- const advice={
- dependency:['Offline OSV advisory snapshot; supported package coordinates only.','Refresh advisory data, supply complete lockfiles, and review unresolved dependencies.'],
- secret:[secret?.history_status?.startsWith('ancestry-')?'Selected commit history, including merges: '+secret.snapshots.filter(s=>s.status==='scanned').length+' snapshots scanned. '+(secret.history_status==='ancestry-interrupted'?'At least one history step was interrupted.':'History budget reached.')+' Unmerged branches excluded.':secret?.history_status==='unavailable'?'Git history unavailable. Only snapshot evidence is available.':'First-parent history is bounded ('+(secret?.snapshots?.length??'unknown')+' snapshots); other history may be unassessed.','Rotate confirmed credentials, scan remaining history on trusted infrastructure.'],
- container:['Static source review'+(container?.image_status==='scanned'?' and approved image archive':'; no verified image archive')+'. Runtime and unsupported packages are not assessed.','Supply an independently built approved archive, refresh Trivy data, and assess runtime separately.'],
- sbom:['Inventory or graph evidence incomplete.','Provide supported manifests and lockfiles; review missing dependency relationships.']
+ const history=secret?.history_status;
+ const scanned=secret?.snapshots?.filter(s=>s.status==='scanned').length??0;
+ const archives={
+  scanned:['Static configuration and approved image packages were checked. Runtime and unsupported packages remain outside this assessment.','Review image findings and verify runtime controls separately.'],
+  failed:['Image scan failed. Static findings cannot establish package safety.','Check archive approval, digest and database readiness before retrying.'],
+  'not-provided':['Static configuration only. No approved image archive was supplied.','Ask the operator to approve an independently built image for this exact commit and rescan.']
  };
- return tasks.filter(t=>t.status==='partial'||t.status==='failed').map(t=>({scanner:t.scanner_type,status:t.status,cause:t.status==='failed'?'Scanner did not finish successfully; results may be absent.':advice[t.scanner_type]?.[0]??'Incomplete evidence.',action:advice[t.scanner_type]?.[1]??'Review scanner configuration and retry.'}));
+ const ancestry=history==='ancestry-complete'?'All ancestors of the selected commit were checked.':history==='ancestry-interrupted'?'History traversal was interrupted.':'History budget reached.';
+ const advice={
+ dependency:['Offline OSV advisory snapshot covers supported package coordinates only.','Check feed dates and unmatched components in Reports. Supply complete lockfiles and rescan after refresh.'],
+ secret:[history?.startsWith('ancestry-')?scanned+' snapshots scanned. '+ancestry+' Separate branch tips require their own scans.':history==='unavailable'?'Git history unavailable. Only snapshot evidence is available.':'First-parent history ('+(secret?.snapshots?.length??'unknown')+' snapshots). Other history may be unassessed.','Review Branch coverage for other authorized branches. Rotate confirmed credentials.'],
+ container:Object.hasOwn(archives,container?.image_status)?archives[container.image_status]:['No verified container evidence.','Check the task and reload the scan.'],
+ sbom:['Inventory or graph evidence incomplete.','Provide supported manifests and lockfiles. Review missing dependency relationships.']
+ };
+ return tasks.filter(t=>t.status==='partial'||t.status==='failed').map(t=>({scanner:t.scanner_type,status:t.status,cause:t.status==='failed'?'Scanner did not finish successfully; results may be absent.':advice[t.scanner_type]?.[0]??'Incomplete evidence.',action:t.status==='failed'?'Review task diagnostics and retry after resolving the failure.':advice[t.scanner_type]?.[1]??'Review scanner configuration and retry.'}));
 }

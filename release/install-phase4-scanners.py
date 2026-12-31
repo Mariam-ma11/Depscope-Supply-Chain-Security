@@ -9,6 +9,8 @@ import tarfile
 import tempfile
 import urllib.parse
 import urllib.request
+import http.client
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parent
 LIMIT = 250 * 1024 * 1024
@@ -44,8 +46,17 @@ def install(destination):
         with tempfile.TemporaryDirectory() as tmp:
             archive = pathlib.Path(tmp) / "download"
             binary = pathlib.Path(tmp) / name
-            with urllib.request.urlopen(entry["url"], timeout=120) as src:
-                copy_bounded(src, archive)
+            for attempt in range(3):
+                try:
+                    with urllib.request.urlopen(entry["url"], timeout=120) as src:
+                        if urllib.parse.urlparse(src.geturl()).scheme != "https":
+                            raise ValueError("insecure scanner redirect")
+                        copy_bounded(src, archive)
+                    break
+                except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.IncompleteRead):
+                    if attempt == 2:
+                        raise
+                    time.sleep(2 ** (attempt + 1))
             if sha(archive) != entry["download_sha256"]:
                 raise ValueError(f"{name}: archive checksum mismatch")
             if url.path.endswith(".tar.gz"):

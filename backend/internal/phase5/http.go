@@ -84,6 +84,7 @@ func Register(v1 *gin.RouterGroup,s *Store,repo store.Repository,rate int){
  p.POST("/projects",bind((*handlers.Handler).CreateProject))
  p.GET("/projects/:project_id",bind((*handlers.Handler).GetProject))
  p.PATCH("/projects/:project_id",bind((*handlers.Handler).UpdateProject))
+ p.GET("/projects/:project_id/branch-coverage",s.branchCoverage)
  p.GET("/projects/:project_id/scans",bind((*handlers.Handler).ListScans))
  p.GET("/scans/:scan_id",bind((*handlers.Handler).GetScan))
  p.GET("/scans/:scan_id/tasks",bind((*handlers.Handler).ListScanTasks))

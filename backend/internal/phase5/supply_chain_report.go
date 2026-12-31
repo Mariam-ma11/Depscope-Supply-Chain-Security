@@ -80,6 +80,7 @@ type ExecutionRow struct{
 }
 type SupplySummary struct{
  CoverageEvidence *ScopeEvidence `json:"coverage_evidence,omitempty"`
+ TrivyUpdated string `json:"trivy_db_updated_at,omitempty"`
  FeedCreated string `json:"scanner_feed_created_at,omitempty"`
  Severity map[string]int `json:"severity_breakdown"`
  TotalComponents int `json:"total_components"`
@@ -238,15 +239,23 @@ func buildSupplyReport(tx *gorm.DB,j Job)(SupplyReport,error){
  if e=tx.Raw("SELECT scanner_type,status,tool_name,tool_version,execution_status,status_reason,duration_ms FROM scan_tasks WHERE scan_id=? ORDER BY scanner_type",j.ScanID).Scan(&ts).Error;e!=nil{return out,e}
  for _,t:=range ts{name:=supplyPtr(t.ToolName);if name==""{name=taskName(t.ScannerType)};status:=supplyPtr(t.ExecutionStatus);reason:=supplyPtr(t.StatusReason)
   if status==""{switch t.Status{case "completed":status="finished";case "partial":status="partial";case "failed":status="failed";default:status="not_run"};reason="Historical execution metadata not recorded"}
+  if t.ScannerType=="container"&&status=="partial"&&container.SourceStatus=="scanned"{
+   switch container.ImageStatus{
+   case "scanned":reason="Configuration and approved image packages checked offline. Runtime excluded."
+   case "not-provided":reason="Configuration checked. No approved image archive provided."
+   case "failed":reason="Configuration checked. Image package scan failed."
+   }
+   if container.Dropped>0{reason+=" Some records were omitted."}
+  }
   out.Summary.Tasks=append(out.Summary.Tasks,ExecutionRow{name,t.ToolVersion,t.DurationMS,status,reason})
  }
  return out,nil
 }
-func(s *Store) saveSupplyReport(ctx context.Context,j Job)error{return s.saveSupplyReportWithFeed(ctx,j,"")}
-func(s *Store) saveSupplyReportWithFeed(ctx context.Context,j Job,created string)error{
+func(s *Store) saveSupplyReport(ctx context.Context,j Job)error{return s.saveSupplyReportWithFeed(ctx,j,"","")}
+func(s *Store) saveSupplyReportWithFeed(ctx context.Context,j Job,created,trivyUpdated string)error{
  return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB)error{
   actual,e:=dbJob(tx,j.OwnerID,j.ScanID,false);if e!=nil{return e};if !terminal(actual.Status){return ErrConflict}
-  p,e:=buildSupplyReport(tx,actual);if e!=nil{return e};p.Summary.FeedCreated=created;b,e:=json.Marshal(p);if e!=nil||len(b)>supplyReportLimit{return ErrInvalid}
+  p,e:=buildSupplyReport(tx,actual);if e!=nil{return e};p.Summary.FeedCreated=created;p.Summary.TrivyUpdated=trivyUpdated;b,e:=json.Marshal(p);if e!=nil||len(b)>supplyReportLimit{return ErrInvalid}
   return tx.Exec("INSERT INTO scan_supply_chain_reports(scan_id,payload) VALUES (?,CAST(? AS jsonb)) ON CONFLICT(scan_id) DO NOTHING",j.ScanID,string(b)).Error
  })
 }

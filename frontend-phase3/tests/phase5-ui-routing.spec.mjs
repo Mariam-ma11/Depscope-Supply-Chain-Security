@@ -37,7 +37,7 @@ test('dedicated review pages, loading states and honest progress colors',async({
  for(const [next,color] of [['failed','rgb(255, 82, 109)'],['partial','rgb(255, 196, 92)'],['completed','rgb(24, 213, 149)']]){
   status=next;
   await nav('Scan Details'); await page.getByRole('button',{name:'Refresh selected scan',exact:true}).click();
-  await expect(page.locator('.scanline .sev')).toHaveText(next);
+  await expect(page.locator('.scanline .sev')).toHaveText(next==='partial'?'Coverage gaps':next);
   await expect(page.getByRole('progressbar')).toHaveCSS('background-image',new RegExp(color.replace(/[()]/g,'\\$&')));
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow','4');
   if(next==='failed')await expect(page.getByText('Scan failed. Missing results do not indicate safety.')).toBeVisible();

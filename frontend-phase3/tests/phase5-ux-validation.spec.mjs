@@ -14,6 +14,7 @@ test('isolated workspace: scoped cards, duplicates, coverage, and safe ZIP error
   if(p==='/api/v1/projects')return reply({projects:[projectRow,{...projectRow,id:duplicate,name:'Old record',legacy_duplicate:true}]});
   if(p==='/api/v1/phase5/zip-scans')return reply({error:{code:'ZIP_UNSAFE_PATH',message:'PRIVATE_ARCHIVE_FILENAME'}},400);
   if(p==='/api/v1/projects/'+project+'/scans')return reply({project_id:project,total:1,scans:[scanRow]});
+  if(p==='/api/v1/projects/'+project+'/branch-coverage')return reply({project_id:project,branches:[{branch:'master',status:'partial',scan_id:scan,resolved_commit:'abcdef123456'+'0'.repeat(28)}]});
   const base='/api/v1/scans/'+scan;
   if(p===base)return reply({scan:scanRow});
   if(p===base+'/report-summary')return reply({scan_id:scan,summary:{total_components:3,coverage_evidence:{osv:{reported_coordinates:2,sbom_rows_matched:2,sbom_rows_without_evidence:1},history:'ancestry-bounded',snapshots_scanned:33,snapshots_failed:0,static:'scanned',image:'not-provided'}}});
@@ -49,7 +50,15 @@ test('isolated workspace: scoped cards, duplicates, coverage, and safe ZIP error
  await nav('Scan Details');await page.getByLabel('Scan history').selectOption(scan);
  await expect(page.getByRole('progressbar')).toContainText('4/4');
  await expect(page.getByRole('progressbar')).not.toContainText('100%');
- await expect(page.getByText(/1 complete · 3 partial/)).toBeVisible();
+ await expect(page.getByText(/1 complete · 3 with coverage gaps/)).toBeVisible();
+ await expect(page.locator('body')).not.toContainText(/\bpartial\b/i);
+ await page.getByText('Branch coverage',{exact:true}).click();
+ await expect(page.getByText('abcdef123456',{exact:true})).toBeVisible();
+ await page.getByLabel('Additional branch names').fill('fix/one,fix/one');
+ await expect(page.getByText('No saved scan',{exact:true})).toHaveCount(1);
+ await page.getByRole('button',{name:'Select fix/one'}).click();
+ await expect(page.getByLabel('Branch name',{exact:true})).toHaveValue('fix/one');
+ await expect(page.getByText('Branch coverage',{exact:true})).toBeVisible();
  await nav('Vulnerabilities');
  const action=page.getByRole('article').filter({hasText:'fixture-child'});
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__copiedGuidance=value}}}));

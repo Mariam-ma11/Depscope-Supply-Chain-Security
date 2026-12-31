@@ -1,3 +1,4 @@
+import {coverageLabel} from './coverage-label.mjs';
 // Only validated, scan-bound, allowlisted analysis fields enter the UI/export.
 const str=(x,n=500)=>typeof x==='string'?x.slice(0,n):'';
 const list=(x,n=100)=>Array.isArray(x)?x.filter(v=>typeof v==='string').slice(0,n).map(v=>str(v,200)):[];
@@ -28,7 +29,7 @@ function zip(files){
 function sheet(rows){return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rows.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((c,j)=>'<c r="'+String.fromCharCode(65+j)+(i+1)+'" t="inlineStr"><is><t xml:space="preserve">'+xml(c)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>'}
 export function dependencyXLSX(report){
  if(!report||report.rows.length>10000)throw Error('Invalid report');
- const info=[['Scan',report.scan_id],['Coverage',report.status],['Mode',report.mode],['Observed ecosystems',report.ecosystems.join(', ')],['Observed manifest types',report.manifest_types.join(', ')],['Reported supported coordinates',report.reported_coordinates??'Not recorded'],...report.warnings.map(w=>['Warning',w])];
+ const info=[['Scan',report.scan_id],['Coverage',coverageLabel(report.status)],['Mode',report.mode],['Observed ecosystems',report.ecosystems.join(', ')],['Observed manifest types',report.manifest_types.join(', ')],['Reported supported coordinates',report.reported_coordinates??'Not recorded'],...report.warnings.map(w=>['Warning',w])];
  return workbookXLSX(info,[dependencyColumns.map(c=>c[1]),...report.rows.map(r=>dependencyColumns.map(c=>r[c[0]]))],"Dependency findings");
 }
 export function workbookXLSX(info,rows,name){

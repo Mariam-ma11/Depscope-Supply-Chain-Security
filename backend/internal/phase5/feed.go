@@ -2,6 +2,7 @@ package phase5
 import("encoding/json";"errors";"io";"os";"path/filepath";"regexp";"sync";"time")
 type FeedManifest struct{
  Created string `json:"created"`
+ TrivyUpdated string `json:"trivy_db_updated_at,omitempty"`
  Image string `json:"image"`
  CatalogPath string `json:"catalog_path"`
  CatalogSHA string `json:"catalog_sha256"`
@@ -17,6 +18,10 @@ func ReadFeedManifest(path string)(FeedManifest,error){
  f,e:=os.Open(path);if e!=nil{return out,bad};defer f.Close();j,e:=f.Stat();if e!=nil||!os.SameFile(i,j){return out,bad}
  raw,e:=io.ReadAll(io.LimitReader(f,4097));if e!=nil||len(raw)>4096||json.Unmarshal(raw,&out)!=nil{return out,bad}
  when,e:=time.Parse(time.RFC3339,out.Created);if e!=nil||time.Since(when)>7*24*time.Hour||when.After(time.Now().Add(time.Minute)){return out,bad}
+ if out.TrivyUpdated!=""{
+  updated,e:=time.Parse(time.RFC3339,out.TrivyUpdated)
+  if e!=nil||updated.After(when.Add(time.Minute))||when.Sub(updated)>7*24*time.Hour{return out,bad}
+ }
  if !feedImage.MatchString(out.Image)||!intelSHA.MatchString(out.CatalogSHA)||!intelSHA.MatchString(out.IntelSHA){return out,bad}
  // Manifest is operator-owned; its entries may only reference sibling
  // immutable generations in the same operator-managed feed directory.

@@ -52,7 +52,7 @@ try{
  const [response]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/isolated-scans')&&r.request().method()==='POST'),page.getByRole('button',{name:'Queue isolated scan',exact:true}).click()]);
  assert.equal(response.status(),202);const created=await response.json();assert.equal(created.job.requested_commit,process.env.GITHUB_SHA);
  await page.getByText(created.scan.id,{exact:true}).waitFor();
- await page.waitForFunction(()=>['completed','partial','failed'].includes(document.querySelector('.scanline .sev')?.textContent?.trim()),null,{timeout:480000});
+ await page.waitForFunction(()=>['completed','Coverage gaps','failed'].includes(document.querySelector('.scanline .sev')?.textContent?.trim()),null,{timeout:480000});
  await page.getByText('BLOCKED',{exact:true}).waitFor({timeout:30000});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  await page.getByRole('button',{name:'Settings',exact:true}).click();
