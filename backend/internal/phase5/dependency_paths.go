@@ -117,7 +117,7 @@ func collectPaths(ctx context.Context,root string)map[string]DependencyPath{
   raw,e:=io.ReadAll(io.LimitReader(f,8<<20+1));if e!=nil||len(raw)>8<<20{incomplete=true;return nil}
   total+=int64(len(raw));files++
   // Use only basename, not user-controlled filesystem paths.
-  var parsed map[string]DependencyPath;switch d.Name(){case "go.mod":parsed=goManifestPaths(raw);case "go-mod-graph.txt":parsed=goExportPaths(raw,filepath.Join(filepath.Dir(p),"go.mod"));case "maven-dependency-tree.json":parsed=mavenExportPaths(raw);case "pip-inspect.json":parsed=pipExportPaths(raw);case "pom.xml":parsed=mavenManifestPaths(raw);case "pnpm-lock.yaml":parsed=pnpmPaths(raw);case "requirements.txt":parsed=requirementsPaths(raw);default:parsed=npmPaths(raw,d.Name())}
+  var parsed map[string]DependencyPath;switch d.Name(){case "go.mod":parsed=goManifestPaths(raw);case "go-mod-graph.txt":parsed=goExportPaths(raw,filepath.Join(filepath.Dir(p),"go.mod"));case "maven-dependency-tree.json":parsed=mavenExportPaths(raw);case "pip-inspect.json":parsed=pipExportPaths(raw);case "pom.xml":parsed=mavenManifestPaths(raw);case "pnpm-lock.yaml":parsed=pnpmPaths(raw);case "requirements.txt":parsed=requirementsPaths(raw);default:parsed=npmPaths(raw,d.Name());if len(parsed)==0{if m,e:=npmLegacyManifest(filepath.Join(filepath.Dir(p),"package.json"),(32<<20)-total);e==nil{total+=int64(len(m));parsed=npmV1Paths(raw,m,d.Name())}}}
   if len(parsed)==0{incomplete=true};if d.Name()=="go-mod-graph.txt"||d.Name()=="maven-dependency-tree.json"||d.Name()=="pip-inspect.json"{incomplete=true}
   for k,v:=range parsed{if old,ok:=out[k];ok{v=mergePath(old,v)};out[k]=v}
   if len(out)>30000{return ErrInvalid};return nil

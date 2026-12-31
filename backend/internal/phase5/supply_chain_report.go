@@ -49,6 +49,7 @@ type RemediationAction struct {
  Reason string `json:"priority_reason"`
  Impact string `json:"impact_summary"`
  Command string `json:"fix_command,omitempty"`
+ Guidance *FixGuidance `json:"fix_guidance,omitempty"`
  Count int `json:"findings_count"`
  Findings []IntelFinding `json:"technical_details"`
  ReasonAR string `json:"priority_reason_ar"`
@@ -257,7 +258,7 @@ func(s *Store) supplyEndpoint(c *gin.Context,kind string){
  if raw:=c.Query("limit");raw!=""{limit,e=strconv.Atoi(raw);if e!=nil||limit<1||limit>100{respond(c,ErrInvalid);return}}
  start:=(page-1)*limit
  scope:=c.Query("scope");if scope!=""&&scope!="all"&&scope!="production"&&scope!="dev"&&scope!="unknown"{respond(c,ErrInvalid);return};matchScope:=func(dev *bool)bool{return scope==""||scope=="all"||scope=="dev"&&dev!=nil&&*dev||scope=="production"&&dev!=nil&&!*dev||scope=="unknown"&&dev==nil}
- if kind=="actions"{filtered:=[]RemediationAction{};for _,a:=range p.Actions{if a.Blast.ChangeRisk==""{a.rank=100;finishAction(&a)};if matchScope(a.DevOnly){filtered=append(filtered,a)}};p.Actions=filtered;n:=len(p.Actions);if start>n{start=n};end:=start+limit;if end>n{end=n};out["actions"]=p.Actions[start:end];out["total"]=n}else{
+ if kind=="actions"{filtered:=[]RemediationAction{};for _,a:=range p.Actions{if a.Blast.ChangeRisk==""{a.rank=100;finishAction(&a)};a.Guidance=fixGuidance(a);if matchScope(a.DevOnly){filtered=append(filtered,a)}};p.Actions=filtered;n:=len(p.Actions);if start>n{start=n};end:=start+limit;if end>n{end=n};out["actions"]=p.Actions[start:end];out["total"]=n}else{
   rows:=p.Components;switch c.Query("with_findings"){case "true":filtered:=[]SupplyComponent{};for _,x:=range rows{if x.FindingsCount>0{filtered=append(filtered,x)}};rows=filtered;case "","false":default:respond(c,ErrInvalid);return}
   filtered:=[]SupplyComponent{};for _,x:=range rows{if matchScope(x.Dev){filtered=append(filtered,x)}};rows=filtered
   n:=len(rows);if start>n{start=n};end:=start+limit;if end>n{end=n};out["components"]=rows[start:end];out["total"]=n

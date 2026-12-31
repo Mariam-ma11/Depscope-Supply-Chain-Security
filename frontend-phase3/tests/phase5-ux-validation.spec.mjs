@@ -17,7 +17,7 @@ test('isolated workspace: scoped cards, duplicates, coverage, and safe ZIP error
   const base='/api/v1/scans/'+scan;
   if(p===base)return reply({scan:scanRow});
   if(p===base+'/tasks')return reply({scan_id:scan,tasks});
-  if(p===base+'/actions')return reply({scan_id:scan,total:1,actions:[{id:'a'.repeat(64),package_name:'fixture-child',ecosystem:'npm',priority_tier:'P1 / Today',fixed_version:'2.0.0',findings_count:1,technical_details:[{advisory_ids:['CVE-2020-1234'],installed_version:'1.0.0',severity:'high',relationship:'transitive',dependency_path:['package-lock.json','fixture-parent@1.0.0','fixture-child@1.0.0']}]}]});
+  if(p===base+'/actions')return reply({scan_id:scan,total:1,actions:[{id:'a'.repeat(64),package_name:'fixture-child',ecosystem:'npm',priority_tier:'P1 / Today',fixed_version:'2.0.0',findings_count:1,fix_guidance:{kind:'override',value:'{"overrides":{"fixture-child":"2.0.0"}}',note:'Transitive upgrade candidate; test and rescan.'},technical_details:[{advisory_ids:['CVE-2020-1234'],installed_version:'1.0.0',severity:'high',relationship:'transitive',dependency_path:['package-lock.json','fixture-parent@1.0.0','fixture-child@1.0.0']}]}]});
   if(p===base+'/actions/'+'a'.repeat(64)+'/verify')return reply({scan_id:scan,action_id:'a'.repeat(64),candidate_scan_id:duplicate,observation:{status:'not_reported_on_candidate',not_reported:1,remaining:0,unassessed:0,candidate_package_findings:0,reason:'Mock evidence'}});
   if(p===base+'/findings')return reply({scan_id:scan,total:0,findings:[]});
   if(p===base+'/sbom')return reply({scan_id:scan,components:[],documents:[]});
@@ -51,6 +51,10 @@ test('isolated workspace: scoped cards, duplicates, coverage, and safe ZIP error
  await expect(page.getByText(/1 complete · 3 partial/)).toBeVisible();
  await nav('Vulnerabilities');
  const action=page.getByRole('article').filter({hasText:'fixture-child'});
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__copiedGuidance=value}}}));
+ await action.getByRole('button',{name:'Copy override candidate'}).click();
+ await expect(action.getByRole('button',{name:'Copied',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>window.__copiedGuidance)).toBe('{"overrides":{"fixture-child":"2.0.0"}}');
  await action.getByText('Technical advisory evidence',{exact:true}).click();
  await action.getByText('How it got here',{exact:true}).click();
  await action.getByRole('button',{name:'fixture-parent@1.0.0',exact:true}).click();
